@@ -9,3 +9,8 @@ Thumbs.db
 
 # refs/ 只做内部分析：不随皮肤分发、不进仓库历史
 refs/
+
+# 过程/临时探针产物：不入库（最终证据用 capture_screens.py 的 p0-<n>-dark-<iter>）
+shots/_*
+shots/*-probe.png
+tools/_*.py

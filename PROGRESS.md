@@ -125,4 +125,13 @@
     其中颜色残留 4（3 个 onboarding 渐变 + `--dsw-menu-surface-fill`）→ 已交 Lead 定夺；
   - 截图 `shots/p0-1-1-dark-1.png`。
   commit `cee9884` feat(skin): 按 token-map 生成 136 条暗色 token 层，patches 清理到 12 条规则，本地 26 项检查全过
+- 2026-11-27 05:3x token-map 升到 **v1.2** 后的最终状态（commit `24e0d81`）：
+  - v1.1：+4 个白名单内残留补色（`--dsw-menu-surface-fill` + 3 个 `--dsw-gradient-onboarding-*-stops`）→ 140；
+  - v1.2：删掉无效的 `--dsw-font-family: inherit`（在 `:root` 上 guaranteed-invalid，连带 55 个
+    `--dsw-font-*` 变空）→ **139 条**；`--dsw-font-base-16` 等恢复有值；
+  - dump 最终：body 335 条 token（官方全在）、**官方 token 缺失 0**、颜色语义残留 0；
+    非颜色残留 201（font-* 184 / radius-* 12 / corner-shape 2 / focus-ring-width 2 / backdrop-filter 1，
+    均在 implementation-plan §2.2 允许清单内）；
+  - 三屏截图：`shots/p0-1-dark-4.png`（空会话）、`p0-2-dark-4.png`（长对话）、`p0-3-dark-4.png`（代码块）。
+  commit `24e0d81` fix(skin): token-map v1.2 删掉无效 --dsw-font-family，补 4 个白名单内残留色（139 条）
 - 待填：task-2 交接完成、reviewer 结论。
