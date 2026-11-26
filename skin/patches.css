@@ -7,42 +7,97 @@
  * 纪律：
  *   - 不写 [class*=] 哈希类名，只用官方语义锚点（data-slot / data-pane /
  *     data-dsh-surface / data-chat-flow-kind / data-composer-card）；
- *   - skin/ 里不自造 px 几何，几何走 token（--dsw-radius-* / --dsw-elevation-*）；
+ *   - 不自造 px 几何，几何走 token（--dsw-radius-* / --dsw-elevation-*）；
  *   - 颜色只用 #rrggbb/#rrggbbaa，不用 rgba()/color-mix()；
- *   - 每个非 token 数值都能回指 docs/design-facts.md 或 docs/token-map.md。
+ *   - 每个非 token 数值都能回指 docs/token-map.md（docs/design-facts.md 条目由 task-6 补）。
  */
 
-/* ── 1. dark-only：钉死原生控件配色（scope 特判 :root → html[data-dsh-skin] 本身）
-   依据：docs/token-map.md「dark-only」节；矩阵式做法，P0 只有暗色。 */
+/* ── 1. dark-only：钉死原生控件配色
+   scope 特判 :root → html[data-dsh-skin] 本身，正是 color-scheme 需要作用的位置。 */
 :root {
   color-scheme: dark !important;
 }
 
-/* ── 2. 白名单快照（335）外、rc.5 现行 shell 在用的 2 个 token。
-   依据：docs/token-map.md「patches 逃逸舱」节（architect 在 app.asar 实测现行 shell 消费）。
-   为什么放这里：skin.css 只许写 335 白名单内的名字；这两个名不在 0.2.2-rc.1 快照里，
-   但现行 shell 仍读，放 patches.css 才不会残留官方默认色。 */
-body {
-  --dsw-alias-hovercard-bg: #1b1030;
-  --dsw-alias-toast-action: #b98bc9;
+/* ── 2. 画布：body::after 固定层画夜色底 + 一层极淡顶光
+   依据：底色 = token-map §A1 bg-base #07050C；顶光 = accent #884499，α 10%
+   （极淡微光，等 design-facts「质感」节补条目，见 task-6）。
+   注意：必须写 body::after 而不是 html ... body::after —— scope 后 html 不是自己的后代。 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #07050C;
+  background-image: radial-gradient(120% 90% at 50% -10%, #8844991a 0%, transparent 55%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
-/* ── 3. 输入卡的可编辑面保持透明，整张卡读作一块（官方默认会再铺一层底）
-   依据：docs/design-facts.md「形」节输入卡；observatory 同款结构规则。 */
+/* ── 3. 用户开壁纸时让出画布（加载器自己打 data-we-wallpaper / data-dsh-backdrop-active） */
+body[data-we-wallpaper]::after,
+body[data-dsh-backdrop-active]::after {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* ── 4. 侧栏 = 墙，比主区暗半档
+   依据：token-map §A5 --dsw-specific-sidebar-fill = bg-wall #0B0814；分隔线 = border-l1。
+   宿主引擎用 !important 锁 background-color，所以这一条必须带 !important。 */
+[data-slot='sidebar'] > *,
+[data-dsh-surface='sidebar'],
+[data-pane='sidebar'] {
+  background-color: var(--dsw-specific-sidebar-fill) !important;
+  box-shadow: inset -1px 0 0 var(--dsw-alias-border-l1);
+}
+
+/* ── 5. 右侧详情面：浮起一档
+   依据：token-map §A1 bg-layer-2 #1B1030。宿主同样锁定底色，保留 !important。 */
+body [data-slot='details'],
+body [data-slot='details'] > *,
+body [data-dsh-surface='details'],
+body [data-pane='details'] {
+  background-color: var(--dsw-alias-bg-layer-2) !important;
+}
+
+/* ── 6. tool / context 行：给一点底，但比正文低
+   依据：token-map §A1 bg-layer-2 #1B1030，α 50%（自定，等 design-facts「形」节补条目）。 */
+body [data-chat-flow-kind='tool-call'],
+body [data-chat-flow-kind='context'] {
+  background-color: #1b103080;
+}
+
+/* ── 7. 文本选区：强调色 35%（与 token-map §A4 button-primary-dimmed 同值 #88449959） */
+body ::selection {
+  background-color: #88449959;
+}
+
+/* ── 8. 滚动条：三级文字色 α 30%（与 token-map §A10 scrollbar-hover-l2 同值 #9C93B84D） */
+body * {
+  scrollbar-color: #9c93b84d transparent;
+}
+
+/* ── 9. 输入卡的可编辑面保持透明，整张卡读作一块（底座同款结构规则） */
 body [data-input-scroll] {
   background-color: transparent;
 }
 
-/* ── 4. 助手轮不加底色：这是“空房间”的关键，官方默认给每轮铺底
-   依据：docs/design-facts.md「质感」节；底稿 §2.3 第 3 条（信息密度低于默认）。 */
+/* ── 10. 助手轮不加底色：这是“空房间”的关键（底稿 §2.3 第 3 条：信息密度低于默认） */
 body [data-chat-flow-kind='assistant-step'] {
   background-color: transparent;
 }
 
-/* ── 5. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明的
-   --dsw-specific-sidebar-fill，会盖住调色板；只把底色置透明，不动任何几何。
-   依据：observatory patches 的同类规则（底稿 §5 保留纯结构规则）。 */
+/* ── 11. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明侧栏色，
+   会盖住画布；只把底色置透明，不动任何几何。 */
 body [data-phase],
 body [data-dsh-frame] {
   background-color: transparent !important;
+}
+
+/* ── 12. 白名单快照（335）外、rc.5 现行 shell 在用的 2 个名字。
+   依据：docs/token-map.md §E；architect 在 app.asar 实测现行 shell 消费。
+   skin.css 只许写 335 白名单内名字，所以这两个走 patches.css，避免残留官方默认蓝。 */
+body {
+  --dsw-alias-hovercard-bg: #1b1030;
+  --dsw-alias-toast-action: #b98bc9;
 }
