@@ -65,7 +65,9 @@
 
 ## 5. 对本次皮肤的落地约束
 
-- `skin.css` 只写 335 白名单内名字（P0：底座 97 个 + 补齐 39 个 = 136 个唯一名，单 `:root` 块）。
+- `skin.css` 只写 335 白名单内名字（最终 **139 条**：token-map v1.2 = 底座白名单内 96 + 补齐 43；
+  `--dsw-font-family` 有意不声明 —— 在 `:root` 上写 `inherit` 会 guaranteed-invalid，连带 55 个
+  `--dsw-font-*` 全空；单 `:root` 块）。
 - `patches.css` 只放：`:root` 的 `color-scheme`、2 个白名单外但现行的 token、以及必要的结构锚点规则；
   不写死色值，不写 px 几何（几何走 token）。
 - 不写 `hooks.mjs`，不引用远程资源，assets 只用自绘 SVG。
