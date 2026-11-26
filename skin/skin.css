@@ -2,14 +2,14 @@
  * 25时·Nightcord见。— L1 token layer（dark-only）。
  *
  * 由 tools/gen_skin_css.py 从 docs/token-map.json 生成，**不要手改**：
- * 改色请改 docs/token-map.json（及 .md 记录），再重跑生成脚本。
+ * 改色请改 docs/token-map.md（并重跑 .team/architect/token_map_gen.py 出 json），再重跑本脚本。
  *
- * 生成式：按 docs/token-map.md v1.0 转录（机器副本 docs/token-map.json），136 条；
+ * 生成式：按 docs/token-map.md v1.0 转录（机器副本 docs/token-map.json），139 条；
  * 任何数值改动必须先改 token-map.md。
  *
  * 口径（B+）：
  *   - 只声明 contracts/official-tokens-v1.json 335 白名单内的名字；
- *   - 136 条 = 底座 observatory 白名单内 97 条 + 补齐 39 条；
+ *   - 139 条 = 底座 observatory 白名单内 97 条 + 补齐 43 条；
  *   - 底座 19 个 legacy 名不声明（现行 shell 0 引用，见 token-map §D）；
  *   - 2 个白名单外但官方现行的名字走 patches.css（见 token-map §E）；
  *   - 单 :root 块 = dark-only，不写 body[data-ds-dark-theme] 块；
@@ -113,6 +113,10 @@
   --dsw-alias-brand-primary: #884499;
   --dsw-alias-brand-primary-invert: #07050C;
   --dsw-alias-brand-primary-new-colorprimary-new-color: #884499;
+  --dsw-menu-surface-fill: #241838E6;
+  --dsw-gradient-onboarding-blue-stops: #6B3E7E 18.75%, #884499 51.78%, #B98BC9 86.252%, #6B3E7E;
+  --dsw-gradient-onboarding-cyan-stops: #4A2C5A 21.154%, #6B3E7E 50.954%, #9C93B8 85.326%, #4A2C5A;
+  --dsw-gradient-onboarding-violet-stops: #3B2350 33.102%, #6B3E7E 50.954%, #B49FD0 85.326%, #3B2350;
   --dsw-alias-code-diff-added: #6F9E7224;
   --dsw-alias-code-diff-deleted: #C4665A24;
   --dsw-alias-file-diff-added-bg: #13241C;
@@ -152,7 +156,6 @@
   --dsw-alias-turn-trigger-bg: #0D0817;
   --dsw-alias-turn-trigger-bg-hover: #88449924;
   --dsw-focus-ring-color: #9B6BFF;
-  --dsw-font-family: inherit;
   --dsw-mask-blur: 10px;
   --dsw-shadow-lv1: 0 1px 2px #00000059;
   --dsw-shadow-lv2: 0 4px 12px #00000066;

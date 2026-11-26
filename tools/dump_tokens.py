@@ -82,6 +82,8 @@ DUMP_JS = r"""
     colorScheme: getComputedStyle(document.documentElement).colorScheme,
     capturedAt: new Date().toISOString(),
     targets: out,
+    // 官方 335 token 里在 body 上计算值为空的名字（=皮肤把 token 弄坏了/没声明也没兜底）
+    missingBodyTokens: tokens.filter((t) => !(out.body && out.body.vars[t])),
   };
 }
 """
@@ -181,15 +183,28 @@ def cmd_capture(args) -> int:
         f"colorScheme={snapshot.get('colorScheme')!r}"
     )
     print(f"     html {html_vars} 条 token / body {body_vars} 条 / 容器命中 {len(found)}/{len(TARGET_SELECTORS)}")
+    missing = snapshot.get("missingBodyTokens") or []
+    if missing:
+        # 明确报出来：这类 token 在 body 上计算值为空，说明皮肤声明把它弄成了
+        # guaranteed-invalid（典型：:root 上给 --dsw-font-family: inherit，无父可继承）。
+        print(f"     [WARN] 官方 token 在 body 上为空 {len(missing)} 条（应为 0）: {', '.join(missing[:8])}"
+              + (" …" if len(missing) > 8 else ""))
+    else:
+        print("     官方 token 缺失数 = 0")
     if not html_vars and not body_vars:
         print("     [WARN] 一条 token 都没读到，检查是否被认证页挡住（gui_auth）或页面未渲染")
 
     if args.baseline:
         report = compare_with_baseline(load_json(Path(args.baseline)), snapshot)
+        report["missing_official_tokens"] = missing
         report_path = out.with_suffix(".residual.json")
         report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print_residual(report, report_path)
+        if missing and args.fail_missing:
+            return 1
         return 0 if not report["residual"] else 1
+    if missing and args.fail_missing:
+        return 1
     return 0
 
 
@@ -266,6 +281,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=900)
     parser.add_argument("--no-auth", action="store_true", help="不附 GUI 会话 cookie（默认附）")
+    parser.add_argument("--fail-missing", action="store_true", help="官方 token 缺失非 0 时 exit 1（CI 用）")
     parser.add_argument("--headed", action="store_true", help="显示窗口（默认 headless）")
     args = parser.parse_args(argv)
 

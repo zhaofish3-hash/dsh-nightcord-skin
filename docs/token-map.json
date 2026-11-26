@@ -2,10 +2,29 @@
   "schema": "nightcord-at-25/token-map/v1",
   "generatedBy": ".team/architect/token_map_gen.py",
   "policy": "B+: whitelist-only declarations; legacy deleted; supplements 39; out-of-whitelist names via patches.css",
+  "version": "1.2",
+  "changelog": [
+    {
+      "version": "1.0",
+      "change": "初版 136 条（底座白名单 97 + 补齐 39），legacy 19 删除"
+    },
+    {
+      "version": "1.1",
+      "change": "+4 白名单内残留补色（menu-surface-fill / gradient-onboarding-{blue,cyan,violet}-stops），136→140"
+    },
+    {
+      "version": "1.2",
+      "change": "移除 --dsw-font-family: inherit（在 :root 上 guaranteed-invalid，导致 55 个 --dsw-font-* 全空），改为不声明；140→139"
+    }
+  ],
   "whitelistCount": 335,
-  "declaredCount": 136,
+  "declaredCount": 139,
   "baseWhitelistedCount": 97,
-  "supplementCount": 39,
+  "baseRetainedCount": 96,
+  "omitted": {
+    "--dsw-font-family": "官方在 :root 声明；皮肤同挂 :root 会被 scope 成 html[data-dsh-skin]（特异度更高），`inherit` 在根元素上没有父可继承 → guaranteed-invalid，连带 55 个 --dsw-font-* 简写 token 全空。正确做法是不声明，字体 token 随宿主恢复。"
+  },
+  "supplementCount": 43,
   "legacyDeleted": [
     "--dsw-alias-specific-bubble",
     "--dsw-alias-specific-bubble-highlight",
@@ -117,6 +136,10 @@
     "--dsw-alias-brand-primary": "#884499",
     "--dsw-alias-brand-primary-invert": "#07050C",
     "--dsw-alias-brand-primary-new-colorprimary-new-color": "#884499",
+    "--dsw-menu-surface-fill": "#241838E6",
+    "--dsw-gradient-onboarding-blue-stops": "#6B3E7E 18.75%, #884499 51.78%, #B98BC9 86.252%, #6B3E7E",
+    "--dsw-gradient-onboarding-cyan-stops": "#4A2C5A 21.154%, #6B3E7E 50.954%, #9C93B8 85.326%, #4A2C5A",
+    "--dsw-gradient-onboarding-violet-stops": "#3B2350 33.102%, #6B3E7E 50.954%, #B49FD0 85.326%, #3B2350",
     "--dsw-alias-code-diff-added": "#6F9E7224",
     "--dsw-alias-code-diff-deleted": "#C4665A24",
     "--dsw-alias-file-diff-added-bg": "#13241C",
@@ -156,7 +179,6 @@
     "--dsw-alias-turn-trigger-bg": "#0D0817",
     "--dsw-alias-turn-trigger-bg-hover": "#88449924",
     "--dsw-focus-ring-color": "#9B6BFF",
-    "--dsw-font-family": "inherit",
     "--dsw-mask-blur": "10px",
     "--dsw-shadow-lv1": "0 1px 2px #00000059",
     "--dsw-shadow-lv2": "0 4px 12px #00000066",

@@ -47,6 +47,10 @@ ALLOWED_NON_COLOR = {
     "--dsw-shadow-lv1-blur",
     "--dsw-linear-gradient-think",
     "--dsw-linear-think-select",
+    # 渐变 stops：值不是单个颜色，按 gradient 写法保留（token-map v1.1 增补）
+    "--dsw-gradient-onboarding-blue-stops",
+    "--dsw-gradient-onboarding-cyan-stops",
+    "--dsw-gradient-onboarding-violet-stops",
 }
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 

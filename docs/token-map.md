@@ -1,6 +1,6 @@
-# token-map · 236 条声明 → 目标值（口径 B+）
+# token-map · 236 条声明 → 目标值（口径 B+，v1.2）
 
-> 版本 v1.0 · 2026-11-27 · 作者 architect
+> 版本 v1.2（2026-11-27，移除无效的 --dsw-font-family 声明）· 作者 architect
 > 上位文档：`docs/design-facts.md`（色板唯一出处）、`docs/implementation-plan.md`（实施步骤）。
 > 本表由 `.team/architect/token_map_gen.py` 生成，机器可读副本：`docs/token-map.json`。
 
@@ -10,10 +10,10 @@
 
 1. `skin/skin.css` 只声明 `contracts/official-tokens-v1.json` 的 335 条名单内的名字，**一条都不越界**。
 2. 底座 observatory 的 236 条声明 = 明暗两块各 118 条（块内 2 条重复）= **116 个唯一名**；
-   其中 97 个在白名单内 → **全部保留并换值**；19 个是旧版遗留（见 §D）→ **全部删除**。
+   其中 97 个在白名单内 → **96 个保留换值 + 1 个有意不声明**（见 §C，v1.2 移除 `--dsw-font-family`）；19 个是旧版遗留（见 §D）→ **全部删除**。
    删除依据：在本机实际安装的 DSH `D:\dsh\resources\app.asar`（0.2.2-rc.5）里逐个检索，19 个名字 **全部 0 命中**，现行 shell 不消费。
-3. 白名单内、底座没覆盖的颜色 token → **补齐 39 个**（见 §B）。原因：皮肤中心的自动兜底 `deriveFallbacks` 只覆盖
-   bg/label/border/interactive/specific 五组，`link`/`illustration`/`diff`/`menu-icon`/`settings-card`/`toast-label` 等
+3. 白名单内、底座没覆盖的颜色 token → **补齐 43 个**（§B 的 39 个 + §A12 的 4 个试穿残留补色）。原因：皮肤中心的自动兜底 `deriveFallbacks` 只覆盖
+   bg/label/border/interactive/specific 五组，`link`/`illustration`/`diff`/`menu-icon`/`settings-card`/`toast-label`/`menu-surface-fill`/`gradient-onboarding-*` 等
    派生不到，会掉回官方默认（其中有 deepseek 蓝），与 P0 判据「无一处残留默认蓝」冲突。
 4. 白名单**外**但官方现行在用的名字（`official-tokens-v1.json` 是 rc.1 快照，偏旧）→ **不进 skin.css**，
    写进 `skin/patches.css` 的 `body { … }` 规则（「新增 token 名=越界，走 patches.css」的落地方式），见 §E。
@@ -21,9 +21,9 @@
    C 节只保留底座原有的非颜色 token（字体、阴影、模糊、思考渐变）。
 6. 颜色写法：一律 `#rrggbb` / `#rrggbbaa`，**不用 rgba()/color-mix()**（与底座一致，也避开宿主校验的不确定性）。
 
-**统计**：目标声明 **136** 条 = 底座白名单 97 + 补齐 39；其中颜色 128 条、非颜色 8 条；legacy 删除 19 条。
+**统计**：目标声明 **139** 条 = 底座白名单保留 96（+1 有意不声明）+ 补齐 43；其中颜色 132 条、非颜色 7 条；legacy 删除 19 条。
 
-> 注意：底座“236 条”是**声明条数**（明暗两块），P0 只做暗色 → 单 `:root` 块，声明数就是上表的 136 条。
+> 注意：底座“236 条”是**声明条数**（明暗两块），P0 只做暗色 → 单 `:root` 块，声明数就是上表的 139 条。
 
 ## A1 底面/画布
 
@@ -169,6 +169,15 @@
 | `--dsw-alias-brand-primary-invert` | `#0f121a` | `#07050C` | bg-canvas | 品牌反色 |
 | `--dsw-alias-brand-primary-new-colorprimary-new-color` | `#8e7a3e` | `#884499` | accent | 品牌别名（同值） |
 
+## A12 菜单与引导渐变
+
+| token | 底座暗值 | 目标值 | 目标值出处（design-facts 色板角色） | 说明 |
+|---|---|---|---|---|
+| `--dsw-menu-surface-fill` | `（底座未覆盖）` | `#241838E6` | bg-3 / α 90% | 菜单/弹层实底（bg-3 α90%，保留一点透明；官方默认是中性灰 #303136a3） |
+| `--dsw-gradient-onboarding-blue-stops` | `（底座未覆盖）` | `#6B3E7E 18.75%, #884499 51.78%, #B98BC9 86.252%, #6B3E7E` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 引导蓝渐变 → 紫阶（accent-dark → accent → accent-ink；位置沿用官方，去掉 #3964fe 系默认蓝） |
+| `--dsw-gradient-onboarding-cyan-stops` | `（底座未覆盖）` | `#4A2C5A 21.154%, #6B3E7E 50.954%, #9C93B8 85.326%, #4A2C5A` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 引导青渐变 → 紫灰阶（plum-a → accent-dark → ink-3；去掉 #0293b4 系默认青） |
+| `--dsw-gradient-onboarding-violet-stops` | `（底座未覆盖）` | `#3B2350 33.102%, #6B3E7E 50.954%, #B49FD0 85.326%, #3B2350` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 引导紫渐变 → 本皮紫阶（plum-b → accent-dark → ink-bluish；位置沿用官方） |
+
 ## B1 补齐·diff
 
 | token | 底座暗值 | 目标值 | 目标值出处（design-facts 色板角色） | 说明 |
@@ -237,14 +246,19 @@
 
 | token | 底座暗值 | 目标值 | 目标值出处（design-facts 色板角色） | 说明 |
 |---|---|---|---|---|
-| `--dsw-font-family` | `inherit` | `inherit` | — | 不换字体（系统字体，禁 Discord 图标字体） |
 | `--dsw-mask-blur` | `10px` | `10px` | — | 沿用底座 |
 | `--dsw-shadow-lv1` | `0 1px 2px #00000073` | `0 1px 2px #00000059` | — | 最淡一层柔影 |
 | `--dsw-shadow-lv2` | `0 4px 12px #00000080` | `0 4px 12px #00000066` | — | 浮层影 |
 | `--dsw-shadow-lv3` | `0 12px 32px #0000008c` | `0 12px 32px #00000080` | — | 高层影 |
 | `--dsw-shadow-lv1-blur` | `3px` | `3px` | — | 沿用底座 |
-| `--dsw-linear-gradient-think` | `linear-gradient(90deg, #c2a55a3d 0%, #8e7a3e1f 100%)` | `linear-gradient(90deg, #8844994D 0%, #8844991F 100%)` | — | 思考态渐变（强调色 30%→12%） |
+| `--dsw-linear-gradient-think` | `linear-gradient(90deg, #c2a55a3d 0%, #8e7a3e1f 100%)` | `linear-gradient(90deg, #8844994D 0%, #8844991F 100%)` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 思考态渐变（强调色 30%→12%） |
 | `--dsw-linear-think-select` | `#c2a55a47` | `#88449947` | accent / α 47 | 思考态选中（28%） |
+
+### C+ 有意不声明的白名单名（v1.2）
+
+- `--dsw-font-family`：**不声明**。官方在 :root 声明；皮肤同挂 :root 会被 scope 成 html[data-dsh-skin]（特异度更高），`inherit` 在根元素上没有父可继承 → guaranteed-invalid，连带 55 个 --dsw-font-* 简写 token 全空。正确做法是不声明，字体 token 随宿主恢复。
+
+对应用户可见效果：修掉前皮肤态 body 上 55 个 `--dsw-font-*` 计算值为空、正文吃浏览器兜底字体；修掉后随宿主恢复。
 
 ## D. legacy 19 条处置（删除）
 
@@ -323,3 +337,13 @@ python D:\remove\.team\architect\verify_token_map.py   # 逐条比对 docs/token
 | `--dsw-alias-label-primary-inverted` | `#07050C` | ink-1 #EDEAF7 | 17.10:1 | 4.5:1 | PASS |
 
 结论：**15/15** 条前景组合全部达标。
+
+## H. 变更记录
+
+| 版本 | 日期 | 变更 | 触发 |
+|---|---|---|---|
+| v1.0 | 2026-11-27 | 初版：136 条（底座白名单 97 + 补齐 39），legacy 19 删除，patches 逃逸舱 2 | task-1 |
+| v1.1 | 2026-11-27 | **+4 白名单内残留补色**（136→140）：`--dsw-menu-surface-fill`、`--dsw-gradient-onboarding-{blue,cyan,violet}-stops`，新增 A12 节 | builder 试穿后 dump 残留比对：4 条颜色语义 token 仍是官方默认（1 条中性灰可见掉色 + 3 条 deepseek 蓝/青渐变） |
+| v1.2 | 2026-11-27 | **删除 `--dsw-font-family: inherit`**（140→139，C 节 8→7 条）：改为**不声明**，字体 token 随宿主恢复 | verifier playwright 实测：皮肤态 body 上 55 个 `--dsw-font-*` 计算值为空；根因是 inherit 在 :root 上 guaranteed-invalid（见 §C+） |
+
+v1.1 的 4 个名字经复核**全部在 335 白名单内**（`contracts/official-tokens-v1.json`：menu-surface-fill L322、gradient-onboarding-*-stops L314–316），故按拍板放 skin.css，**不进 patches**。
