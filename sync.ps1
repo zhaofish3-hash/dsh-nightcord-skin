@@ -4,6 +4,9 @@
 # 目标固定为 %USERPROFILE%\.dsh\skins\nightcord-at-25（可用 DSH_SKINS_HOME 覆盖父目录）
 param([switch]$DryRun)
 
+# 让 python 的 UTF-8 中文提示在本机 PowerShell 控制台正常显示
+try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new() } catch { }
+
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src  = Join-Path $repo 'skin'

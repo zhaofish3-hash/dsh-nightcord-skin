@@ -6,3 +6,6 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# refs/ 只做内部分析：不随皮肤分发、不进仓库历史
+refs/
