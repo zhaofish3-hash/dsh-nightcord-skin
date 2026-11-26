@@ -4,23 +4,23 @@
  * 只放 L1 token 覆盖不到的东西。加载器会把每条选择器强制 scope 到
  * html[data-dsh-skin="nightcord-at-25"]，所以这里一律写“未加 scope”的裸选择器。
  *
- * 纪律：
+ * 纪律（docs/design-facts.md §2.1 / §5）：
  *   - 不写 [class*=] 哈希类名，只用官方语义锚点（data-slot / data-pane /
  *     data-dsh-surface / data-chat-flow-kind / data-composer-card）；
  *   - 不自造 px 几何，几何走 token（--dsw-radius-* / --dsw-elevation-*）；
  *   - 颜色只用 #rrggbb/#rrggbbaa，不用 rgba()/color-mix()；
- *   - 每个非 token 数值都能回指 docs/token-map.md（docs/design-facts.md 条目由 task-6 补）。
+ *   - 每个非 token 数值都必须能回指 docs/design-facts.md §5「采用值总表」。
  */
 
 /* ── 1. dark-only：钉死原生控件配色
-   scope 特判 :root → html[data-dsh-skin] 本身，正是 color-scheme 需要作用的位置。 */
+   scope 特判 :root → html[data-dsh-skin] 本身，正是 color-scheme 需要作用的位置。
+   依据：design-facts §1.8。 */
 :root {
   color-scheme: dark !important;
 }
 
-/* ── 2. 画布：body::after 固定层画夜色底 + 一层极淡顶光
-   依据：底色 = token-map §A1 bg-base #07050C；顶光 = accent #884499，α 10%
-   （极淡微光，等 design-facts「质感」节补条目，见 task-6）。
+/* ── 2. 画布：body::after 固定层画夜色底 + 唯一一层顶光
+   依据：design-facts §4.2（含形状参数与三个色标）；底色 #07050C = §1.1 bg-canvas。
    注意：必须写 body::after 而不是 html ... body::after —— scope 后 html 不是自己的后代。 */
 body::after {
   content: '';
@@ -28,13 +28,14 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #07050C;
-  background-image: radial-gradient(120% 90% at 50% -10%, #8844991a 0%, transparent 55%);
+  background-color: #07050c;
+  background-image: radial-gradient(120% 80% at 50% -8%, #1b1030 0%, #120b22 38%, #07050c 72%);
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
 
-/* ── 3. 用户开壁纸时让出画布（加载器自己打 data-we-wallpaper / data-dsh-backdrop-active） */
+/* ── 3. 用户开壁纸时让出画布（加载器自己打 data-we-wallpaper / data-dsh-backdrop-active）
+   依据：design-facts §4.2「壁纸让路」，值 = transparent（0 alpha）。 */
 body[data-we-wallpaper]::after,
 body[data-dsh-backdrop-active]::after {
   background-color: transparent;
@@ -42,7 +43,8 @@ body[data-dsh-backdrop-active]::after {
 }
 
 /* ── 4. 侧栏 = 墙，比主区暗半档
-   依据：token-map §A5 --dsw-specific-sidebar-fill = bg-wall #0B0814；分隔线 = border-l1。
+   依据：token-map §A5 --dsw-specific-sidebar-fill = §1.1 bg-wall #0B0814；
+   1px 分隔线 = token-map §A3 border-l1（线宽 1px 见 design-facts §5 #10）。
    宿主引擎用 !important 锁 background-color，所以这一条必须带 !important。 */
 [data-slot='sidebar'] > *,
 [data-dsh-surface='sidebar'],
@@ -51,44 +53,49 @@ body[data-dsh-backdrop-active]::after {
   box-shadow: inset -1px 0 0 var(--dsw-alias-border-l1);
 }
 
-/* ── 5. 右侧详情面：浮起一档
-   依据：token-map §A1 bg-layer-2 #1B1030。宿主同样锁定底色，保留 !important。 */
+/* ── 5. 右侧详情面：兜底铺 bg-canvas 85%（仅当宿主掉默认色时生效）
+   依据：design-facts §5 #7 `#07050CD9` = §1.1 bg-canvas 85%（【自定】）。 */
 body [data-slot='details'],
 body [data-slot='details'] > *,
 body [data-dsh-surface='details'],
 body [data-pane='details'] {
-  background-color: var(--dsw-alias-bg-layer-2) !important;
+  background-color: #07050cd9 !important;
 }
 
 /* ── 6. tool / context 行：给一点底，但比正文低
-   依据：token-map §A1 bg-layer-2 #1B1030，α 50%（自定，等 design-facts「形」节补条目）。 */
+   依据：design-facts §3.6 / §5 #4 `#1B103080` = §1.1 bg-2 @50%（【自定，无像素依据】）。 */
 body [data-chat-flow-kind='tool-call'],
 body [data-chat-flow-kind='context'] {
   background-color: #1b103080;
 }
 
-/* ── 7. 文本选区：强调色 35%（与 token-map §A4 button-primary-dimmed 同值 #88449959） */
+/* ── 7. 文本选区：强调色 30%
+   依据：design-facts §1.4 / §5 #5 `#8844994D`（30%）。 */
 body ::selection {
-  background-color: #88449959;
+  background-color: #8844994d;
 }
 
-/* ── 8. 滚动条：三级文字色 α 30%（与 token-map §A10 scrollbar-hover-l2 同值 #9C93B84D） */
+/* ── 8. 滚动条：三级文字色 40%
+   依据：design-facts §1.2 / §5 #6 `#9C93B866`（ink-3 40%）。 */
 body * {
-  scrollbar-color: #9c93b84d transparent;
+  scrollbar-color: #9c93b866 transparent;
 }
 
-/* ── 9. 输入卡的可编辑面保持透明，整张卡读作一块（底座同款结构规则） */
+/* ── 9. 输入卡的可编辑面保持透明，整张卡读作一块
+   依据：design-facts §3.3 / §5 #8（透明，【自定，无像素依据】）。 */
 body [data-input-scroll] {
   background-color: transparent;
 }
 
-/* ── 10. 助手轮不加底色：这是“空房间”的关键（底稿 §2.3 第 3 条：信息密度低于默认） */
+/* ── 10. 助手轮不加底色：这是“空房间”的关键
+   依据：design-facts §3.4 / §5 #8（底稿 §2.3-3：信息密度低于默认）。 */
 body [data-chat-flow-kind='assistant-step'] {
   background-color: transparent;
 }
 
 /* ── 11. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明侧栏色，
-   会盖住画布；只把底色置透明，不动任何几何。 */
+   会盖住画布；只把底色置透明，不动任何几何。
+   依据：design-facts §4.2（observatory 同款纯结构规则）。 */
 body [data-phase],
 body [data-dsh-frame] {
   background-color: transparent !important;
