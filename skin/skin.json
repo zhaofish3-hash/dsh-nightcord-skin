@@ -1,44 +1,25 @@
 {
   "$schema": "https://schemas.linxin666.org/dsh-skin/v2.json",
   "skinManifestVersion": 2,
-  "id": "observatory",
-  "name": "天文台",
-  "nameEn": "Observatory",
-  "version": "1.1.0",
-  "author": "stushansusu",
-  "tagline": "午夜靛 · 老黄铜 · 穹顶肋缝 · 时辰刻度",
-  "description": "山顶天文台的观测室：黄铜仪器、午夜靛的天。不是「工程蓝图」那套制图——那是青线网格；这套是圆、弧、刻度、铆钉，全是线，没有一处面积填充。中性层是午夜靛，只带色温不带彩度；老黄铜是全场唯一有彩度的东西，只走线、走字、走点睛。母题是观测室本身：穹顶的纬度环与扇形肋缝、底部的十二时辰刻度带、一排黄铜铆钉，加上星等标尺与水准泡。红只留给需要你看一眼的信号灯。",
+  "id": "nightcord-at-25",
+  "name": "25时·Nightcord见",
+  "nameEn": "Nightcord at 25:00",
+  "version": "0.1.0",
+  "author": "25ji skin project",
+  "tagline": "凌晨一点，只有四个人的空房间",
+  "description": "PJSK「25時、ナイトコードで。」同人配色皮肤（P0 暗色）。深紫夜色、细线、大留白，主强调 #884499 只给选中态、徽标与当前项。非官方作品，不含官方立绘、logo、游戏截图。",
   "tags": [
-    "observatory",
-    "brass",
-    "midnight",
-    "dome",
-    "instrument",
-    "scale",
-    "precise",
+    "nightcord",
+    "25ji",
+    "project-sekai",
+    "dark",
+    "dark-only",
     "css-only",
-    "dark-only"
+    "purple"
   ],
-  "accent": "#c2a55a",
-  "order": 27,
-  "preview": {
-    "light": "preview/light.jpg",
-    "dark": "preview/dark.jpg"
-  },
+  "accent": "#884499",
   "contributes": {
     "stylesheet": "skin.css",
-    "patches": "patches.css",
-    "backgroundMedia": {
-      "light": {
-        "type": "image",
-        "src": "assets/observatory-bg.webp",
-        "scrim": "linear-gradient(180deg, rgba(8,10,16,0.40) 0%, rgba(8,10,16,0.48) 45%, rgba(8,10,16,0.64) 100%)"
-      },
-      "dark": {
-        "type": "image",
-        "src": "assets/observatory-bg.webp",
-        "scrim": "linear-gradient(180deg, rgba(8,10,16,0.40) 0%, rgba(8,10,16,0.48) 45%, rgba(8,10,16,0.64) 100%)"
-      }
-    }
+    "patches": "patches.css"
   }
 }
