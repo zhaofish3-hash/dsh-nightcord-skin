@@ -25,7 +25,10 @@
 - [x] `tools/check_skin.py` 静态契约校验（manifest / token 白名单 / URL 白名单 / 计数）
 - [x] design-facts / token-map / implementation-plan（token-map v1.0 已落盘并由 builder 照表实现）
 - [x] skin.json / skin.css / patches.css 改写（commit `cee9884`；本地 26 项检查全过）
-- [x] 试穿：active=nightcord-at-25，dump 相比默认基线变 136 条（= token-map 136），颜色残留 4 条待 Lead 定
+- [x] 试穿 + 机器自查（v1.2 final）：active=nightcord-at-25；body **335** 条 token（官方 335 全在）、
+      **官方 token 缺失 0**；与默认基线比较 341 / 变 140 / 残留 201，其中 **颜色语义残留 0**；
+      非颜色 201 = font-* 184 + radius-* 12 + corner-shape 2 + focus-ring-width 2 + backdrop-filter 1（均属允许项）。
+      三屏证据：`shots/p0-1-dark-4.png` / `p0-2-dark-4.png` / `p0-3-dark-4.png`（Lead 用 capture_screens.py 重拍 8 屏）。
 - [ ] 8 屏截图 / 设计判断（lead）
 - [ ] 评审（reviewer，task-3）+ 回归（task-4）
 - [ ] 集成、WCAG、最终 QA（lead / verifier）
