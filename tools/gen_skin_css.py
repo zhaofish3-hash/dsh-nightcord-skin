@@ -54,14 +54,14 @@ HEADER = """/**
  * 25时·Nightcord见。— L1 token layer（dark-only）。
  *
  * 由 tools/gen_skin_css.py 从 docs/token-map.json 生成，**不要手改**：
- * 改色请改 docs/token-map.json（及 .md 记录），再重跑生成脚本。
+ * 改色请改 docs/token-map.md（并重跑 .team/architect/token_map_gen.py 出 json），再重跑本脚本。
  *
- * 生成式：按 docs/token-map.md v1.0 转录（机器副本 docs/token-map.json），136 条；
+ * 生成式：按 docs/token-map.md v1.0 转录（机器副本 docs/token-map.json），{declared} 条；
  * 任何数值改动必须先改 token-map.md。
  *
  * 口径（B+）：
  *   - 只声明 contracts/official-tokens-v1.json 335 白名单内的名字；
- *   - 136 条 = 底座 observatory 白名单内 97 条 + 补齐 39 条；
+ *   - {declared} 条 = 底座 observatory 白名单内 {base} 条 + 补齐 {supplement} 条；
  *   - 底座 19 个 legacy 名不声明（现行 shell 0 引用，见 token-map §D）；
  *   - 2 个白名单外但官方现行的名字走 patches.css（见 token-map §E）；
  *   - 单 :root 块 = dark-only，不写 body[data-ds-dark-theme] 块；
@@ -107,7 +107,12 @@ def validate(payload: dict, official: set[str]) -> list[str]:
 
 def render(payload: dict) -> str:
     tokens: dict[str, str] = payload["tokens"]
-    lines = [HEADER, ":root {"]
+    header = HEADER.format(
+        declared=payload.get("declaredCount", len(tokens)),
+        base=payload.get("baseWhitelistedCount", "?"),
+        supplement=payload.get("supplementCount", "?"),
+    )
+    lines = [header, ":root {"]
     lines.append("  /* 画布：body/html 保持透明，底色由 patches.css 的 body::after 画布层上色 */")
     lines.append("  color: #EDEAF7;")
     lines.append("  background-color: transparent;")

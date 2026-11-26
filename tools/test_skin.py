@@ -93,10 +93,10 @@ def check_declared_tokens() -> None:
         missing = sorted(expected - declared)
         extra = sorted(declared - expected)
         fail(f"skin.css 声明集合不一致：缺 {missing}；多 {extra}")
-    if len(declared) == 136:
-        ok("skin.css 声明数 = 136")
+    if len(declared) == TOKEN_MAP["declaredCount"]:
+        ok(f"skin.css 声明数 = {TOKEN_MAP['declaredCount']}（token-map declaredCount）")
     else:
-        fail(f"skin.css 声明数 = {len(declared)}，期望 136")
+        fail(f"skin.css 声明数 = {len(declared)}，期望 {TOKEN_MAP['declaredCount']}")
 
     patches = read_css("patches.css")
     pdecl = {
