@@ -142,4 +142,8 @@
   `... svg { color: #A98BE0 }`），清掉组件 CSS 字面量 `#212123` 灰底与 `#4176E6` 默认蓝；
   `scan_default_colors.py` 实测 p0-2 长对话：**default_blue 237px → 0**（iter5 三屏均 0）。
   patches 规模 14 规则 / 4 !important；design-facts §5 的「已交付文件卡」行待 architect 补。
-- 待填：task-2 交接完成、reviewer 结论。
+- 2026-11-27 06:0x task-4（review PASS，must-fix 0）收 3 条 nice-to-have，commit `fbe77ec`：
+  presented-file 两条改走 token 引用（computed 值不变）、生成头改读 token-map version（v1.2）、
+  死锚点补「旧 shell 兼容」注释；回归全绿（check_skin PASS / gen --check 逐字节一致 / verify PASS /
+  test 26/26 / dump body 335、缺失 0、颜色语义残留 0）。记录见 `.team/builder/fix.md`。
+- 待填：verifier 最终验收结论。
