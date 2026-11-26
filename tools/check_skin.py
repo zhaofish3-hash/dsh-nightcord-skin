@@ -265,7 +265,7 @@ def check_manifest(manifest: dict, skin_dir: Path, expected_id: str | None) -> t
 # ---------------------------------------------------------------- css
 
 
-def scan_css(path: Path, skin_dir: Path, official: set[str]) -> tuple[dict, list[str], list[str]]:
+def scan_css(path: Path, skin_dir: Path, official: set[str], is_patches: bool = False) -> tuple[dict, list[str], list[str]]:
     """返回 (统计, errors, warnings)。"""
     errors: list[str] = []
     warnings: list[str] = []
@@ -322,7 +322,15 @@ def scan_css(path: Path, skin_dir: Path, official: set[str]) -> tuple[dict, list
     non_dsw = [name for name in decls if not name.startswith("--dsw-")]
     outside = sorted({name for name in dsw_decls if name not in official})
     for name in outside:
-        errors.append(f"{label}: 声明了白名单外的 token {name}（335 白名单以 contracts/official-tokens-v1.json 为准）")
+        if is_patches:
+            # 团队目标：“新增 token 名=越界，走 patches.css” —— L3 逃逸舱允许
+            # 声明官方现行、但 335 快照未收录的 --dsw-*；必须被看见，但不拦。
+            warnings.append(
+                f"{label}: 声明白名单外 token {name}（patches.css 属 L3 逃逸舱，允许；"
+                "需确认是官方现行名并在 docs/token-map.md 记录）"
+            )
+        else:
+            errors.append(f"{label}: 声明了白名单外的 token {name}（335 白名单以 contracts/official-tokens-v1.json 为准）")
 
     refs = sorted({name for name in VAR_REF_RE.findall(css) if name.startswith("--dsw-")})
     undeclared_refs = sorted(set(refs) - set(dsw_decls))
@@ -392,11 +400,14 @@ def main(argv: list[str]) -> int:
 
     total_decls = 0
     total_unique: set[str] = set()
+    patches_rel = contributes.get("patches") if isinstance(contributes, dict) else None
     for rel in css_files:
         css_path = skin_dir / rel
         if not css_path.is_file():
             continue  # manifest 检查里已报
-        stats, s_errors, s_warnings = scan_css(css_path, skin_dir, official)
+        stats, s_errors, s_warnings = scan_css(
+            css_path, skin_dir, official, is_patches=(rel == patches_rel)
+        )
         errors += s_errors
         warnings += s_warnings
         total_decls += stats["declarations"]
@@ -410,7 +421,7 @@ def main(argv: list[str]) -> int:
         if stats["outside"]:
             print(f"    白名单外：{', '.join(stats['outside'])}")
 
-    print(f"TOTAL     : {total_decls} 条 --dsw-* 声明")
+    print(f"TOTAL     : {total_decls} 条 --dsw-* 声明 / {len(total_unique)} 个唯一名")
 
     if warnings:
         print(f"\n[WARN] {len(warnings)} 条")
