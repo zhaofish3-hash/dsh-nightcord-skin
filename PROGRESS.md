@@ -13,7 +13,7 @@
 | 2026-11-27 | 不读浏览器 cookie、不追官方 8 小时视频；按 ぷちセカ 两帧定形态 | 用户授权边界 + YouTube bot 校验挡死；design-facts 标「自定，无像素依据」 |
 | 2026-11-27 | 皮肤 id 固定 `nightcord-at-25`，不复用任何工坊皮肤 id | 底稿 R5 |
 | 2026-11-27 | 只加载皮肤中心，`dsh-bloom-theme` 让位（临时禁用，可恢复） | 底稿 R4，两个主题抢 token |
-| 2026-11-27 | **token 口径（Lead 拍板）**：skin.css 只写 `contracts/official-tokens-v1.json` 的 335 白名单内名字，一个都不多；observatory 的 19 个旧名全删，单列「底座遗留、弃用」；patches.css 也不许重新定义 `--dsw-*` 绕过白名单；只靠死 token 才能实现的视觉就不做 | 白名单是硬边界，越界=评审 must-fix |
+| 2026-11-27 | **token 口径（architect 拍 B+）**：skin.css 只声明 335 白名单内名字；保留底座 97 个白名单内名 + 补齐 39 个底座漏掉的官方 token（link/illustration/menu-icon/settings-card/turn-trigger/toast-label/tooltip-key-bg/state-done·idle/code-diff/file-diff/bg-layer-4/bg-document/label-error·shimmer/switch-thumb/menu-group-header-fill/onboarding-4/focus-ring-color）= **136 个唯一名，单 `:root` 块**；底座 19 个 legacy 全删（architect 在 app.asar 实测 0 命中，现行 shell 不消费）；官方现行但 335 快照没有的 2 个名（`--dsw-alias-hovercard-bg`→#1B1030、`--dsw-alias-toast-action`→#B98BC9）放 patches.css `body{}`；不补 tooltip-label | 白名单硬边界 + P0「无残留默认蓝」；color-mix 兜底只覆盖 5 组，补不到的那批必须显式给值 |
 | 2026-11-27 | **git 拓扑（Lead 拍板）**：`D:\remove\dsh-nightcord-skin\` 独立 git 仓库；父仓库由 Lead 处理；本仓 `.gitignore` 排除 `refs/`（只内部分析、不进分发） | 父仓库忽略 `*.png/assets//preview/`，会吞皮肤资产 |
 | 2026-11-27 | patch 里不走 `[class*=]` 哈希类名，优先 `[data-*]` 语义锚点 | 底稿 R2 |
 
@@ -100,4 +100,8 @@
 - 2026-11-27 04:2x 加 `tools/check_skin.py`（4 项校验），对底座原样跑出 20 error：
   id 仍是 observatory + 19 个白名单外 token —— 符合预期（改写前必然红）。
   同时按 Lead 要求把 `refs/` 加入 `.gitignore` 并 `git rm --cached`（历史里仍有，没问题）。
-- 待填：第二次 commit hash。
+  commit `bd23942` chore(tools): 加皮肤契约校验脚本，refs 移出版本库
+- 2026-11-27 04:3x 校验脚本分级：skin.css 出现白名单外 token = error；
+  patches.css（L3 逃逸舱）出现 = warning 并列出，不拦（对应“新增 token 名=越界，走 patches.css”）。
+  commit `1dce807` fix(tools): patches.css 的白名单外 token 降为警告（L3 逃逸舱）
+- 待填：token-map 到手后的 skin.css / skin.json / patches.css 改写 commit。

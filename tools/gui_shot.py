@@ -31,8 +31,21 @@ def main() -> int:
         page = ctx.new_page()
         page.goto(args.url, wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(args.wait)
+        # dismiss the first-run welcome notice if it is still up
+        try:
+            btn = page.get_by_role("button", name="继续")
+            if btn.count() and btn.first.is_visible():
+                btn.first.click()
+                page.wait_for_timeout(600)
+        except Exception:
+            pass
         page.screenshot(path=args.out)
-        print(f"saved {args.out}  url={page.url}  title={page.title()}")
+        probe = page.evaluate(
+            "() => ({skin: document.documentElement.getAttribute('data-dsh-skin'),"
+            " bodyBg: getComputedStyle(document.body).backgroundColor,"
+            " text: getComputedStyle(document.body).color})"
+        )
+        print(f"saved {args.out}  url={page.url}  title={page.title()}  probe={probe}")
         browser.close()
     return 0
 
