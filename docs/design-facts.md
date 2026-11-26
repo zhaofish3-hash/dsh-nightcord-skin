@@ -277,7 +277,7 @@ body::after{
 | 11 | `2px` | 用户轮左缘信号条（**P1，P0 不写**） | §3.4【自定，P1】 |
 | 12 | `4px` | 成员色状态点（**P1，P0 不写**） | §3.4【自定，P1】 |
 | 13 | 六边形框 26.8% / 描边 4.5% | **P1，P0 不写** | §2.2【采样，图 11/12】 |
-| 14 | token 名（全部） | skin.css 136 条 | `docs/token-map.md` |
+| 14 | token 名（全部） | skin.css **139 条**（token-map v1.2；`--dsw-font-family` 有意不声明） | `docs/token-map.md` |
 | 15 | `position:fixed` / `inset:0` / `z-index:-1` | patches 画布 `body::after` | §4.2 沿用 observatory 纯结构规则（底稿 §5「保留纯结构规则」） |
 | 16 | `background-size:100% 100%` / `background-repeat:no-repeat` | patches 画布 | §4.2 同上（让径向铺满画布、不重复平铺） |
 | 17 | `inset -1px 0 0`（内阴影偏移） | patches 侧栏右缘 1px 线 | 线宽 1px 见 §5 #10；向内偏移 = 线画在边缘内侧，底座同款结构 |

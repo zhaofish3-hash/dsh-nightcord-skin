@@ -24,7 +24,7 @@
 | 文件 | 归属 | 状态 | 说明 |
 |---|---|---|---|
 | `skin/skin.json` | builder | ✅ 已改（commit 2cf7088） | id/accent/tagline/tags 已对；P0 不写 preview/facets |
-| `skin/skin.css` | builder | ⏳ 待改（等 token-map） | 单 `:root` 块 136 条，逐条照 `docs/token-map.json` |
+| `skin/skin.css` | builder | ✅ 已完成（token-map v1.2，139 条；commit b808b48） | 单 `:root` 块，逐条照 `docs/token-map.json` |
 | `skin/patches.css` | builder | ⏳ 半成品 | 现有 5 条；按 design-facts §4.2/§5 补齐/收敛 |
 | `sync.ps1` | builder | ✅ | 先跑 `tools/check_skin.py` 再 robocopy `/MIR` |
 | `tools/check_skin.py` | builder | ✅ | manifest/token/URL 白名单静态校验 |
@@ -44,7 +44,8 @@
 
 1. **skin.css**：按 `docs/token-map.md` §A1→A11→B→C 顺序写单 `:root` 块：
    - 开头两条非 token 声明：`color:#EDEAF7; background-color:transparent;`
-   - 136 条 token 逐条照抄目标值（`docs/token-map.json.tokens`）
+   - **139 条** token 逐条照抄目标值（`docs/token-map.json.tokens`，v1.2）
+   - **不声明 `--dsw-font-family`**：`inherit` 在 `:root`/scope 根上 guaranteed-invalid，会让 55 个 `--dsw-font-*` 全空；不声明即随宿主恢复（token-map §C+）
    - 不写 `body[data-ds-dark-theme]` 块；不写任何选择器/`url()`/`rgba()`/`color-mix()`
 2. **patches.css**：收敛到 design-facts §4.2/§5 允许的规则：
    - 保留：`:root{color-scheme:dark!important}`（§1.8）、`body{--dsw-alias-hovercard-bg:#1B1030; --dsw-alias-toast-action:#B98BC9}`（token-map §E）、画布 `body::after`（§4.2）、壁纸让路、`body [data-input-scroll]{background-color:transparent}`（§3.3）、`body [data-chat-flow-kind='assistant-step']{background-color:transparent}`（§3.4）、tool/context 行底 `#1B103080`（§3.6）、`body ::selection{background-color:#8844994D}`（§1.4）、`body *{scrollbar-color:#9C93B866 transparent}`（§1.2）、`body [data-phase], body [data-dsh-frame]{background-color:transparent!important}`（§4.2）
@@ -79,7 +80,7 @@ python tools\dump_tokens.py --out shots\tokens-nightcord-1.json --baseline shots
 - 输出「值仍等于基线」的 token = 皮肤没覆盖到的。
 - **判定规则**：残留里出现 **335 白名单内、且名字含颜色语义**（`bg-|label-|border-|state-|button-|brand-|markdown-|interactive-|scrollbar-|toast-|tooltip-|link|illustration|code-diff|file-diff|hovercard|menu-|settings-|switch-|turn-trigger|focus-ring|bg-layer`）的 token → **FAIL**；
   允许残留：字体（`font-`）、圆角（`radius-`）、缓动/时长、`elevation-*`、`corner-shape`、`menu-backdrop-filter`、`mask-blur` 以外的非颜色项，以及白名单外官方新增 token（`--dsw-alias-chart-*`/`json-tree-*`/`hovercard-label-*`/`card-fill` 等，见 `.team/architect/token-diff.txt`）。
-- 同时断言 136 个目标 token 的 computed value 与 `docs/token-map.json` 一致（允许浏览器规范化 `#rrggbbaa` → `rgba(...)` 的等价值；按 `tokens-nightcord-1.json` 记录原样比对）。
+- 同时断言 139 个目标 token 的 computed value 与 `docs/token-map.json` 一致（允许浏览器规范化 `#rrggbbaa` → `rgba(...)` 的等价值；按 `tokens-nightcord-1.json` 记录原样比对）。
 
 ### P0-D 截图 8 屏矩阵（verifier 独立跑，lead 复核）
 
@@ -106,7 +107,7 @@ python tools\gui_shot.py shots\p0-01-empty.png   --wait 6000
 
 ```powershell
 cd D:\remove\dsh-nightcord-skin
-git add -A; git commit -m "feat(skin): P0 dark token rewrite + minimal patches (136 tokens, B+ policy)"
+git add -A; git commit -m "feat(skin): P0 dark token rewrite + minimal patches (139 tokens, B+ policy, token-map v1.2)"
 git log --oneline -1        # 记进 PROGRESS.md
 ```
 
