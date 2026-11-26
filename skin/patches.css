@@ -6,7 +6,7 @@
  *
  * 纪律（docs/design-facts.md §2.1 / §5）：
  *   - 不写 [class*=] 哈希类名，只用官方语义锚点（data-slot / data-pane /
- *     data-dsh-surface / data-chat-flow-kind / data-composer-card）；
+ *     data-dsh-surface / data-chat-flow-kind / data-composer-card / data-presented-file）；
  *   - 不自造 px 几何，几何走 token（--dsw-radius-* / --dsw-elevation-*）；
  *   - 颜色只用 #rrggbb/#rrggbbaa，不用 rgba()/color-mix()；
  *   - 每个非 token 数值都必须能回指 docs/design-facts.md §5「采用值总表」。
@@ -62,38 +62,51 @@ body [data-pane='details'] {
   background-color: #07050cd9 !important;
 }
 
-/* ── 6. tool / context 行：给一点底，但比正文低
+/* ── 6. 已交付文件卡（presented-file）：组件 CSS 里两处字面量绕过了 token，必须用 patches 接：
+   · 卡片底 rgb(33,33,35) = 官方中性灰 #212123，在黑紫画布上像一块灰砖 → bg-2 #1B1030；
+   · 文件类型图标 #4176E6 = P0 判据点名要清的「默认蓝」→ link 紫 #A98BE0。
+   依据：Lead 实测（2026-11-27，长对话卡片像素采样 x503–518 / y656–675：#4176E6 共 237px）
+        + token-map §A1 bg-2 / §B4 link；design-facts §5 对应行由 architect 补（Lead 已认领）。
+   只用 data-* 语义锚点，不碰哈希类名；内联 svg 的 path 走 currentColor，只改 color。 */
+body [data-presented-file='true'] {
+  background-color: #1b1030;
+}
+body [data-presented-file='true'] svg {
+  color: #a98be0;
+}
+
+/* ── 7. tool / context 行：给一点底，但比正文低
    依据：design-facts §3.6 / §5 #4 `#1B103080` = §1.1 bg-2 @50%（【自定，无像素依据】）。 */
 body [data-chat-flow-kind='tool-call'],
 body [data-chat-flow-kind='context'] {
   background-color: #1b103080;
 }
 
-/* ── 7. 文本选区：强调色 30%
+/* ── 8. 文本选区：强调色 30%
    依据：design-facts §1.4 / §5 #5 `#8844994D`（30%）。 */
 body ::selection {
   background-color: #8844994d;
 }
 
-/* ── 8. 滚动条：三级文字色 40%
+/* ── 9. 滚动条：三级文字色 40%
    依据：design-facts §1.2 / §5 #6 `#9C93B866`（ink-3 40%）。 */
 body * {
   scrollbar-color: #9c93b866 transparent;
 }
 
-/* ── 9. 输入卡的可编辑面保持透明，整张卡读作一块
+/* ── 10. 输入卡的可编辑面保持透明，整张卡读作一块
    依据：design-facts §3.3 / §5 #8（透明，【自定，无像素依据】）。 */
 body [data-input-scroll] {
   background-color: transparent;
 }
 
-/* ── 10. 助手轮不加底色：这是“空房间”的关键
+/* ── 11. 助手轮不加底色：这是“空房间”的关键
    依据：design-facts §3.4 / §5 #8（底稿 §2.3-3：信息密度低于默认）。 */
 body [data-chat-flow-kind='assistant-step'] {
   background-color: transparent;
 }
 
-/* ── 11. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明侧栏色，
+/* ── 12. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明侧栏色，
    会盖住画布；只把底色置透明，不动任何几何。
    依据：design-facts §4.2（observatory 同款纯结构规则）。 */
 body [data-phase],
@@ -101,7 +114,7 @@ body [data-dsh-frame] {
   background-color: transparent !important;
 }
 
-/* ── 12. 白名单快照（335）外、rc.5 现行 shell 在用的 2 个名字。
+/* ── 13. 白名单快照（335）外、rc.5 现行 shell 在用的 2 个名字。
    依据：docs/token-map.md §E；architect 在 app.asar 实测现行 shell 消费。
    skin.css 只许写 335 白名单内名字，所以这两个走 patches.css，避免残留官方默认蓝。 */
 body {

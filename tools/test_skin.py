@@ -143,10 +143,10 @@ def check_patches_scale() -> None:
     rule_count = stripped.count("{")
     important = stripped.count("!important")
     class_star = stripped.count("[class*=") + len(re.findall(r"\[class[*^$|~]?=", stripped))
-    if rule_count <= 12:
-        ok(f"patches.css 规则数 {rule_count} ≤ 12")
+    if rule_count <= 14:
+        ok(f"patches.css 规则数 {rule_count} ≤ 14（含 presented-file 修复 +2，Lead 2026-11-27 批准）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 12")
+        fail(f"patches.css 规则数 {rule_count} > 14")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4")
     else:
