@@ -104,4 +104,13 @@
 - 2026-11-27 04:3x 校验脚本分级：skin.css 出现白名单外 token = error；
   patches.css（L3 逃逸舱）出现 = warning 并列出，不拦（对应“新增 token 名=越界，走 patches.css”）。
   commit `1dce807` fix(tools): patches.css 的白名单外 token 降为警告（L3 逃逸舱）
-- 待填：token-map 到手后的 skin.css / skin.json / patches.css 改写 commit。
+- 2026-11-27 04:4x `tools/dump_tokens.py` 写完并实跑（伪造同源 session cookie 后读到 skin=…、
+  body 332 条 token；样例存 `shots/tokens-skincenter-bluefantasy.json`）。
+  commit `807470b` feat(tools): 加 token 快照/残留对比脚本 dump_tokens.py，附实跑样例
+- 2026-11-27 04:5x `skin.json` 改身份（id=nightcord-at-25、name=25时·Nightcord见、
+  nameEn=Nightcord at 25:00、version=0.1.0、accent=#884499、去掉 preview），
+  `patches.css` 按待清理清单重写（保留 :root color-scheme、2 个 patches 逃逸舱 token、
+  输入卡/助手轮/桌面画框三条结构规则），删 observatory 的 README/assets/preview。
+  新增 `docs/skin-center-notes.md`（契约 + css-safety 事实 + 落地约束）。
+  commit `2cf7088` feat(skin): 改身份 skin.json、清理 patches.css 装饰规则、补 skin-center 机制笔记
+- 待填：token-map 到手后的 skin.css 全量改写 commit。
