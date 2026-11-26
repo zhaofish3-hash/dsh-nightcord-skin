@@ -66,16 +66,34 @@ def shot(page, n, it, name, press_escape=True):
     return name, str(path)
 
 
-def open_session(page, hint):
+def expand_more_sessions(page):
+    """Click the '展开其余 N 个会话' affordance so older sessions become reachable."""
+    import re
+
     try:
-        loc = page.get_by_text(hint, exact=False)
-        if loc.count():
-            loc.first.click()
-            page.wait_for_timeout(4500)
+        more = page.get_by_text(re.compile(r"展开其余"))
+        if more.count():
+            more.first.click()
+            page.wait_for_timeout(2500)
             return True
     except Exception:
         pass
     return False
+
+
+def open_session(page, hint, timeout=25000):
+    try:
+        loc = page.get_by_text(hint, exact=False).first
+        loc.wait_for(state="visible", timeout=timeout)
+        loc.click()
+        page.wait_for_timeout(2500)
+        page.wait_for_function(
+            "() => document.querySelectorAll('[data-chat-flow-kind]').length > 0", timeout=20000
+        )
+        page.wait_for_timeout(1500)
+        return True
+    except Exception:
+        return False
 
 
 def dump_state(page):
@@ -120,7 +138,9 @@ def main() -> int:
     report = {"iter": it, "capturedAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "shots": [], "state": {}}
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True, args=["--disable-lcd-text", "--force-color-profile=srgb"]
+        )
         ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
         gui_auth.add_auth_cookie(ctx, args.url)
         page = ctx.new_page()
@@ -147,20 +167,28 @@ def main() -> int:
             if want(5):
                 report["shots"].append(shot(page, 5, it, "sidebar selected"))
             if want(3):
-                if page.evaluate("() => document.querySelectorAll('pre').length") == 0:
+                # expand the collapsed session list, then switch to the session with real code blocks
+                if not open_session(page, CODE_SESSION_HINTS[1]):
+                    expand_more_sessions(page)
+                    page.wait_for_timeout(1800)
                     open_session(page, CODE_SESSION_HINTS[1])
                 report["state"]["codeSession"] = dump_state(page)
                 loc = page.locator("pre").first
                 if loc.count():
                     try:
-                        loc.scroll_into_view_if_needed(timeout=5000)
-                        page.wait_for_timeout(900)
+                        loc.scroll_into_view_if_needed(timeout=6000)
+                        page.wait_for_timeout(1200)
                     except Exception:
                         pass
                 report["shots"].append(shot(page, 3, it, "code block"))
             if want(4):
                 try:
-                    page.locator('[data-slot="conversation.composer"] [contenteditable="true"]').first.click()
+                    # conversation is virtualised: scroll to the bottom so the composer is on screen
+                    page.evaluate(
+                        "() => { const el=[...document.querySelectorAll('[data-chat-flow], [data-slot=\"conversation.session\"]')].pop(); if (el) el.scrollTop = el.scrollHeight; }"
+                    )
+                    page.wait_for_timeout(1200)
+                    page.locator('[data-slot="conversation.composer"] [contenteditable="true"]').first.click(force=True, timeout=8000)
                     page.keyboard.type("25:00 — ")
                     page.keyboard.press("Shift+Enter")
                     page.keyboard.type("空房间里只剩呼吸声。")
@@ -174,20 +202,26 @@ def main() -> int:
                 except Exception:
                     pass
 
-        # 6. right sidebar (browser panel)
+        # 6. right sidebar: open a file preview in the details surface
         if want(6):
-            clicked = False
-            for label in ("分栏", "新标签页", "全屏"):
-                if js_click(
-                    page,
-                    "() => { const els=[...document.querySelectorAll('button')];"
-                    f" const el=els.find(e=>(e.getAttribute('aria-label')||'')==='{label}');"
-                    " if (el) { el.click(); return true } return false }",
-                ):
-                    page.wait_for_timeout(2500)
-                    clicked = True
-                    break
-            report["state"]["rightbarClicked"] = clicked
+            opened = False
+            # make sure a conversation with a file card is open
+            if page.evaluate("() => document.querySelectorAll('[data-chat-flow-kind]').length") == 0:
+                open_session(page, CODE_SESSION_HINTS[0])
+            opened = js_click(
+                page,
+                r"""() => {
+                  const btn = Array.from(document.querySelectorAll('button[aria-label]'))
+                    .find(b => (b.getAttribute('aria-label')||'').includes('侧边栏预览'));
+                  if (btn) { btn.click(); return true; }
+                  return false;
+                }""",
+            )
+            page.wait_for_timeout(3000)
+            report["state"]["rightbarClicked"] = opened
+            report["state"]["detailsOpen"] = page.evaluate(
+                "() => !!document.querySelector('[data-dsh-surface=\"details\"]')"
+            )
             report["shots"].append(shot(page, 6, it, "right sidebar", press_escape=False))
 
         # 7. settings -> skin panel

@@ -140,7 +140,9 @@ def cmd_capture(args) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=not args.headed)
+        browser = p.chromium.launch(
+            headless=not args.headed, args=["--disable-lcd-text", "--force-color-profile=srgb"]
+        )
         context = browser.new_context(viewport={"width": args.width, "height": args.height})
         authed = False
         if not args.no_auth:

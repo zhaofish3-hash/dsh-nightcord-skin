@@ -25,7 +25,9 @@ def main() -> int:
     args = ap.parse_args()
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True, args=["--disable-lcd-text", "--force-color-profile=srgb"]
+        )
         ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
         gui_auth.add_auth_cookie(ctx, args.url)
         page = ctx.new_page()

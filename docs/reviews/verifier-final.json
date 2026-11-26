@@ -1,0 +1,83 @@
+{
+  "summary": {
+    "generated_at": "20261127-045801",
+    "iter": "final",
+    "url": "http://127.0.0.1:55626",
+    "skin_id": "nightcord-at-25",
+    "preflight": {
+      "active_api": {
+        "ok": true,
+        "active": "nightcord-at-25",
+        "background": null
+      },
+      "git_head": "a69393f 2026-11-27 04:51:53 +0800 docs(progress): 记录 task-4 三条 nice-to-have 与回归结论",
+      "git_status": "M shots/p0-1-dark-5.png\n M shots/p0-2-dark-5.png\n M shots/p0-2-dark-6.png\n M shots/p0-3-dark-5.png\n M shots/p0-capture-5.json\n M tools/capture_screens.py\n M tools/dump_tokens.py\n M tools/gui_shot.py\n?? docs/p0-acceptance.md\n?? shots/acceptance-5.json\n?? shots/p0-1-dark-6.png\n?? shots/p0-3-dark-6.png\n?? shots/p0-4-dark-3.png\n?? shots/p0-4-dark-5.png\n?? shots/p0-4-dark-6.png\n?? shots/p0-5-dark-3.png\n?? shots/p0-5-dark-5.png\n?? shots/p0-5-dark-6.png\n?? shots/p0-6-dark-3.png\n?? shots/p0-6-dark-5.png\n?? shots/p0-6-dark-6.png\n?? shots/p0-6-dark-t1.png\n?? shots/p0-7-dark-3.png\n?? shots/p0-7-dark-5.png\n?? shots/p0-7-dark-6.png\n?? shots/p0-7-dark-t1.png\n?? shots/p0-7-dark-t2.png\n?? shots/p0-7-dark-t3.png\n?? shots/p0-7-dark-t4.png\n?? shots/p0-8-dark-3.png\n?? shots/p0-8-dark-5.png\n?? shots/p0-8-dark-6.png\n?? shots/p0-8-dark-t1.png\n?? shots/p0-8-dark-t2.png\n?? shots/p0-8-dark-t3.png\n?? shots/p0-8-dark-t4.png\n?? shots/p0-capture-3.json\n?? shots/p0-capture-6.json\n?? shots/p0-capture-probe.json\n?? shots/p0-capture-t1.json\n?? shots/p0-capture-t2.json\n?? shots/p0-capture-t3.json\n?? shots/p0-capture-t4.json\n?? shots/p0-reactivated.png\n?? shots/p0-revert-default.png\n?? shots/tokens-nightcord-final-5.json\n?? shots/verify-catalog.json\n?? tools/scan_default_colors.py\n?? tools/scan_offpalette.py\n?? tools/verify_p0.py"
+    },
+    "step_exits": {
+      "A.static": 0,
+      "B.loader": 0,
+      "C.dump": 0,
+      "D.residual": 0,
+      "E.contrast": 0
+    },
+    "static": {
+      "pass": 38,
+      "fail": 0,
+      "warn": 2,
+      "info": 11
+    },
+    "loader": {
+      "pass": 14,
+      "fail": 0,
+      "warn": 0,
+      "info": 3
+    },
+    "contrast": {
+      "total": 42,
+      "pass": 40,
+      "fail": 0,
+      "observe": 2,
+      "skip": 0,
+      "degraded": 17
+    },
+    "residual_color_tokens": 0,
+    "residual_element_hits": 0,
+    "edge_verdict": {
+      "E1_light_not_broken": true,
+      "E2_no_horizontal_overflow": true,
+      "E3_first_paint_skin_injected": true,
+      "E4_active_matches_page": true,
+      "E5_no_console_errors": true,
+      "active_api": "nightcord-at-25"
+    },
+    "shot_screens": 13,
+    "required_fail": [],
+    "verdict": "PASS"
+  },
+  "steps": {
+    "0.preflight": {
+      "exit": null,
+      "stdout": ""
+    },
+    "A.static": {
+      "exit": 0,
+      "stdout": "summary: pass=38 fail=0 warn=2 info=11\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\static-20261127-045802.json\nreport(md): D:\\remove\\.team\\verifier\\reports\\round-final\\static-latest.md"
+    },
+    "B.loader": {
+      "exit": 0,
+      "stdout": "summary: pass=14 fail=0 warn=0 info=3\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\loader-20261127-045803.json"
+    },
+    "C.dump": {
+      "exit": 0,
+      "stdout": "[OK] D:\\remove\\.team\\verifier\\reports\\round-final\\tokens-final.json\n     skin='nightcord-at-25' darkTheme=True colorScheme='dark'\n     html 23 条 token / body 335 条 / 容器命中 6/7\n     官方 token 缺失数 = 0"
+    },
+    "D.residual": {
+      "exit": 0,
+      "stdout": "cur skin='nightcord-at-25'  baseline skin=None\nR1 color residual: 0  meta: 191  changed: 140\nR2 element default-blue hits: 0  scanned: None\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\residual-20261127-045814.json"
+    },
+    "E.contrast": {
+      "exit": 0,
+      "stdout": "cur: D:\\remove\\.team\\verifier\\reports\\round-final/tokens-final.json  skin='nightcord-at-25' dark=True\nsummary: required-fail=0 pass=40 observe=2 skip=0 degraded=17 baseline_fail=3\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\contrast-20261127-045844.json"
+    }
+  }
+}

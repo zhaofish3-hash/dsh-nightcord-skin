@@ -145,5 +145,18 @@
 - 2026-11-27 06:0x task-4（review PASS，must-fix 0）收 3 条 nice-to-have，commit `fbe77ec`：
   presented-file 两条改走 token 引用（computed 值不变）、生成头改读 token-map version（v1.2）、
   死锚点补「旧 shell 兼容」注释；回归全绿（check_skin PASS / gen --check 逐字节一致 / verify PASS /
-  test 26/26 / dump body 335、缺失 0、颜色语义残留 0）。记录见 `.team/builder/fix.md`。
-- 待填：verifier 最终验收结论。
+  test 26/26 / dump body 335、缺失 0、颜色语义残留 0）。记录见 `docs/reviews/builder-fix.md`。
+- 2026-11-27 06:2x **P0 收尾（Lead 最终验收）**：
+  - reviewer task-3：PASS，must-fix 0（`docs/reviews/review.md`）；verifier task-5：PASS，
+    required-fail 0 / 颜色语义残留 0 / 元素层默认蓝 0 / WCAG 42 组全达标（`docs/reviews/verifier-verify.md`）。
+  - 最终证据（iter 6，HEAD 见下）：`shots/p0-1..8-dark-6.png`（8 屏）、`shots/p0-revert-default.png`
+    + `shots/p0-reactivated.png`（停皮肤可逆）、`shots/tokens-nightcord-final-6.json`、
+    `shots/acceptance-6.json`（7 项机器判据全 PASS）、`shots/verify-catalog.json`（origin=user、warnings=[]）。
+  - `tools/verify_p0.py` 一条命令复跑：active/catalog/stylesheet/patches/颜色残留/官方 token 缺失/
+    默认蓝像素 7 项 → **PASS**。
+  - 已知非阻塞项（P1/P2）：shiki 语法高亮蓝橙、会话 hover 卡片亮紫、右侧栏「开始」面板彩色插画、
+    `preview/` 未出图（P2）、白名单快照落后 rc.5 的 ~48 个官方名（P1 按 §E 处理）。
+  - P1/P2 计划：`docs/p1-p2-plan.md`。验收报告：`docs/p0-acceptance.md`。
+  - 交付状态：`~/.dsh/skins/nightcord-at-25`（与仓库 `skin/` 逐字节一致）、active=nightcord-at-25、
+    bloom 仍禁用（可恢复）、皮肤中心 0.4.22 已装。
+  - 最终 HEAD 与本轮 commit 见下方 git log；tag `p0-v0.1.0`。
