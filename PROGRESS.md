@@ -137,4 +137,9 @@
     均在 implementation-plan §2.2 允许清单内）；
   - 三屏截图：`shots/p0-1-dark-4.png`（空会话）、`p0-2-dark-4.png`（长对话）、`p0-3-dark-4.png`（代码块）。
   commit `24e0d81` fix(skin): token-map v1.2 删掉无效 --dsw-font-family，补 4 个白名单内残留色（139 条）
+- 2026-11-27 05:5x Lead 追加 P0 掉色修复（presented-file 卡，commit `2a60c64`）：
+  `patches.css` 新增第 6 节 2 条规则（`body [data-presented-file='true']` 底 `#1B1030` +
+  `... svg { color: #A98BE0 }`），清掉组件 CSS 字面量 `#212123` 灰底与 `#4176E6` 默认蓝；
+  `scan_default_colors.py` 实测 p0-2 长对话：**default_blue 237px → 0**（iter5 三屏均 0）。
+  patches 规模 14 规则 / 4 !important；design-facts §5 的「已交付文件卡」行待 architect 补。
 - 待填：task-2 交接完成、reviewer 结论。
