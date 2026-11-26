@@ -60,7 +60,7 @@ HEADER = """/**
  * 由 tools/gen_skin_css.py 从 docs/token-map.json 生成，**不要手改**：
  * 改色请改 docs/token-map.md（并重跑 .team/architect/token_map_gen.py 出 json），再重跑本脚本。
  *
- * 生成式：按 docs/token-map.md v1.0 转录（机器副本 docs/token-map.json），{declared} 条；
+ * 生成式：按 docs/token-map.md v{version} 转录（机器副本 docs/token-map.json），{declared} 条；
  * 任何数值改动必须先改 token-map.md。
  *
  * 口径（B+）：
@@ -112,8 +112,9 @@ def validate(payload: dict, official: set[str]) -> list[str]:
 def render(payload: dict) -> str:
     tokens: dict[str, str] = payload["tokens"]
     header = HEADER.format(
+        version=payload.get("version", "?"),
         declared=payload.get("declaredCount", len(tokens)),
-        base=payload.get("baseWhitelistedCount", "?"),
+        base=payload.get("baseWhitelistedCount", payload.get("baseRetainedCount", "?")),
         supplement=payload.get("supplementCount", "?"),
     )
     lines = [header, ":root {"]

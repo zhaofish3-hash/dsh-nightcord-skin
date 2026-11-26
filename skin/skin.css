@@ -4,7 +4,7 @@
  * 由 tools/gen_skin_css.py 从 docs/token-map.json 生成，**不要手改**：
  * 改色请改 docs/token-map.md（并重跑 .team/architect/token_map_gen.py 出 json），再重跑本脚本。
  *
- * 生成式：按 docs/token-map.md v1.0 转录（机器副本 docs/token-map.json），139 条；
+ * 生成式：按 docs/token-map.md v1.2 转录（机器副本 docs/token-map.json），139 条；
  * 任何数值改动必须先改 token-map.md。
  *
  * 口径（B+）：

@@ -45,7 +45,8 @@ body[data-dsh-backdrop-active]::after {
 /* ── 4. 侧栏 = 墙，比主区暗半档
    依据：token-map §A5 --dsw-specific-sidebar-fill = §1.1 bg-wall #0B0814；
    1px 分隔线 = token-map §A3 border-l1（线宽 1px 见 design-facts §5 #10）。
-   宿主引擎用 !important 锁 background-color，所以这一条必须带 !important。 */
+   !important：与 observatory 一致的防御性写法（宿主引擎历史上会锁 background-color）。
+   data-pane 是旧 shell 方言：当前 0.2.2-rc.5 live DOM 无命中，保留作旧版兼容（规则惰性）。 */
 [data-slot='sidebar'] > *,
 [data-dsh-surface='sidebar'],
 [data-pane='sidebar'] {
@@ -54,7 +55,9 @@ body[data-dsh-backdrop-active]::after {
 }
 
 /* ── 5. 右侧详情面：兜底铺 bg-canvas 85%（仅当宿主掉默认色时生效）
-   依据：design-facts §5 #7 `#07050CD9` = §1.1 bg-canvas 85%（【自定】）。 */
+   依据：design-facts §5 #7 `#07050CD9` = §1.1 bg-canvas 85%（【自定】）。
+   !important：与 observatory 一致的防御性写法；data-pane='details' 是旧 shell 方言，
+   当前 0.2.2-rc.5 live DOM 无命中，保留作旧版兼容（规则惰性）。 */
 body [data-slot='details'],
 body [data-slot='details'] > *,
 body [data-dsh-surface='details'],
@@ -63,16 +66,17 @@ body [data-pane='details'] {
 }
 
 /* ── 6. 已交付文件卡（presented-file）：组件 CSS 里两处字面量绕过了 token，必须用 patches 接：
-   · 卡片底 rgb(33,33,35) = 官方中性灰 #212123，在黑紫画布上像一块灰砖 → bg-2 #1B1030；
-   · 文件类型图标 #4176E6 = P0 判据点名要清的「默认蓝」→ link 紫 #A98BE0。
+   · 卡片底 rgb(33,33,35) = 官方中性灰 #212123，在黑紫画布上像一块灰砖 → bg-2；
+   · 文件类型图标 #4176E6 = P0 判据点名要清的「默认蓝」→ link 紫。
    依据：Lead 实测（2026-11-27，长对话卡片像素采样 x503–518 / y656–675：#4176E6 共 237px）
-        + token-map §A1 bg-2 / §B4 link；design-facts §5 对应行由 architect 补（Lead 已认领）。
+        + design-facts §5 #18（architect 已补）+ token-map §A1 bg-2 / §B4 link。
+   值走 token（--dsw-alias-bg-layer-2 / --dsw-alias-link），token 改动时不会漂移（review §5 #1）。
    只用 data-* 语义锚点，不碰哈希类名；内联 svg 的 path 走 currentColor，只改 color。 */
 body [data-presented-file='true'] {
-  background-color: #1b1030;
+  background-color: var(--dsw-alias-bg-layer-2);
 }
 body [data-presented-file='true'] svg {
-  color: #a98be0;
+  color: var(--dsw-alias-link);
 }
 
 /* ── 7. tool / context 行：给一点底，但比正文低
@@ -108,7 +112,9 @@ body [data-chat-flow-kind='assistant-step'] {
 
 /* ── 12. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明侧栏色，
    会盖住画布；只把底色置透明，不动任何几何。
-   依据：design-facts §4.2（observatory 同款纯结构规则）。 */
+   依据：design-facts §4.2（observatory 同款纯结构规则）；!important 为防御性写法
+   （宿主桌面端会强制刷不透明底）。data-dsh-frame 当前 shell live DOM 无命中，
+   保留给桌面端/旧 shell 兼容（规则惰性）。 */
 body [data-phase],
 body [data-dsh-frame] {
   background-color: transparent !important;
