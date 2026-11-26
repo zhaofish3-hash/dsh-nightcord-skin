@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v1.0 · 2026-11-27 · 作者 architect
+> 版本 v1.3（2026-11-27，补「已交付文件卡」条目）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -219,6 +219,7 @@
 | TODO 面板 | 行用 `bg-1`，完成态 `ink-3` + 删除线（宿主样式不动） | 只上色 |
 | 思考态渐变 | `linear-gradient(90deg, #8844994D 0%, #8844991F 100%)` | token-map C；强调色透明族 |
 | 审批卡 | 状态错误色 1px 描边 + 常规底，不做斜纹/警示条 | 「空房间」不喊；颜色见 §1.6 |
+| 已交付文件卡（presented file） | 聊天流里的 `[data-presented-file='true']` 卡片：底 `#1B1030`、内联 svg 图标 `color:#A98BE0`（path 走 currentColor），2 条 patches 规则 | 锚点是官方 `data-*`，不是哈希类名；官方组件 CSS 用字面量绕过 token（Lead 实测，见 §5 #18）；颜色角色 = token-map §A1 bg-2 / §B4 link |
 
 ---
 
@@ -281,6 +282,7 @@ body::after{
 | 15 | `position:fixed` / `inset:0` / `z-index:-1` | patches 画布 `body::after` | §4.2 沿用 observatory 纯结构规则（底稿 §5「保留纯结构规则」） |
 | 16 | `background-size:100% 100%` / `background-repeat:no-repeat` | patches 画布 | §4.2 同上（让径向铺满画布、不重复平铺） |
 | 17 | `inset -1px 0 0`（内阴影偏移） | patches 侧栏右缘 1px 线 | 线宽 1px 见 §5 #10；向内偏移 = 线画在边缘内侧，底座同款结构 |
+| 18 | **卡片底 `#1B1030`；文件类型图标色 `#A98BE0`** | patches `body [data-presented-file='true']`（底）与 `body [data-presented-file='true'] svg`（图标 color） | **Lead 像素实测 2026-11-27**：官方组件在已交付文件卡上用字面量 `#212123` 底 + `#4176E6`（=rgb(65,118,230)，P0 点名的默认蓝）图标色，采样 bbox (503,656)-(518,675)，237px；属「组件 CSS 字面量、绕过 token」，只能 patches 接。颜色角色 = token-map §A1 bg-2 / §B4 link（svg path 走 currentColor） |
 
 **不在表里的数值一律不许出现在 skin/ 里**（含 padding/margin/border-radius/box-shadow 数值、字体大小、图标尺寸）。要加就先补本表并说明出处。
 
@@ -294,3 +296,14 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 ```
 
 `measure-out.md` 是原始输出（含每张图尺寸、采样点坐标、色值、亮度、WCAG 对比度），本文所有【采样】数字都能在那里找到对应行。
+
+---
+
+## 7. 变更记录
+
+| 版本 | 日期 | 变更 |
+|---|---|---|
+| v1.0 | 2026-11-27 | 初版：色 / 量 / 形 / 质感四节 + §5 采用值总表 17 行 |
+| v1.1 | 2026-11-27 | 新增 §1.9 渐变派生色（accent-dark / plum-a / plum-b），配合 token-map v1.1 的 A12 四条补色 |
+| v1.2 | 2026-11-27 | §2.3 字阶改为「不声明 `--dsw-font-family`」（token-map v1.2 / §C+；根上 inherit = guaranteed-invalid） |
+| v1.3 | 2026-11-27 | 新增「已交付文件卡」条目（§3.6 + §5 #18），依据 Lead 像素实测；颜色角色 = token-map §A1 bg-2 / §B4 link |
