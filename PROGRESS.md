@@ -23,10 +23,12 @@
 - [x] 上游底盘克隆：`D:\remove\_upstream\dsh-skins`（BSD-3，skin-center 源码 + 65 套内置皮肤）
 - [x] 仓库骨架 + 底盘原样 + NOTICE + sync.ps1（commit `6a2b697`）
 - [x] `tools/check_skin.py` 静态契约校验（manifest / token 白名单 / URL 白名单 / 计数）
-- [ ] design-facts / token-map / implementation-plan（architect）
-- [ ] skin.json / skin.css / patches.css 改写（builder，等 token-map）
-- [ ] 集成、试穿、截图自查、WCAG（lead / verifier）
-- [ ] 评审 + 回归
+- [x] design-facts / token-map / implementation-plan（token-map v1.0 已落盘并由 builder 照表实现）
+- [x] skin.json / skin.css / patches.css 改写（commit `cee9884`；本地 26 项检查全过）
+- [x] 试穿：active=nightcord-at-25，dump 相比默认基线变 136 条（= token-map 136），颜色残留 4 条待 Lead 定
+- [ ] 8 屏截图 / 设计判断（lead）
+- [ ] 评审（reviewer，task-3）+ 回归（task-4）
+- [ ] 集成、WCAG、最终 QA（lead / verifier）
 
 ## 三、事实问题：css-safety.js 遇到白名单外的 `--dsw-*` 声明会怎样？
 
@@ -113,4 +115,14 @@
   输入卡/助手轮/桌面画框三条结构规则），删 observatory 的 README/assets/preview。
   新增 `docs/skin-center-notes.md`（契约 + css-safety 事实 + 落地约束）。
   commit `2cf7088` feat(skin): 改身份 skin.json、清理 patches.css 装饰规则、补 skin-center 机制笔记
-- 待填：token-map 到手后的 skin.css 全量改写 commit。
+- 2026-11-27 05:0x token-map v1.0 落盘后按表实现（task-2）：
+  - `skin/skin.css` 由 `tools/gen_skin_css.py` 从 `docs/token-map.json` 生成，单 `:root`、136 条；
+  - `skin/patches.css` 12 条规则 / 4 `!important` / 0 `[class*=]`（画布、壁纸让路、侧栏墙、details、
+    tool 行、选区、滚动条、输入卡透明、助手轮透明、Windows 画框、color-scheme、2 个逃逸舱 token）；
+  - 新增 `tools/gen_skin_css.py`、`tools/test_skin.py`、`tools/activate_skin.py`；
+  - `check_skin.py` PASS、`test_skin.py` 26/26 PASS；`sync.ps1` → `activate_skin.py` HTTP 200；
+  - `dump_tokens.py` 对比默认基线：比较 285 / 变 136（= token-map 136）/ 残留 149，
+    其中颜色残留 4（3 个 onboarding 渐变 + `--dsw-menu-surface-fill`）→ 已交 Lead 定夺；
+  - 截图 `shots/p0-1-1-dark-1.png`。
+  commit `cee9884` feat(skin): 按 token-map 生成 136 条暗色 token 层，patches 清理到 12 条规则，本地 26 项检查全过
+- 待填：task-2 交接完成、reviewer 结论。
