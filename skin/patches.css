@@ -231,3 +231,99 @@ body [data-row-key^='session:'][data-row-key$='f']::before {
   background-color: #ddaacc; /* 瑞希 */
 }
 
+
+/* ══ P1 第二批（进行中）：空态母题 + hero 25:00 + 微动效 ══════════════════════
+   本批先做「空态底纹」上屏验证（loader 相对 URL / assets 端点 / 层级），
+   25:00 与微动效随后补；数值以 architect §P1.8/§P1.9 落盘后对齐。 */
+
+/* ── 18. P1-5 空态母题底纹（hero 层）
+   素材：skin/assets/empty-sekai.svg（自绘可分发，原样拷贝，SHA256 67682FE8…E745D）
+   依据：design-facts §P1.8 / §P1.7 P1-14（opacity .08【自定】）。
+   铺法：center/cover（contain 缩放 .604 → 1160×652、上下各留 104px 空带，会读成贴图；
+   cover 缩放 .796 → 1529×860 满幅、横向裁 369px，见 §P1.8 换算）。
+   层级：hero 建独立 stacking context（isolation:isolate），::before z-index:-1 垫在内容之下
+   （复符合 §P1.12 豁免：position/isolation/z-index/inset/background-* 均属实现机制）。 */
+body [data-content-phase='hero'] {
+  position: relative;
+  isolation: isolate;
+}
+
+body [data-content-phase='hero']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(assets/empty-sekai.svg) center/cover no-repeat;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+/* ── 19. P1-5 hero 25:00（标题下 8px 居中）
+   锚点：标题容器 div:has(> span > [data-slot='conversation.hero.brand.mark'])
+   （live 实测 headline > span.fishHitbox > slot.brand.mark；:has() 经过 loader scope 后仍生效）。
+   颜色：hero 实例用 label-tertiary #9C93B8（§P1.7 P1-13/§P1.8 偏差记录：.08 底纹上
+   caption #857BA0 仅 4.16:1 < 4.5，tertiary 5.67:1；header 实例（无底纹）仍 caption）。
+   字阶同 §P1.7 P1-1..P1-4（12px/16px/.08em/tabular-nums）；间距 8px = P1-11 档。
+   绝对定位不改变标题行高与 stack 布局（composer 在下方 239px 区内不受影响）。 */
+body div:has(> span > [data-slot='conversation.hero.brand.mark']) {
+  position: relative;
+}
+
+body div:has(> span > [data-slot='conversation.hero.brand.mark'])::after {
+  content: '25:00';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-tertiary); /* §P1.7 P1-13 = #9C93B8 */
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── 20. hero 页隐藏会话头部的 25:00（避免与宿主「展开底部面板」浮层按钮重叠）
+   live 实测：hero 页 header 只有 [data-dsh-bottom-toggle] 的 dockFallback 浮层
+   （absolute top:11px left:1364px，28×28）刚好占住标题栏右侧空位，与头部时钟重叠；
+   hero 自己的 25:00 已放标题下方（§19），所以 hero 页头部时钟隐藏。 */
+body:has([data-content-phase='hero']) [data-conversation-header-corner]::before {
+  display: none;
+}
+
+/* ── 21. P1-8 微动效：hover 只做颜色渐隐，不缩放/不发光/不位移
+   120ms ease-out = design-facts §P1.9 / §P1.7 P1-15【自定，取宿主最高频档】。
+   受影响选择器：侧栏会话行（含行内 slot/title 文本）与全部宿主按钮的
+   background-color / border-color / color 过渡。 */
+body [data-row-key^='session:'],
+body [data-row-key^='session:'] span {
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+body button {
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+/* 无障碍：系统要求减少动态时直接关掉过渡（architect §P1.9 建议） */
+@media (prefers-reduced-motion: reduce) {
+  body [data-row-key^='session:'],
+  body [data-row-key^='session:'] span,
+  body button {
+    transition: none;
+  }
+}
+
+/* ── 22. P1-6 shiki 前景补值（审计发现：皮肤态 --shiki-foreground 为空）
+   根因同 font-family：官方把它声明在 :root，皮肤根 token reset 后变 invalid（live 实测 ""）。
+   只补前景、不动语法 9 色（官方深色值在 #0D0817 上 7.97–13.38:1，可读；
+   §P1.10 可选映射表按 Lead 拍板**不落地**，语法高亮保留第三方 shiki 语义）。 */
+body {
+  --shiki-foreground: var(--dsw-alias-label-primary);
+}

@@ -110,6 +110,9 @@ def check_declared_tokens() -> None:
 
 
 def check_forbidden() -> None:
+    # P1-5 起 patches 允许唯一一个本地资产（相对路径、自绘）；skin.css 仍不许任何 url()
+    allowed_urls = {"patches.css": {"assets/empty-sekai.svg"}, "skin.css": set()}
+    url_re = re.compile(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", re.IGNORECASE)
     for name in ("skin.css", "patches.css"):
         text = read_css(name)
         if not text:
@@ -122,8 +125,12 @@ def check_forbidden() -> None:
                 fail(f"{name} 出现禁用写法 {pattern}")
             else:
                 ok(f"{name} 无 {pattern}")
-        if "url(" in low:
-            fail(f"{name} 出现 url()（P0 不加载图片资产）")
+        urls = [u.strip() for u in url_re.findall(code)]
+        bad = [u for u in urls if u not in allowed_urls[name]]
+        if bad:
+            fail(f"{name} 出现未允许的 url()：{bad}")
+        elif urls:
+            ok(f"{name} url() 仅白名单资产：{urls}")
         else:
             ok(f"{name} 无 url()")
         if "refs/" in low:
@@ -143,10 +150,10 @@ def check_patches_scale() -> None:
     rule_count = stripped.count("{")
     important = stripped.count("!important")
     class_star = stripped.count("[class*=") + len(re.findall(r"\[class[*^$|~]?=", stripped))
-    if rule_count <= 24:
-        ok(f"patches.css 规则数 {rule_count} ≤ 24（P0 14 + P1 10：时钟 2 / 输入卡 2 / 用户轮 1 / 成员点 5）")
+    if rule_count <= 34:
+        ok(f"patches.css 规则数 {rule_count} ≤ 34（P0 14 + P1 批1 10 + P1 批2 9 + @media 包装 1）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 24")
+        fail(f"patches.css 规则数 {rule_count} > 34")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4")
     else:
@@ -175,10 +182,27 @@ def check_skin_dir() -> None:
         ok("skin/ 无 hooks.mjs（css-only）")
     else:
         fail("skin/ 出现 hooks.mjs")
-    if not (SKIN / "assets").exists():
-        ok("skin/ 无 assets/（P0 纯色，不加载图片）")
+    # P1-5：assets/ 只允许自绘空态 SVG（原样拷贝自 ppt-25ji，可分发）
+    assets = SKIN / "assets"
+    empty_sekai = assets / "empty-sekai.svg"
+    if assets.is_dir():
+        files = sorted(p.relative_to(assets).as_posix() for p in assets.rglob("*") if p.is_file())
+        if files == ["empty-sekai.svg"]:
+            ok("skin/assets/ 只含 empty-sekai.svg（P1-5 空态母题，自绘可分发）")
+        else:
+            fail(f"skin/assets/ 文件超出白名单：{files}")
+        if empty_sekai.is_file():
+            raw = empty_sekai.read_bytes()
+            if raw.startswith(b"\xef\xbb\xbf"):
+                fail("empty-sekai.svg 带 UTF-8 BOM")
+            else:
+                ok("empty-sekai.svg 无 BOM（UTF-8）")
+            if len(raw) == 17316:
+                ok("empty-sekai.svg 17316 B（与 ppt-25ji 源一致）")
+            else:
+                fail(f"empty-sekai.svg 字节数 {len(raw)} ≠ 17316（应原样拷贝）")
     else:
-        fail("skin/ 出现 assets/")
+        fail("skin/assets/ 缺失（P1-5 需要 empty-sekai.svg）")
     if not (SKIN / "preview").exists():
         ok("skin/ 无 preview/")
     else:

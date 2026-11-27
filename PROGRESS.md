@@ -186,3 +186,22 @@
   - 剩余风险：时钟/成员点依赖宿主 `data-*` 锚点（升级回归看会话头部与侧栏）；4px 下真冬/瑞希
     属"凑近可辨"；亮色沿用 P0「不崩」结论未单独重测。
   - 下一批：P1-5 空态母题（`04_empty_sekai.svg` + hero 25:00）、P1-8 微动效、P1-6/P1-7 审计。
+- 2026-11-27 08:4x **P1 第二批（task-15，builder）**：空态母题 + hero 25:00 + 微动效 + shiki 前景补值，
+  `skin/assets/empty-sekai.svg` 入库（17,316 B，原样拷贝自 ppt-25ji，SHA256 一致），patches §18–22。
+  - 前置验证：loader css-safety 允许 `url(assets/empty-sekai.svg)` 相对路径；assets 端点 200
+    (`image/svg+xml` 17,316 B)；`:has()` 经 loader scope 后生效。
+  - hero 底纹：`center/cover`（§P1.8，contain 会留 104px 空带）、`opacity:.08`、
+    `isolation:isolate` + `z-index:-1`（垫在标题/鲸鱼/输入卡之下，点击不挡）。
+  - hero 25:00：标题容器 `div:has(> span > [data-slot='conversation.hero.brand.mark'])::after`，
+    标题下 8px 居中，颜色按 §P1.7 P1-13 用 `label-tertiary`（#9C93B8，.08 底纹上 5.67:1）。
+  - hero 页隐藏 header 时钟：实测宿主 dockFallback 按钮（`[data-dsh-bottom-toggle]` 28×28 @
+    top:11/left:1364）与头部时钟重叠 → `body:has([data-content-phase='hero']) ...::before{display:none}`。
+  - 微动效：session 行 + 宿主按钮 background/border/color 120ms ease-out（§P1.9/P1-15），
+    另加 `prefers-reduced-motion: reduce` 关闭过渡（实测 duration 0s / property none）。
+  - shiki：补 `--shiki-foreground: var(--dsw-alias-label-primary)`（原为空，根因同 font-family
+    root token reset）；语法 9 色按 Lead 拍板不映射。
+  - 验证：check_skin PASS 0 error / test_skin 28/28 / verify_skin_files PASS / sync+active OK /
+    dump 颜色语义残留 0、官方缺失 0；hero 与干净会话 console error 0。
+    已知非皮肤噪音：旧「复用PPTX…」会话里 host `/api/present.open` 对已删交付文件报 3×500。
+  - 证据：`shots/p1b-hero-svg.png`、`p1b-hero-nosvg.png`（对照）、`p1b-hero-contain-probe.png`（铺法对比）、
+    `p1b-hero-detail.png`、`p1b-session.png`、`p1b-session-clock.png`；记录 `.team/builder/p1b.md`。
