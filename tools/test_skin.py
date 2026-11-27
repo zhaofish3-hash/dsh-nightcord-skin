@@ -150,10 +150,11 @@ def check_patches_scale() -> None:
     rule_count = stripped.count("{")
     important = stripped.count("!important")
     class_star = stripped.count("[class*=") + len(re.findall(r"\[class[*^$|~]?=", stripped))
-    if rule_count <= 35:
-        ok(f"patches.css 规则数 {rule_count} ≤ 35（P0 14 + P1 批1 10 + 批2 10 + @media 包装 1）")
+    # 35 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1；N9 收尾回退 menuitem 过渡规则 −1 → 34
+    if rule_count <= 34:
+        ok(f"patches.css 规则数 {rule_count} ≤ 34（P0 14 + P1 批1 10 + 批2 10 + @media 包装 1 − N9 回退 menuitem 1）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 35")
+        fail(f"patches.css 规则数 {rule_count} > 34")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4")
     else:

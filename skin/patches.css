@@ -296,8 +296,19 @@ body:has([data-content-phase='hero']) [data-conversation-header-corner]::before 
 
 /* ── 21. P1-8 微动效：hover 只做颜色渐隐，不缩放/不发光/不位移
    120ms ease-out = design-facts §P1.9 / §P1.7 P1-15【自定，取宿主最高频档】。
-   受影响选择器（与 §P1.9 口径一致）：侧栏会话行（含行内 slot/title 文本）、菜单项、
-   全部宿主按钮；只动 background-color / border-color / color。 */
+   N9 实测（P1 第二批尾巴）：transition 是「整体替换」而非叠加，全局 `body button` 会盖掉
+   宿主按钮自己的动效——[data-dsh-bottom-toggle] 的 `background/color .3s cubic-bezier(.4,0,.2,1)`
+   被压成 120ms ease-out（按压反馈曲线被换）。故作用范围收窄为「会话行 + composer 按钮」：
+   · 侧栏会话行（含行内 slot/title 文本）：宿主无过渡 → 皮肤补 120ms（行过渡保留）；
+   · composer 输入卡内按钮（[data-composer-card='true']，官方 data-* 锚点，live 实测 4 个：
+     加文件/访问模式/选模型/发送）：宿主 3 个无过渡、发送按钮仅 `background-color .1s`
+     → 皮肤统一补 120ms 渐隐，均不覆盖宿主既有曲线；
+   · composer 之外一律不碰：bottom-toggle（.3s cubic-bezier）、侧栏/头部/右栏/turn-process
+     等宿主按钮回到各自宿主默认。
+   菜单项不做：[role='menuitem'] 规则已回退（design-facts v2.4「菜单项动效未做」；菜单项本身
+   也是 <button>，实测宿主 menu item 无 transition = `all 0s`，归宿主默认）。
+   矩阵证据（有/无规则两列 computed + CSSOM deleteRule）：.team/builder/p1b-n9.md、n9-matrix.json。
+   只动 background-color / border-color / color；数值继续回指 §P1.9 / §P1.7 P1-15。 */
 body [data-row-key^='session:'],
 body [data-row-key^='session:'] span {
   transition:
@@ -305,13 +316,7 @@ body [data-row-key^='session:'] span {
     color 120ms ease-out;
 }
 
-body [role='menuitem'] {
-  transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out;
-}
-
-body button {
+body [data-composer-card='true'] button {
   transition:
     background-color 120ms ease-out,
     border-color 120ms ease-out,
@@ -322,8 +327,7 @@ body button {
 @media (prefers-reduced-motion: reduce) {
   body [data-row-key^='session:'],
   body [data-row-key^='session:'] span,
-  body [role='menuitem'],
-  body button {
+  body [data-composer-card='true'] button {
     transition: none;
   }
 }
