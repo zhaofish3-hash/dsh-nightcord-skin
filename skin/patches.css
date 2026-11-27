@@ -129,11 +129,11 @@ body {
 }
 
 /* ══ P1 细节层（L3，只动 patches，不新增 token 名）══════════════════════════
-   数值依据：docs/design-facts.md **§P1（v2.0）**，逐条对应 §P1.7 数值总表；
-   §P1.7 之外的数值：只有 25:00 与按钮的 8px 间距是 Lead 临时值，待 architect 补表。
+   数值依据：docs/design-facts.md **§P1（v2.1）**，逐条对应 §P1.7 数值总表
+   （P1-1..P1-11，全部有行；无表外数值）。
    DOM 锚点均为 live 实测（0.2.2-rc.5），不用哈希类名。 */
 
-/* ── 14. P1-1 25:00 时钟母题（§P1.1 / §P1.7 P1-1..P1-4）
+/* ── 14. P1-1 25:00 时钟母题（§P1.1 / §P1.7 P1-1..P1-4、P1-11）
    live DOM 实测：官方插槽 [data-slot='conversation.session.header.corner'] 是
    display:contents（无盒，::before 不生成），真正有盒的是外层 flex 容器
    [data-conversation-header-corner]（包着「展开右栏」按钮）→ 时钟挂这层。
@@ -148,7 +148,7 @@ body [data-conversation-header-corner]::before {
   right: 100%;
   top: 50%;
   transform: translateY(-50%);
-  margin-right: 8px; /* 与按钮间距：Lead 临时值，待 §P1.7 补行 */
+  margin-right: 8px; /* §P1.7 P1-11【自定，取宿主 8px 阶梯】 */
   font-size: 12px; /* §P1.7 P1-1【有据】宿主 xxs-12 */
   line-height: 16px; /* §P1.7 P1-2【自定候选】；有据替代 = 18px */
   letter-spacing: 0.08em; /* §P1.7 P1-3【采样+自定】 */
