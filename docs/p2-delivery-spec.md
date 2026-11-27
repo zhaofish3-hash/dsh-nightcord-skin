@@ -142,14 +142,16 @@ body[data-ds-dark-theme] [data-content-phase='hero']::before { opacity: .08; }
 |---|---|---|
 | `skin/preview/light-empty.jpg` | **空态**（新会话 hero）：标题 + 25:00 + 输入卡 + 侧栏成员点；输入卡 **idle**（不聚焦）；无菜单/无 hover 卡/无 toast | manifest `preview.light`（商店图） |
 | `skin/preview/dark-empty.jpg` | 同上，暗色 | manifest `preview.dark` |
-| `skin/preview/light-long.jpg` | **长对话**：至少 1 条用户轮（2px 信号条可见）+ 1 个代码块 + 助手回复 + 底部状态条；不出现弹层/hover 卡 | README 引用 |
+| `skin/preview/light-long.jpg` | **长对话**（实现用演示会话「25分钟倒计时Python程序」，已归档）：1 条用户轮（2px `#884499` 信号条可见）+ python 代码块（深底「屏幕」、banner 亮标签）+ 助手回复正文 + 底部状态条；不出现弹层/hover 卡 | README 引用 |
 | `skin/preview/dark-long.jpg` | 同上，暗色 | README 引用 |
 
+**实现终值（builder `fd1a52c`，报告 `.team/builder/p2-preview.md`）**：
+
 - 尺寸/参数：1440×900、`device_scale_factor=1`、`--disable-lcd-text --force-color-profile=srgb`、headless Chromium（与 `tools/gui_shot.py` / `capture_screens.py` 同口径）。
-- 格式：PNG 截 → PIL 转 **JPG quality 90**、RGB（无 alpha）；文件大小建议 150–450 KB/张。
-- 场景建议：长对话用「【任务】DSH「25时、Nightcord见」」会话（live 实测该会话含 `pre` 代码块）；滚动到「用户轮 + 代码块 + 回复」同屏的位置，不要停在顶部/底部留白。
-- 采集方式：新写 `tools/capture_preview.py`（或扩展 `capture_screens.py`）：auth → 设置 UI 切 light → 新会话截图 → 打开长会话截图 → 切 dark → 重复 → 转 JPG；参考 `.team/architect/probe_p2_theme2.py` 的主题切换 helper（账号菜单→设置→通用设置→外观→浅色/深色，点完检查 `document.documentElement.getAttribute('data-ds-theme-source')`）。
-- 跑完必须**恢复暗色**（P2.1.1 步骤 6）。
+- 格式（最终实现）：PNG 截 → PIL 转 **JPG `quality=100`、`subsampling=4:4:4`**、RGB（无 alpha）；实测体积 **215.7 / 258.2 / 327.5 / 349.0 KB**（4 张，落在 150–450 KB 区间）。
+- 场景（最终实现）：空态两张 = **全新 browser context 首屏 hero**（避开 last-session 路由，无需点「新会话」）——标题 + 25:00 + 输入卡 **idle** + 侧栏成员点；长对话两张 = builder **自建演示会话**「25分钟倒计时Python程序」（内容 = 用户请模型写 25:00 空房间倒计时 10 行 Python），同一会话同一滚动位置，画面含用户轮 + python 代码块 + 回复正文 + 底部状态条。截图完成后演示会话**已归档**（`.team/builder/p2/session-cleanup.json`），用户原有会话未动。
+- 采集方式（最终实现）：`tools/capture_preview.py`（builder 实现，`fd1a52c`；主题切换走 `tools/gui_theme.py`，判定 `html[data-ds-theme-source]` + body `data-ds-dark-theme`）；截图前鼠标移开 (760,140) + Esc 关弹层 + `activeElement.blur()`。
+- 跑完必须**恢复暗色**（P2.1.1 步骤 6）；`capture-preview.json` 记录 `restore_final=dark`。
 
 ### 3.5 README 要点（lead 起草；`skin/README.md` + 仓库根 `README.md` 各一份）
 

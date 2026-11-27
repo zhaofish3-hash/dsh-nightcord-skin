@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 **v2.5.2**（2026-11-27，登记 P2 实现期修正：代码块 banner 语言标签/图标对比度（patches 第 25 条）与 `[data-code-block-banner='true']` 宿主依赖；无 token 值变更）· 作者 architect
+> 版本 **v2.5.3**（2026-11-27，reviewer P2 复审精度收尾：§P2 段头版本号、§P2.3.1 正文组数口径、preview 交付规格改为实现终值；无 token 值 / 作用范围变更）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -629,7 +629,7 @@ body::after{
 
 ## §P2 P2 明暗双主题（light 版 / preview / README 规格）
 
-> 版本 **v2.5.1**（2026-11-27，P2 双主题；Lead 已拍板 4 项并冻结）· 作者 architect
+> 版本 **v2.5.3**（2026-11-27，P2 双主题；Lead 已拍板 4 项并冻结；banner 修正见 §P2.5 #25）· 作者 architect
 > 依据：live 实测（DSH 0.2.2-rc.5 + skin-center 0.4.22，证据 `.team/architect/p2-*.json` / `p2-*.png` / `probe-dual-transformed.*.css`）
 > ＋ 用户已拍板口径（PROGRESS 决策表）+ 本文 §1 色板 / §P1 细节层。
 > 本文所有 light 新色值都标分级（【有据】/【自定】）并给 WCAG 对比度；**4 项 light 微调已由 Lead 拍板（2026-11-27，§P2.7）；`docs/token-map.json` 现值即冻结值**。
@@ -896,7 +896,7 @@ body[data-ds-dark-theme] { color-scheme: dark; }
 | warn-label `#7A611F` | 5.63 | 5.90 | 5.43 | 5.09 | PASS |
 | document-preview label `#4A4362` | 8.82 | 9.25 | 8.51 | 7.97 | PASS |
 
-light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 沿用 v1.2 已发布表（`docs/token-map.md §G.3`），P2 未改 dark 值。
+light **17 个正文 token × 4 面 = 68 组实算全 PASS（含 wall 最差背景）**。上表按「同值合并」显示为 **12 行**：accent-ink 一行覆盖 brand-text / markdown-citation / label-deep-diving / label-deep-diving-shimmer 共 4 个 token，ink-2（label-secondary / label-shimmer）与 ink-caption（label-caption / markdown-placeholder）各覆盖 2 个，其余 9 行 1 行 1 个；逐 token 的 68 行实测见 `docs/token-map.json` 的 `contrast` 数组（0 FAIL）。dark 沿用 v1.2 已发布表（`docs/token-map.md §G.3`），P2 未改 dark 值。
 
 #### P2.3.2 特殊配对（light）
 
@@ -1198,3 +1198,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.5 | 2026-11-27 | **P2 明暗双主题**：新增 **§P2**（P2.0 口径 / P2.1 机制实测（宿主切换路径、加载器 scope+克隆、P0 浅色基线、color-scheme）/ P2.2 light 色板（底三阶·面阶·文字阶·线·强调·成员·状态·代码·浮层·交互·滚动条）/ P2.3 WCAG 实算表（light 4 面 × 17 正文 token + UI 非文本 + 代码块 + hero 混色）/ P2.4「同一间房间开灯」判据（含截图亮度统计）/ P2.5 patches 逐条处理清单（24 条）/ P2.6 light 偏差记录 / P2.7 待拍板 4 项 / P2.8 P2 验收口径）；§1.8 标为已作废、§4.2 补 light 画布与 color-scheme 新写法；配套 token-map v2.0（`docs/token-map.md`）与 `docs/p2-delivery-spec.md` |
 | v2.5.1 | 2026-11-27 | **docs-only 收尾：Lead 拍板 P2 四项并冻结**（成员色 A / focus 保留 `#9B6BFF` / hero 底纹 α `.30` / 代码块方案 B）；§P2.7 改「Lead 拍板结果」并逐项写选定项与理由，§P2.2/§P2.3/§P2.5/§P2.6/§P2.8 同步「已拍板」表述；**无设计值变更**（token-map 现值即拍板值） |
 | v2.5.2 | 2026-11-27 | **P2 实现期修正登记（docs-only，无 token 值变更）**：§P2.5 追加第 **25** 条——代码块 banner 语言标签/图标在 light 下命中宿主主题化文字色（label-tertiary 3.47:1 / label-secondary 2.13:1），patches 新增 2 条规则钉 `#EDEAF7`（16.64）/ `#C9C2DC`（11.5），两主题同值、只改 banner 不进入 `[data-code-block-content]`、shiki 9 色不变；§P2.6 追加偏差行（dark 标签 6.84→16.64）；§P2.3.4 WCAG 表补 banner 两行；§P1.12 新增第 8 个非契约锚点 `[data-code-block-banner='true']`、升级回归清单 6→7 项；实现 builder `05470fc` |
+| v2.5.3 | 2026-11-27 | reviewer P2 复审精度收尾（docs-only，无 token 值 / 作用范围变更）：① §P2 段头版本由 v2.5.1 对齐到文首版本；② §P2.3.1 正文口径由「17 组」改为「**17 个 token × 4 面 = 68 组实算**」，并说明表内按同值合并显示为 12 行（accent-ink 覆盖 4 个、ink-2/ink-caption 各覆盖 2 个）；③ `docs/p2-delivery-spec.md §3.4` preview 规格改为实现终值（q100 + 4:4:4、演示会话、`fd1a52c` / `.team/builder/p2-preview.md`） |
