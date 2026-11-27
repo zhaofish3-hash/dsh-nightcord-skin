@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """test_skin.py — 纯资产皮肤的本地"构建+测试"聚合入口（无构建系统，纯静态+契约）。
 
-一条命令跑完 P0 可机器验证的部分：
-  1. tools/check_skin.py：manifest v2 / token 白名单 / URL 白名单 / 计数；
-  2. tools/gen_skin_css.py --check：skin.css 与 docs/token-map.json 逐条一致；
-  3. skin.css 声明集合 == token-map.tokens（136 条，双向差集空）；
-  4. patches.css 的白名单外 token == token-map.patchesExtraTokens（2 条）；
+一条命令跑完 P2 可机器验证的部分：
+  1. tools/check_skin.py：manifest v2 / token 白名单 / URL 白名单 / preview / 双主题块 / 计数；
+  2. tools/gen_skin_css.py --check：skin.css 双块与 docs/token-map.json 逐条一致（含字节自检）；
+  3. skin.css 双块各 == token-map.tokens（139 条，双向差集空；两块名字集合一致）；
+  4. patches.css 的白名单外 token == token-map.patchesExtraTokens（2 条，逃逸舱）；
   5. 禁用写法：rgba()/color-mix()/url()/@import 在 skin/ 里 0 命中；
   6. legacy 19 名不回流（skin/ 里 0 命中）；
-  7. patches 规模：规则 ≤12、!important ≤4、[class*=] = 0；
-  8. skin/ 不含 hooks.mjs / assets / preview，skin.json 不含 preview；
+  7. patches 规模：规则 ≤46、!important ≤4、[class*=] = 0、dark 覆盖规则 10 条；
+  8. skin/ 无 hooks.mjs；assets/ 只允 empty-sekai.svg；preview/ 只允 4 张商店图（可缺省）；
+     skin.json 的 preview 可选，出现必须 light+dark 成对；
   9. UTF-8 无 BOM、LF 换行；
  10. 不引用 refs/（内部分析素材不进皮肤）。
 
@@ -32,6 +33,10 @@ TOKEN_MAP = json.loads((REPO / "docs" / "token-map.json").read_text(encoding="ut
 TOKENS = TOKEN_MAP["tokens"]
 EXTRA = TOKEN_MAP.get("patchesExtraTokens", {})
 LEGACY = TOKEN_MAP.get("legacyDeleted", [])
+
+THEME_BLOCK_RE = re.compile(r"(:root|body\[data-ds-dark-theme\])\s*\{([\s\S]*?)\n\}", re.MULTILINE)
+THEME_DECL_RE = re.compile(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*[^;]+;")
+DARK_RULE_RE = re.compile(r"body\[data-ds-dark-theme\][^{]*\{")
 
 failures: list[str] = []
 passes: list[str] = []
@@ -82,21 +87,30 @@ def check_subprocess() -> None:
 
 def check_declared_tokens() -> None:
     css = read_css("skin.css")
-    declared = {
-        m.group(1)
-        for m in re.finditer(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*[^;]+;", css)
-    }
+    stripped = re.sub(r"/\*[\s\S]*?\*/", "", css)
+    blocks = {m.group(1): THEME_DECL_RE.findall(m.group(2)) for m in THEME_BLOCK_RE.finditer(stripped)}
+    light, dark = blocks.get(":root"), blocks.get("body[data-ds-dark-theme]")
+    if light is None or dark is None:
+        fail(f"skin.css 缺双主题块（light={light is not None} / dark={dark is not None}）")
+        return
     expected = set(TOKENS)
-    if declared == expected:
-        ok(f"skin.css 声明集合 == token-map（{len(expected)} 条，双向差集为空）")
+    for label, decls in (("light(:root)", light), ("dark(body[data-ds-dark-theme])", dark)):
+        declared = set(decls)
+        if declared == expected:
+            ok(f"skin.css {label} 声明集合 == token-map（{len(expected)} 个名字，双向差集为空）")
+        else:
+            missing = sorted(expected - declared)
+            extra = sorted(declared - expected)
+            fail(f"skin.css {label} 声明集合不一致：缺 {missing}；多 {extra}")
+        if len(decls) == TOKEN_MAP["declaredCount"]:
+            ok(f"skin.css {label} 声明数 = {TOKEN_MAP['declaredCount']}（token-map declaredCount）")
+        else:
+            fail(f"skin.css {label} 声明数 = {len(decls)}，期望 {TOKEN_MAP['declaredCount']}")
+    total = len(light) + len(dark)
+    if total == TOKEN_MAP["declaredCount"] * 2:
+        ok(f"skin.css 双块共 {total} 条声明（{TOKEN_MAP['declaredCount']} × 2 主题）")
     else:
-        missing = sorted(expected - declared)
-        extra = sorted(declared - expected)
-        fail(f"skin.css 声明集合不一致：缺 {missing}；多 {extra}")
-    if len(declared) == TOKEN_MAP["declaredCount"]:
-        ok(f"skin.css 声明数 = {TOKEN_MAP['declaredCount']}（token-map declaredCount）")
-    else:
-        fail(f"skin.css 声明数 = {len(declared)}，期望 {TOKEN_MAP['declaredCount']}")
+        fail(f"skin.css 双块共 {total} 条，期望 {TOKEN_MAP['declaredCount'] * 2}")
 
     patches = read_css("patches.css")
     pdecl = {
@@ -150,19 +164,26 @@ def check_patches_scale() -> None:
     rule_count = stripped.count("{")
     important = stripped.count("!important")
     class_star = stripped.count("[class*=") + len(re.findall(r"\[class[*^$|~]?=", stripped))
-    # 35 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1；N9 收尾回退 menuitem 过渡规则 −1 → 34
-    if rule_count <= 34:
-        ok(f"patches.css 规则数 {rule_count} ≤ 34（P0 14 + P1 批1 10 + 批2 10 + @media 包装 1 − N9 回退 menuitem 1）")
+    dark_rules = len(DARK_RULE_RE.findall(stripped))
+    # 46 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1 − N9 回退 menuitem 1
+    #      + P2 双主题新增 11（color-scheme 拆 1 + 画布/详情/tool/滚动条/hero 覆盖 5
+    #      + 成员点 dark 4 + shiki 9 色 1 + 代码块文字 1）；其中 1 条 light 基础换成 dark 覆盖
+    if rule_count <= 46:
+        ok(f"patches.css 规则数 {rule_count} ≤ 46（P2 双主题：light 基础 + dark 覆盖）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 34")
+        fail(f"patches.css 规则数 {rule_count} > 46")
     if important <= 4:
-        ok(f"patches.css !important 数 {important} ≤ 4")
+        ok(f"patches.css !important 数 {important} ≤ 4（color-scheme 已去 !important，详情兜底 ×2 抵）")
     else:
         fail(f"patches.css !important 数 {important} > 4")
     if class_star == 0:
         ok("patches.css [class*=] 数 0")
     else:
         fail(f"patches.css 含 {class_star} 个 [class*=] 哈希选择器")
+    if dark_rules == 10:
+        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5：color-scheme/画布/details/tool/滚动条/成员×4/hero）")
+    else:
+        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 10")
 
 
 def check_skin_dir() -> None:
@@ -175,10 +196,21 @@ def check_skin_dir() -> None:
         ok("skin.json accent = #884499")
     else:
         fail(f"skin.json accent = {manifest.get('accent')!r}")
-    if "preview" not in manifest:
-        ok("skin.json 无 preview（P0 不写占位图）")
+    preview = manifest.get("preview")
+    if preview is None:
+        ok("skin.json preview 缺省（P2 起可选，task-9 补空态一对）")
+    elif (
+        isinstance(preview, dict)
+        and isinstance(preview.get("light"), str)
+        and isinstance(preview.get("dark"), str)
+    ):
+        missing = [p for p in (preview["light"], preview["dark"]) if not (SKIN / p).is_file()]
+        if missing:
+            fail(f"skin.json preview 文件不存在：{missing}")
+        else:
+            ok(f"skin.json preview 成对且文件存在（light={preview['light']} / dark={preview['dark']}）")
     else:
-        fail("skin.json 含 preview（P0 不写占位图）")
+        fail(f"skin.json preview 必须是含 light+dark 相对路径的对象，实际 {preview!r}")
     if not (SKIN / "hooks.mjs").exists():
         ok("skin/ 无 hooks.mjs（css-only）")
     else:
@@ -204,10 +236,17 @@ def check_skin_dir() -> None:
                 fail(f"empty-sekai.svg 字节数 {len(raw)} ≠ 17316（应原样拷贝）")
     else:
         fail("skin/assets/ 缺失（P1-5 需要 empty-sekai.svg）")
-    if not (SKIN / "preview").exists():
-        ok("skin/ 无 preview/")
+    # P2：preview/ 可缺省；出现时只允 4 张商店图（light|dark-empty|long.jpg）
+    preview_dir = SKIN / "preview"
+    if not preview_dir.exists():
+        ok("skin/preview/ 缺省（P2 task-9 补图前允许）")
     else:
-        fail("skin/ 出现 preview/")
+        files = sorted(p.relative_to(preview_dir).as_posix() for p in preview_dir.rglob("*") if p.is_file())
+        bad = [f for f in files if not re.match(r"^(light|dark)-(empty|long)\.jpg$", f)]
+        if bad:
+            fail(f"skin/preview/ 文件超出白名单：{bad}")
+        else:
+            ok(f"skin/preview/ 只含白名单商店图（{len(files)} 张）")
 
 
 def main() -> int:

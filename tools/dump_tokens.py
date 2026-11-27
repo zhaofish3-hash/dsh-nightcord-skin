@@ -10,10 +10,14 @@
   python tools/dump_tokens.py --out shots/tokens-baseline.json
   python tools/dump_tokens.py --out shots/tokens-p0-1.json --baseline shots/tokens-baseline.json
   python tools/dump_tokens.py --diff shots/tokens-baseline.json shots/tokens-p0-1.json
+  # P2 双主题：无人值守切宿主明暗，抓完自动恢复深色
+  python tools/dump_tokens.py --out shots/tokens-p2-dark.json  --theme dark
+  python tools/dump_tokens.py --out shots/tokens-p2-light.json --theme light
 
 环境：只用本机 python playwright（没有 node playwright）；chromium 由 playwright 自带。
 URL 不硬编码：优先 --url，其次环境变量 DSH_GUI_URL，最后回退 http://127.0.0.1:55626。
 本地 Web GUI 需要浏览器会话 cookie，见同目录 gui_auth.py（只在本机内存里派生，不落盘）。
+主题切换走设置 UI（见同目录 gui_theme.py，路径 = design-facts §P2.1.1 实测）。
 """
 
 from __future__ import annotations
@@ -27,6 +31,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+
+import gui_theme  # noqa: E402
 
 DEFAULT_TOKEN_CANDIDATES = [
     "../_upstream/dsh-skins/contracts/official-tokens-v1.json",
@@ -79,6 +85,7 @@ DUMP_JS = r"""
     title: document.title,
     skinId: document.documentElement.getAttribute('data-dsh-skin'),
     darkTheme: document.body.hasAttribute('data-ds-dark-theme'),
+    themeSource: document.documentElement.getAttribute('data-ds-theme-source'),
     colorScheme: getComputedStyle(document.documentElement).colorScheme,
     capturedAt: new Date().toISOString(),
     targets: out,
@@ -158,16 +165,41 @@ def cmd_capture(args) -> int:
         page = context.new_page()
         page.goto(url, wait_until="domcontentloaded", timeout=args.timeout)
         page.wait_for_timeout(args.wait)
-        if args.shot:
-            shot = Path(args.shot)
-            shot.parent.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(shot))
-        snapshot = page.evaluate(DUMP_JS, {"tokens": tokens, "selectors": TARGET_SELECTORS})
-        browser.close()
+        theme_state = None
+        theme_changed = False
+        restore_error = None
+        try:
+            if args.theme != "auto":
+                gui_theme.dismiss_welcome(page)
+                theme_changed = gui_theme.set_theme(page, args.theme)
+                page.wait_for_timeout(700)
+            theme_state = gui_theme.read_theme(page)
+            if args.theme != "auto" and theme_state.get("source") != args.theme:
+                raise RuntimeError(
+                    f"宿主主题不是 {args.theme}（实际 source={theme_state.get('source')!r}）"
+                )
+            if args.shot:
+                shot = Path(args.shot)
+                shot.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(shot))
+            snapshot = page.evaluate(DUMP_JS, {"tokens": tokens, "selectors": TARGET_SELECTORS})
+        finally:
+            # P2 铁律：主题是服务端全局状态，跑完必须回深色（除非显式 --keep-theme）
+            if args.theme == "light" and not args.keep_theme:
+                try:
+                    gui_theme.set_theme(page, "dark")
+                except Exception as exc:  # noqa: BLE001
+                    restore_error = str(exc)
+                    print(f"[FAIL] 恢复深色失败，请手动切回：{exc}")
+            browser.close()
 
     snapshot["meta"] = {
         "url_arg": url,
         "authed_cookie": authed,
+        "theme_requested": args.theme,
+        "theme_state": theme_state,
+        "theme_changed": theme_changed,
+        "theme_restored_dark": args.theme == "light" and not args.keep_theme and restore_error is None,
         "token_contract": str(token_file),
         "token_contract_count": len(tokens),
         "captured_by": "tools/dump_tokens.py",
@@ -182,7 +214,7 @@ def cmd_capture(args) -> int:
     print(f"[OK] {out}")
     print(
         f"     skin={snapshot.get('skinId')!r} darkTheme={snapshot.get('darkTheme')} "
-        f"colorScheme={snapshot.get('colorScheme')!r}"
+        f"colorScheme={snapshot.get('colorScheme')!r} themeSource={snapshot.get('themeSource')!r}"
     )
     print(f"     html {html_vars} 条 token / body {body_vars} 条 / 容器命中 {len(found)}/{len(TARGET_SELECTORS)}")
     missing = snapshot.get("missingBodyTokens") or []
@@ -196,6 +228,9 @@ def cmd_capture(args) -> int:
     if not html_vars and not body_vars:
         print("     [WARN] 一条 token 都没读到，检查是否被认证页挡住（gui_auth）或页面未渲染")
 
+    if restore_error:
+        print("     [FAIL] 主题未恢复深色（见上）；本次快照仍已写出")
+
     if args.baseline:
         report = compare_with_baseline(load_json(Path(args.baseline)), snapshot)
         report["missing_official_tokens"] = missing
@@ -204,10 +239,11 @@ def cmd_capture(args) -> int:
         print_residual(report, report_path)
         if missing and args.fail_missing:
             return 1
-        return 0 if not report["residual"] else 1
+        ok = not report["residual"] and not restore_error
+        return 0 if ok else 1
     if missing and args.fail_missing:
         return 1
-    return 0
+    return 0 if not restore_error else 1
 
 
 def compare_with_baseline(baseline: dict, current: dict) -> dict:
@@ -283,6 +319,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=900)
     parser.add_argument("--no-auth", action="store_true", help="不附 GUI 会话 cookie（默认附）")
+    parser.add_argument(
+        "--theme",
+        choices=["auto", "dark", "light"],
+        default="auto",
+        help="先切宿主主题再抓（P2 双主题）；light 抓完自动恢复 dark，默认 auto=不动",
+    )
+    parser.add_argument("--keep-theme", action="store_true", help="--theme light 抓完不恢复 dark（调试用）")
     parser.add_argument("--fail-missing", action="store_true", help="官方 token 缺失非 0 时 exit 1（CI 用）")
     parser.add_argument("--headed", action="store_true", help="显示窗口（默认 headless）")
     args = parser.parse_args(argv)

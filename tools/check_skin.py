@@ -3,10 +3,13 @@
 
 校验项（与团队铁律一一对应）：
   1. skin.json：v2 schema 必填字段 / 类型 / 相对路径 / additionalProperties:false；
+     `preview` 可选，但出现必须 light+dark 成对、路径合法且文件存在（P2 起）；
   2. skin.css + patches.css 里所有 `--dsw-*` 声明名与
      contracts/official-tokens-v1.json 白名单比对，输出越界清单；
   3. 扫 @import、远程 URL、协议相对 URL、绝对路径、`..` 逃逸、缺失的本地资产；
-  4. 输出 token 计数（声明条数 / 唯一名 / 白名单内数量）。
+  4. 皮肤目录白名单：`assets/` 只允自绘资产、`preview/` 只允 4 张商店图（P2 起）；
+  5. skin.css 双主题块：`:root`（light）/ `body[data-ds-dark-theme]`（dark）各 N 条、名字集合一致；
+  6. 输出 token 计数（声明条数 / 唯一名 / 白名单内数量）。
 
 用法：
   python tools/check_skin.py --skin skin
@@ -74,6 +77,15 @@ CONTRIBUTES_ALLOWED = {"stylesheet", "patches", "backgroundMedia"}
 PREVIEW_ALLOWED = {"light", "dark"}
 BACKGROUND_ALLOWED = {"type", "src", "scrim"}
 REQUIRED_TOP = ["skinManifestVersion", "id", "name", "nameEn", "version", "author", "contributes"]
+
+# P2：皮肤目录内允许的本地资产（docs/p2-delivery-spec.md §3.4 / §5）
+ASSETS_ALLOWED = {"empty-sekai.svg"}
+PREVIEW_FILE_RE = re.compile(r"^(light|dark)-(empty|long)\.jpg$")
+# skin.css 双主题块（P2 schema；docs/token-map.md §0.3）
+THEME_BLOCK_RE = re.compile(
+    r"(:root|body\[data-ds-dark-theme\])\s*\{([\s\S]*?)\n\}", re.MULTILINE
+)
+THEME_DECL_RE = re.compile(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*[^;]+;")
 
 DEFAULT_TOKEN_CANDIDATES = [
     # 仓库外上游副本（lead 拉取的 skin-center 源码仓库）
@@ -262,6 +274,80 @@ def check_manifest(manifest: dict, skin_dir: Path, expected_id: str | None) -> t
     return errors, warnings
 
 
+def check_skin_tree(skin_dir: Path) -> tuple[list[str], list[str]]:
+    """P2：皮肤目录内 `assets/` 与 `preview/` 的文件白名单（目录可缺省）。
+
+    - assets/ ：只允许自绘可分发素材（当前 = empty-sekai.svg）；
+    - preview/：只允许 manifest/README 用的 4 张商店图 light|dark-empty|long.jpg。
+    不存在的目录不算错（P1 阶段无 preview/，P2 由 task-9 补图）。
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    assets = skin_dir / "assets"
+    if assets.is_dir():
+        files = sorted(p.relative_to(assets).as_posix() for p in assets.rglob("*") if p.is_file())
+        extra = [f for f in files if f not in ASSETS_ALLOWED]
+        if extra:
+            errors.append(f"skin/assets/: 非白名单文件 {extra}（只允 {sorted(ASSETS_ALLOWED)}）")
+        elif files:
+            warnings.append(f"skin/assets/{len(files)} 个白名单资产：{files}")
+    preview = skin_dir / "preview"
+    if preview.is_dir():
+        files = sorted(p.relative_to(preview).as_posix() for p in preview.rglob("*") if p.is_file())
+        bad = [f for f in files if not PREVIEW_FILE_RE.match(f)]
+        if bad:
+            errors.append(
+                f"skin/preview/: 非白名单文件 {bad}（只允 (light|dark)-(empty|long).jpg）"
+            )
+        else:
+            warnings.append(f"skin/preview/{len(files)} 张白名单图：{files}")
+    return errors, warnings
+
+
+def check_theme_blocks(css_path: Path) -> tuple[str, list[str], list[str]]:
+    """P2：校验 skin.css 双主题块（`:root`=light / `body[data-ds-dark-theme]`=dark）。
+
+    返回 (摘要, errors, warnings)。两块必须都存在、条数相等、名字集合一致；
+    每块内不允许重复声明同一个 token 名。
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not css_path.is_file():
+        return "", errors, warnings
+    css = strip_css_comments(css_path.read_text(encoding="utf-8"))
+    blocks: dict[str, list[str]] = {}
+    for match in THEME_BLOCK_RE.finditer(css):
+        blocks[match.group(1)] = THEME_DECL_RE.findall(match.group(2))
+    if not blocks:
+        errors.append(f"{css_path.name}: 未解析到 :root / body[data-ds-dark-theme] 块")
+        return "", errors, warnings
+
+    light, dark = blocks.get(":root"), blocks.get("body[data-ds-dark-theme]")
+    if light is None:
+        errors.append(f"{css_path.name}: 缺少 :root（light）块")
+    if dark is None:
+        errors.append(f"{css_path.name}: 缺少 body[data-ds-dark-theme]（dark）块")
+    if light is None or dark is None:
+        return "", errors, warnings
+
+    summary = (
+        f"双主题块 light(:root) {len(light)} 条 / dark {len(dark)} 条 / "
+        f"唯一名 {len(set(light) | set(dark))}"
+    )
+    if len(light) != len(dark):
+        errors.append(f"{css_path.name}: 两块声明数不一致（light {len(light)} / dark {len(dark)}）")
+    if set(light) != set(dark):
+        only_light = sorted(set(light) - set(dark))
+        only_dark = sorted(set(dark) - set(light))
+        errors.append(
+            f"{css_path.name}: 两块名字集合不一致（仅 light {only_light} / 仅 dark {only_dark}）"
+        )
+    for label, decls in (("light", light), ("dark", dark)):
+        if len(decls) != len(set(decls)):
+            warnings.append(f"{css_path.name}: {label} 块内重复声明 {len(decls) - len(set(decls))} 条")
+    return summary, errors, warnings
+
+
 # ---------------------------------------------------------------- css
 
 
@@ -389,6 +475,9 @@ def main(argv: list[str]) -> int:
     m_errors, m_warnings = check_manifest(manifest, skin_dir, args.expected_id)
     errors += m_errors
     warnings += m_warnings
+    t_errors, t_warnings = check_skin_tree(skin_dir)
+    errors += t_errors
+    warnings += t_warnings
 
     contributes = manifest.get("contributes") if isinstance(manifest, dict) else None
     css_files: list[str] = []
@@ -422,6 +511,14 @@ def main(argv: list[str]) -> int:
             print(f"    白名单外：{', '.join(stats['outside'])}")
 
     print(f"TOTAL     : {total_decls} 条 --dsw-* 声明 / {len(total_unique)} 个唯一名")
+
+    stylesheet = contributes.get("stylesheet") if isinstance(contributes, dict) else None
+    if isinstance(stylesheet, str):
+        block_summary, b_errors, b_warnings = check_theme_blocks(skin_dir / stylesheet)
+        errors += b_errors
+        warnings += b_warnings
+        if block_summary:
+            print(f"主题块    : {block_summary}")
 
     if warnings:
         print(f"\n[WARN] {len(warnings)} 条")

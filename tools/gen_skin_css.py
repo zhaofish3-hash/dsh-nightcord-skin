@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""gen_skin_css.py — 由 docs/token-map.json 生成 skin/skin.css（L1 token 层）。
+"""gen_skin_css.py — 由 docs/token-map.json 生成 skin/skin.css（L1 token 层，明暗双主题）。
 
 单一数据源原则：skin.css 不手改，改色只改 docs/token-map.{md,json}，再重跑本脚本。
-生成结果固定为单 `:root` 块（dark-only，matrix 做法），并校验：
-  - token-map.json 的 declaredCount 与 tokens 条数一致；
-  - 每个 token 都在 contracts/official-tokens-v1.json 的 335 白名单内；
-  - 颜色一律 #rrggbb/#rrggbbaa（非颜色 token 白名单：字体/阴影/模糊/渐变）。
+token-map v2.0 起每条 token 带 `light` / `dark` 双值，生成器产出**单文件双块**：
+  - `:root { … }`                     = light（基础块，加载器 clone 到 body）
+  - `body[data-ds-dark-theme] { … }`  = dark（覆盖块，只在暗色生效）
+校验：
+  - token-map.json 的 declaredCount 与 tokens 条数一致（139）；
+  - 每条都有 light/dark 两值，颜色一律 #rrggbb/#rrggbbaa（非颜色 token 白名单）；
+  - 每个名字都在 contracts/official-tokens-v1.json 的 335 白名单内；
+  - 两块各 139 条、名字集合一致；
+  - --check 额外做**字节级自检**：render(payload) 与磁盘文件逐字节相等（防手改/格式漂移）。
 
 用法：
   python tools/gen_skin_css.py                  # 生成 skin/skin.css
-  python tools/gen_skin_css.py --check          # 只校验现有 skin.css 与 map 一致
+  python tools/gen_skin_css.py --check          # 只校验现有 skin.css 与 map 一致（非破坏）
   python tools/gen_skin_css.py --out <path>     # 自定义输出
 """
 
@@ -53,28 +58,31 @@ ALLOWED_NON_COLOR = {
     "--dsw-gradient-onboarding-violet-stops",
 }
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+DARK_SELECTOR = "body[data-ds-dark-theme]"
 
 HEADER = """/**
- * 25时·Nightcord见。— L1 token layer（dark-only）。
+ * 25时·Nightcord见。— L1 token layer（明暗双主题）。
  *
- * 由 tools/gen_skin_css.py 从 docs/token-map.json 生成，**不要手改**：
- * 改色请改 docs/token-map.md（并重跑 .team/architect/token_map_gen.py 出 json），再重跑本脚本。
+ * 由 tools/gen_skin_css.py 从 docs/token-map.json（v2.0）生成，**不要手改**：
+ * 改色请改 docs/token-map.md（并由 .team/architect/token_map_gen_v2.py 出 json），再重跑本脚本。
  *
- * 生成式：按 docs/token-map.md v{version} 转录（机器副本 docs/token-map.json），{declared} 条；
+ * 生成式：`:root` = light（{n} 条）+ `body[data-ds-dark-theme]` = dark（{n} 条），共 {total} 条声明；
  * 任何数值改动必须先改 token-map.md。
  *
- * 口径（B+）：
- *   - 只声明 contracts/official-tokens-v1.json 335 白名单内的名字；
- *   - {declared} 条 = 底座 observatory 白名单内 {base} 条 + 补齐 {supplement} 条；
- *   - 底座 19 个 legacy 名不声明（现行 shell 0 引用，见 token-map §D）；
- *   - 2 个白名单外但官方现行的名字走 patches.css（见 token-map §E）；
- *   - 单 :root 块 = dark-only，不写 body[data-ds-dark-theme] 块；
+ * 口径（B+ 双主题）：
+ *   - 只声明 contracts/official-tokens-v1.json 335 白名单内名字；{n} 个名字两主题同名同序；
+ *   - 加载器（skin-center 0.4.22）：:root 的 alias/specific token 会 reset 到 scope 再 clone 到 body；
+ *     body[data-ds-dark-theme] 块经 scope 后只在暗色生效（docs/skin-center-notes.md §3，P2 live 实测）；
  *   - 颜色一律 #rrggbb / #rrggbbaa，无 rgba()/color-mix()/url()/@import；
+ *   - 例外：light = dark 同值的 token（代码块/深色浮层/强调透明族）见 docs/token-map.md §0.4；
  *   - 几何不自造 px，全部走官方 token（--dsw-radius-* / --dsw-elevation-*）。
  *
- * 配对文件：skin/patches.css（L3，只放 token 覆盖不到的结构与 2 个逃逸舱 token）。
+ * 配对文件：skin/patches.css（L3，含 light/dark 分块与 2 个逃逸舱 token）。
  */
 """
+
+BLOCK_RE = re.compile(r"(:root|body\[data-ds-dark-theme\])\s*\{([\s\S]*?)\n\}", re.MULTILINE)
+DECL_RE = re.compile(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*([^;]+);")
 
 
 def find_token_file(arg: str | None) -> Path:
@@ -95,38 +103,66 @@ def load_map(path: Path) -> dict:
 
 def validate(payload: dict, official: set[str]) -> list[str]:
     errors: list[str] = []
-    tokens: dict[str, str] = payload.get("tokens") or {}
+    schema = payload.get("schema") or ""
+    if "v2" not in schema:
+        errors.append(f"schema 不是 v2（实际 {schema!r}，应含 nightcord-at-25/token-map/v2）")
     declared = payload.get("declaredCount")
+    tokens: dict[str, dict] = payload.get("tokens") or {}
     if declared != len(tokens):
         errors.append(f"declaredCount={declared} 与 tokens 条数={len(tokens)} 不一致")
-    for token, value in tokens.items():
+    for token, item in tokens.items():
         if token not in official:
             errors.append(f"白名单外 token: {token}")
-        if token in ALLOWED_NON_COLOR:
+        if not isinstance(item, dict):
+            errors.append(f"{token} 的值不是 {{light, dark}} 对象")
             continue
-        if not COLOR_RE.match(value):
-            errors.append(f"{token} 的值不是 #rrggbb/#rrggbbaa: {value!r}")
+        for theme in ("light", "dark"):
+            if theme not in item:
+                errors.append(f"{token} 缺 {theme} 值")
+                continue
+            value = item[theme]
+            if token in ALLOWED_NON_COLOR:
+                continue
+            if not isinstance(value, str) or not COLOR_RE.match(value):
+                errors.append(f"{token}.{theme} 不是 #rrggbb/#rrggbbaa: {value!r}")
     return errors
 
 
 def render(payload: dict) -> str:
-    tokens: dict[str, str] = payload["tokens"]
-    header = HEADER.format(
-        version=payload.get("version", "?"),
-        declared=payload.get("declaredCount", len(tokens)),
-        base=payload.get("baseWhitelistedCount", payload.get("baseRetainedCount", "?")),
-        supplement=payload.get("supplementCount", "?"),
-    )
-    lines = [header, ":root {"]
-    lines.append("  /* 画布：body/html 保持透明，底色由 patches.css 的 body::after 画布层上色 */")
-    lines.append("  color: #EDEAF7;")
-    lines.append("  background-color: transparent;")
-    lines.append("")
-    for token, value in tokens.items():
-        lines.append(f"  {token}: {value};")
-    lines.append("}")
-    lines.append("")
+    tokens: dict[str, dict] = payload["tokens"]
+    header = HEADER.format(n=len(tokens), total=len(tokens) * 2)
+    light = [f"  {name}: {item['light']};" for name, item in tokens.items()]
+    dark = [f"  {name}: {item['dark']};" for name, item in tokens.items()]
+    lines = [
+        header,
+        ":root {",
+        "  /* 画布：html/body 保持透明，light 底色由 patches.css 的 body::after 画布层上色 */",
+        "  color: #2A2440;",
+        "  background-color: transparent;",
+        "",
+        *light,
+        "}",
+        "",
+        f"{DARK_SELECTOR} {{",
+        "  /* 暗色覆盖块（加载器 scope 后 = html[data-dsh-skin] body[data-ds-dark-theme]，只在暗色生效） */",
+        "  color: #EDEAF7;",
+        "",
+        *dark,
+        "}",
+        "",
+    ]
     return "\n".join(lines)
+
+
+def parse_blocks(css: str) -> dict[str, dict[str, str]]:
+    """按块解析 `:root` / `body[data-ds-dark-theme]` 的 --dsw-* 声明（保持出现顺序）。"""
+    blocks: dict[str, dict[str, str]] = {}
+    for match in BLOCK_RE.finditer(css):
+        name, body = match.group(1), match.group(2)
+        blocks[name] = {
+            token: value.strip() for token, value in DECL_RE.findall(body)
+        }
+    return blocks
 
 
 def check_current(out: Path, payload: dict) -> int:
@@ -134,25 +170,61 @@ def check_current(out: Path, payload: dict) -> int:
         print(f"[FAIL] 找不到 {out}")
         return 1
     css = out.read_text(encoding="utf-8")
-    declared = {}
-    for match in re.finditer(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*([^;]+);", css):
-        declared[match.group(1)] = match.group(2).strip()
-    expected = payload["tokens"]
-    missing = sorted(set(expected) - set(declared))
-    extra = sorted(set(declared) - set(expected))
-    mismatch = sorted(k for k in set(expected) & set(declared) if expected[k].lower() != declared[k].lower())
-    print(f"{out}: {len(declared)} 条声明（期望 {len(expected)}）")
-    if missing:
-        print(f"  缺失 {len(missing)}: {', '.join(missing)}")
-    if extra:
-        print(f"  多余 {len(extra)}: {', '.join(extra)}")
-    if mismatch:
-        print(f"  值不一致 {len(mismatch)}:")
-        for token in mismatch:
-            print(f"    - {token}: 期望 {expected[token]}，实际 {declared[token]}")
-    ok = not (missing or extra or mismatch) and len(declared) == len(expected)
-    print("[PASS] skin.css 与 token-map.json 一致" if ok else "[FAIL] skin.css 与 token-map.json 不一致")
-    return 0 if ok else 1
+    tokens: dict[str, dict] = payload["tokens"]
+    expected_light = {name: item["light"] for name, item in tokens.items()}
+    expected_dark = {name: item["dark"] for name, item in tokens.items()}
+    blocks = parse_blocks(css)
+    problems: list[str] = []
+    if ":root" not in blocks:
+        problems.append("缺少 :root（light）块，或块首行不是 `:root {`")
+    if DARK_SELECTOR not in blocks:
+        problems.append(f"缺少 {DARK_SELECTOR}（dark）块")
+    if problems:
+        print("[FAIL] skin.css 双块结构不完整：")
+        for item in problems:
+            print(f"  - {item}")
+        return 1
+
+    light, dark = blocks[":root"], blocks[DARK_SELECTOR]
+    total = 0
+    for label, actual, expected in (
+        ("light(:root)", light, expected_light),
+        (f"dark({DARK_SELECTOR})", dark, expected_dark),
+    ):
+        missing = sorted(set(expected) - set(actual))
+        extra = sorted(set(actual) - set(expected))
+        mismatch = sorted(k for k in set(expected) & set(actual) if expected[k].lower() != actual[k].lower())
+        total += len(actual)
+        print(f"  {label:<28} {len(actual):>3} 条（期望 {len(expected)}）")
+        if missing:
+            print(f"    缺失 {len(missing)}: {', '.join(missing)}")
+        if extra:
+            print(f"    多余 {len(extra)}: {', '.join(extra)}")
+        if mismatch:
+            print(f"    值不一致 {len(mismatch)}:")
+            for token in mismatch:
+                print(f"      - {token}: 期望 {expected[token]}，实际 {actual[token]}")
+        if missing or extra or mismatch:
+            problems.append(f"{label} 与 token-map 不一致（缺 {len(missing)} / 多 {len(extra)} / 值差 {len(mismatch)}）")
+
+    print(f"  两块共 {total} 条声明 / {len(set(light) | set(dark))} 个唯一名")
+    if set(light) != set(dark) or len(light) != len(dark):
+        problems.append("两块名字集合/条数不一致")
+    if len(light) != len(tokens):
+        problems.append(f"每块应 {len(tokens)} 条（实际 light {len(light)} / dark {len(dark)}）")
+
+    # 字节级自检（防手改、防格式漂移；--check 只读不写）
+    rendered = render(payload).encode("utf-8")
+    if rendered != out.read_bytes():
+        problems.append("磁盘 skin.css 与 render() 字节不一致（手改或格式漂移）")
+
+    if problems:
+        print("[FAIL] skin.css 与 token-map.json 不一致：")
+        for item in problems:
+            print(f"  - {item}")
+        return 1
+    print("[PASS] skin.css 双块（light/dark 各 139 条）与 token-map.json 一致，字节可复现")
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -161,7 +233,7 @@ def main(argv: list[str]) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
-    parser = argparse.ArgumentParser(description="由 token-map.json 生成 skin.css")
+    parser = argparse.ArgumentParser(description="由 token-map.json 生成双主题 skin.css")
     parser.add_argument("--map", default=str(DEFAULT_MAP))
     parser.add_argument("--tokens", default=None)
     parser.add_argument("--out", default=str(DEFAULT_OUT))
@@ -185,7 +257,7 @@ def main(argv: list[str]) -> int:
     css = render(payload)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(css, encoding="utf-8", newline="\n")
-    print(f"[OK] 生成 {out}：{len(payload['tokens'])} 条 token 声明（白名单内）")
+    print(f"[OK] 生成 {out}：{len(payload['tokens'])} 个 token × 2 主题 = {len(payload['tokens']) * 2} 条声明")
     return check_current(out, payload)
 
 
