@@ -160,3 +160,14 @@
   - 交付状态：`~/.dsh/skins/nightcord-at-25`（与仓库 `skin/` 逐字节一致）、active=nightcord-at-25、
     bloom 仍禁用（可恢复）、皮肤中心 0.4.22 已装。
   - 最终 HEAD 与本轮 commit 见下方 git log；tag `p0-v0.1.0`。
+- 2026-11-27 08:2x **P1 第一批（task-8，builder）**：`skin/patches.css` 新增 P1 第 14–17 节
+  （25:00 时钟 / 输入卡底缘线 idle+focus / 用户轮 2px 信号条 / 成员 4px 圆点），patches 24 规则 / 4 !important；
+  行距 22px 只拍对比图、未落地（按 design-facts §P1.5 保留 24px）。
+  - 取舍：时钟挂 `[data-conversation-header-corner]`（官方插槽 `display:contents`，::before 不生成盒）；
+    输入卡用 border-bottom（不覆盖宿主 box-shadow，实测三层阴影不变）；
+    用户轮 2px 从整轮改挂气泡 `[data-message-bubble]`（整轮 9822px 竖线悬空，对比图 `p1-user-turn-alt-flow.png`）；
+    成员点按 UUID 末位十六进制分 4 组（稳定哈希，非列表序）。
+  - 证据：`shots/p1-clock.png`、`p1-composer-idle.png`、`p1-composer-focus.png`、`p1-user-turn.png`、
+    `p1-member-dots.png` + `p1-lineheight-24/-22.png`；记录 `.team/builder/p1.md`。
+  - 验证：check_skin PASS（0 error）、test_skin 26/26、verify_skin_files PASS、sync+试穿 OK、
+    dump 颜色语义残留 0；待补：§P1.7 的时钟 8px 间距行、§P1.3/§P1.1 锚点措辞（architect）。
