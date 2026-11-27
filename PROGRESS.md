@@ -205,3 +205,17 @@
     已知非皮肤噪音：旧「复用PPTX…」会话里 host `/api/present.open` 对已删交付文件报 3×500。
   - 证据：`shots/p1b-hero-svg.png`、`p1b-hero-nosvg.png`（对照）、`p1b-hero-contain-probe.png`（铺法对比）、
     `p1b-hero-detail.png`、`p1b-session.png`、`p1b-session-clock.png`；记录 `.team/builder/p1b.md`。
+
+## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）
+
+- 暂停时 HEAD：`7ee432e`（wip(p1-b2)：N1 top calc / N4-N5 注释清理 / N6 文档引用已收；N9 按钮过渡实测未完成）。
+- 工作区干净；`~/.dsh/skins/nightcord-at-25` 与仓库 `skin/` 逐字节一致；active=nightcord-at-25。
+- P1 第一批：**已完成并验收 PASS**（见上）。
+- P1 第二批：实现 `50eee43` + design-facts v2.4.1（`74e3527`）已落，reviewer task-16 判 **PASS**（must-fix 0）；
+  已收：N1/N2/N3/N4/N5/N6/N7/N8/N10。**剩**：
+  1. builder task-18 的 N9（全局 button transition 是否盖住宿主按压反馈）实测与取舍；
+  2. reviewer task-20 轻量复审（依赖 task-18 完成）；
+  3. verifier task-17 最终验收（A-J + 受影响屏重拍 + token 回归）；
+  4. 第二批验收文档 + PROGRESS 定稿 + 知识库总结；
+  5. P1 剩余：P1-6 已闭环（仅 shiki 前景补值，语法色不映射）、P1-7 审计结论「无需补丁」；P2（light/preview/README）未开始。
+- 恢复方式：接会话后看本文件 + `git log`，按上面 1→5 继续；不要重跑已完成的第一批。
