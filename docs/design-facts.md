@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.4.1（2026-11-27，reviewer nit：澄清升级回归的 dump 方式）· 作者 architect
+> 版本 v2.4.2（2026-11-27，N9 收尾：button 作用面收窄到 composer + menuitem 回退 + §P1.12 级联风险行）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -398,7 +398,7 @@ body::after{
 
 | P1-13 | hero 25:00 颜色 `#9C93B8`（`label-tertiary`） | 空会话 hero 的 25:00 | 【有据】token-map §A2 `--dsw-alias-label-tertiary`；因 .08 底纹上 caption 对比降到 4.16–4.30:1（<4.5），tertiary 5.67–6.16:1 达标（§P1.8 混色表）。与 header 实例（P1-4 caption）的偏差记录见 §P1.8 |
 | P1-14 | hero 底纹 `opacity: .08` | 空会话 hero 背景层 | 【自定，无像素依据】候选 .06/.08/.10；依据 = §P1.8 混色表（对底 1.17:1 的装饰档；.06 近不可见、.10 抬底过多）。上限推导：标题 AA 允许 α≤0.439，真正限制是 hero 25:00（capture ≤0.0446，故改用 tertiary） |
-| P1-15 | `transition: background-color 120ms ease-out`（同类可含 border-color/color） | hover 渐隐（会话行 + 宿主按钮；**菜单项未做**） | 【自定，取宿主最常见时长】335 白名单与 live vars 均无 motion token；`app.asar` 时长频次 `.12s` 62 + `120ms` 54 = 116 次为最高档（`.1s/100ms` 94、`.15s/150ms` 50、`.2s/200ms` 56、`.3s/300ms` 58）；`ease-out` 76 次。禁止 transform/filter/opacity/keyframes（「有渐隐、无弹跳」） |
+| P1-15 | `transition: background-color 120ms ease-out`（同类可含 border-color/color） | hover 渐隐（会话行 + composer 按钮；其余宿主按钮回退宿主默认；**菜单项未做**） | 【自定，取宿主最常见时长】335 白名单与 live vars 均无 motion token；`app.asar` 时长频次 `.12s` 62 + `120ms` 54 = 116 次为最高档（`.1s/100ms` 94、`.15s/150ms` 50、`.2s/200ms` 56、`.3s/300ms` 58）；`ease-out` 76 次。禁止 transform/filter/opacity/keyframes（「有渐隐、无弹跳」） |
 
 **P1 里不在上表的数值一律不许进 skin/**（含 padding/margin/gap/transition 时长）。若实现需要新增，先补本表并写清分级。
 
@@ -484,11 +484,16 @@ body::after{
 | 缓动 | **`ease-out`** | 【自定，取宿主常见缓动】`app.asar` 里 `ease-out` 76 次；不使用 `cubic-bezier(...)` 自造曲线（避免多一个无出处数值） |
 | 允许动画的属性 | `background-color` / `border-color` / `color`（hover 渐隐） | 底稿 §2.1「不要玻璃拟态重高光」+ P1 计划「有渐隐、无弹跳」 |
 | 禁止 | `transform` / `filter` / `opacity` 动画、`@keyframes`、缩放、发光、阴影跳动 | 同上；保持「安静」 |
-| 作用范围（**以实现为准**） | 会话行 `[data-row-key^='session:']` + 宿主按钮 `button` 的 `background-color/border-color/color` 过渡（实现 commit `50eee43`） | 锚点为官方 `data-*` / 元素名，不用哈希类名；只动三属性，符合「只渐隐、不弹跳」 |
+| 作用范围（**以实现为准**） | 侧栏会话行 `[data-row-key^='session:']`（含行内 `span`）+ **composer 输入卡按钮** `[data-composer-card='true'] button`（live 实测 4 个：加文件 / 访问模式 / 选模型 / 发送）的 `background-color/border-color/color` 过渡；全局 `body button` 已回退，composer 之外的宿主按钮保持宿主默认（最终实现 commit `87acdbd`，注释校正 `8c35fcb`；初版 `50eee43`） | 锚点为官方 `data-*` / 元素名，不用哈希类名；只动三属性，符合「只渐隐、不弹跳」 |
 | 无障碍 | `@media (prefers-reduced-motion: reduce){ transition: none }` | 机制要求（无新数值） |
 
 > 结论：120ms/ease-out 是**自定值**，但取的是宿主 CSS 里出现最多的时长/缓动档；若未来 DSH 出现 motion token，改为 `var(--dsw-...)` 并更新本节。
 > **菜单项动效未做**（实现里没有 `[role='menuitem']` 规则），保持宿主默认——文档以实现为准，不回填。
+>
+> **作用面细节（N9 收窄，以实现为准）**：
+> - composer 之外的宿主按钮一律回宿主默认：`[data-dsh-bottom-toggle]` 恢复宿主 `background/color .3s cubic-bezier(.4,0,.2,1)`；侧栏 / 头部 / 右栏按钮与 turn-process 标题按钮回到宿主原值（`all 0s` / `color .1s`）；
+> - **唯一保留的替换**：发送按钮宿主 `background-color .1s ease` 会被统一成 `background-color/border-color/color 120ms ease-out`（同为颜色渐隐、100→120ms 同量级）；若不接受此替换，唯一替代是整体去掉 button 规则（composer 其余 3 个宿主无过渡的按钮 hover 会跳变）；
+> - 证据：`.team/builder/p1b-n9.md` §1–§2、`.team/builder/n9-matrix.json`（有规则 vs CSSOM `deleteRule` 后两列 computed；全局 `body button` 替换 bottom-toggle 的实测见该文件 §2.2）。
 
 ---
 
@@ -579,6 +584,13 @@ body::after{
 
 （P0 另有 3 个同类依赖，一并回归：`body [data-phase]`/`[data-dsh-frame]` 画框透明、`[data-presented-file='true']` 已交付文件卡、`[data-we-wallpaper]`/`[data-dsh-backdrop-active]` 壁纸让路。）
 
+### CSS 级联风险：`transition` 是整体替换，不是叠加
+
+- **机制**：patches 规则经作用域化后 specificity 为 `(0,1,3)`，高于宿主单类选择器 `(0,1,0)`，且皮肤样式表加载顺序靠后 → 任何 `transition` 规则命中宿主元素，都会**整体覆盖**宿主同名属性的声明值（包括宿主自己的 `var(--ds-transition-duration-slow)` / `var(--ds-ease-in-out)` 等 `var(--ds-transition-…)` 引用），不是「皮肤曲线叠加在宿主曲线上」。
+- **N9 实测（2026-11-27）**：全局 `body button` 曾把 `[data-dsh-bottom-toggle]` 宿主 `.nArs4W_toggleButton` 的 `background/color .3s var(--ds-ease-in-out)`（实测 `.3s cubic-bezier(.4,0,.2,1)`）压成 `background-color/border-color/color 120ms ease-out` → 宿主按压反馈曲线被换。证据 `.team/builder/p1b-n9.md` §2.2 / `.team/builder/n9-matrix.json`。
+- **P1 最终作用面**（§P1.9）：会话行 + composer 输入卡 4 按钮；**唯一保留的替换** = 发送按钮 `background-color .1s ease` → `120ms ease-out`。后续新增/改动 `transition` 规则前，按「有规则 vs CSSOM `deleteRule` 后」两列 computed 复测，确认没有替换宿主动效。
+- **升级回归检查**：`[data-dsh-bottom-toggle]` 等宿主按钮的 computed `transition` 是否仍为宿主曲线（`.3s cubic-bezier(.4,0,.2,1)`）；composer 之外按钮是否仍为宿主原值（`all 0s` / `color .1s`）。
+
 ### 升级回归清单（6 项，每次 DSH 升级后跑）
 
 1. **hero 底纹 + hero 25:00**（空会话；检查 `[data-content-phase='hero']` 与 `div:has(> span > [data-slot='conversation.hero.brand.mark'])` 是否仍命中）
@@ -635,5 +647,6 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.2 | 2026-11-27 | ① **focus 色 `#884499` → `#9B6BFF`**（`var(--dsw-focus-ring-color)`）：review M1 实测旧值对卡片底仅 3.04:1，fix 轮按 UI 3:1 门槛改辅助紫（5.42:1），Lead 拍板；§P1.2 + §P1.7 P1-6 同步、记偏差。② **新增 P1-12 定位常数豁免行**（Lead 选 A）：`right:100%`/`left:0`/`top:50%`/`translateY(-50%)`/`border-radius:50%`/`position:*` 属实现机制、不算设计数值；豁免范围仅定位/形状常数 |
 | v2.3 | 2026-11-27 | 新增 **§P1.8 空态母题**（素材 17,316 B / 127 line 实测；水印 α 混色表；`opacity:.08`；hero 25:00 用 `label-tertiary #9C93B8` 并记偏差；「不抢标题」5 维边界）、**§P1.9 微动效**（120ms/ease-out，宿主无 motion token，取 app.asar 最高频档）、**§P1.10 P1-6 审计**（shiki 走 css-vars；`--shiki-foreground` 空需 1 条 patches；语法 9 色默认不改 + 可选映射）、**§P1.11 P1-7 审计**（三包 chrome 4045/833/71 处 token 化，无需逐面板补丁；残留为内容层色）。§P1.7 追加 P1-13/14/15，P1-12 豁免扩展到填充/背景/层叠机制 |
 | v2.3.1 | 2026-11-27 | §P1.8 补「contain/cover 实拍对比留档」（`shots/p1b-hero-contain-compare.png`）与「实现复核」表（builder `50eee43`：tertiary 实测 rgb(156,147,184)、cover/.08、shiki-foreground 空→#EDEAF7、reduced-motion 0s、素材 SHA256）；无设计值变更 |
-| v2.4 | 2026-11-27 | task-19 文档收尾：**N2** §P1.9/§P1.7 P1-15 删「菜单项」动效表述（以实现为准：会话行 + 宿主按钮；菜单项未做保持宿主默认）；**N3** §P1.10 语法 9 色改为「决定不映射，已闭环」，候选表标「留档不落地」；**N7/N8** 新增 **§P1.12 宿主依赖与升级风险**（7 个非契约锚点 + 失效表现 + 升级回归清单 6 项 + `:has()` 旧内核已知降级）；**N10** 新增 **§P1.13 P2 留档**（空态 SVG 自绘来源/分发署名/证据图生成方式 + SHA256） |
+| v2.4 | 2026-11-27 | task-19 文档收尾：**N2** §P1.9/§P1.7 P1-15 删「菜单项」动效表述（以实现为准：作用面见 §P1.9；菜单项未做保持宿主默认）；**N3** §P1.10 语法 9 色改为「决定不映射，已闭环」，候选表标「留档不落地」；**N7/N8** 新增 **§P1.12 宿主依赖与升级风险**（7 个非契约锚点 + 失效表现 + 升级回归清单 6 项 + `:has()` 旧内核已知降级）；**N10** 新增 **§P1.13 P2 留档**（空态 SVG 自绘来源/分发署名/证据图生成方式 + SHA256） |
 | v2.4.1 | 2026-11-27 | reviewer nit：§P1.12 维护约定澄清「`dump_tokens.py` 输出 token 快照 + 少量容器 selector，非全量 data-* 清单」，改为先用它确认关键容器、需要全量锚点时用 DevTools/自写 probe |
+| v2.4.2 | 2026-11-27 | **N9 收尾（以实现为准，无设计数值变更）**：① **button 作用面收窄**——§P1.9/§P1.7 P1-15 由「会话行 + 宿主按钮」改为「会话行（含行内 `span`）+ composer 输入卡按钮 `[data-composer-card='true'] button`（4 个：加文件/访问模式/选模型/发送）」，全局 `body button` 回退，composer 之外宿主按钮保持宿主默认（含 `[data-dsh-bottom-toggle]` 的 `.3s cubic-bezier(.4,0,.2,1)`）；**唯一保留的替换** = 发送按钮 `background-color .1s ease` → `120ms ease-out`；② **menuitem 回退**（无 `[role='menuitem']` 规则，维持 v2.4「菜单项动效未做」）；③ **§P1.12 新增 CSS 级联风险**（`transition` 整体替换宿主同名属性 + N9 实测 + bottom-toggle 回归检查）。证据 `.team/builder/p1b-n9.md` / `n9-matrix.json`；实现 `87acdbd`（注释校正 `8c35fcb`） |
