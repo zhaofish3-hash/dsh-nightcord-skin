@@ -1,0 +1,541 @@
+{
+  "generated_at": "20261127-083605",
+  "iter": "r3",
+  "dry_run": false,
+  "summary": {
+    "pass": 22,
+    "fail": 0,
+    "warn": 0,
+    "info": 0
+  },
+  "results": [
+    {
+      "id": "A.clock",
+      "level": "pass",
+      "detail": "25:00 出现（锚点 [data-conversation-header-corner]，content=\"25:00\", 12px/16px, 字距 0.96px, color=rgb(133, 123, 160), tabular-nums）"
+    },
+    {
+      "id": "A.clock.contrast",
+      "level": "pass",
+      "detail": "25:00 文字对侧栏底对比度 5.04 ≥ 3:1（caption 档建议 ≥4.5:1）"
+    },
+    {
+      "id": "B.composer.host_shadow",
+      "level": "pass",
+      "detail": "宿主 box-shadow 未被覆盖（idle 层数=4）"
+    },
+    {
+      "id": "B.composer",
+      "level": "pass",
+      "detail": "输入卡底缘线：idle=True focus=True（border idle=['1px', 'rgba(42, 36, 64, 0.3)'] / focus=['1px', 'rgb(155, 107, 255)']，宿主 box-shadow 层数=4）"
+    },
+    {
+      "id": "B.composer.focus",
+      "level": "pass",
+      "detail": "focus 线 = 焦点语义 token #9B6BFF（#9B6BFF）"
+    },
+    {
+      "id": "B.composer.contrast",
+      "level": "pass",
+      "detail": "focus 线 #9B6BFF 对卡片底 rgb(18, 11, 34) 对比度 5.42 ≥ 3:1"
+    },
+    {
+      "id": "I.longtext",
+      "level": "pass",
+      "detail": "12 行草稿：输入卡在视口内、无横向溢出（card=[464, 503, 774, 355]，输入区 scrollH/clientH=[292, 292]）"
+    },
+    {
+      "id": "C.userrow",
+      "level": "pass",
+      "detail": "用户轮左缘 2px #884499 生效（实现=bubble，border=0px rgb(237, 234, 247)，shadow='rgb(136, 68, 153) 2px 0px 0px 0px inset'）"
+    },
+    {
+      "id": "D.dots",
+      "level": "pass",
+      "detail": "侧栏成员圆点生效：4px、命中成员色 4 种（#8888CC, #BB6688, #CCAA88, #DDAACC）"
+    },
+    {
+      "id": "D.dots.hash_rule",
+      "level": "pass",
+      "detail": "圆点颜色与 UUID 末位哈希规则一致（同一会话颜色稳定）"
+    },
+    {
+      "id": "E.member.kanade",
+      "level": "pass",
+      "detail": "成员色 #BB6688 对侧栏底对比度 5.07 ≥ 3:1（色相 336°）"
+    },
+    {
+      "id": "E.member.mafuyu",
+      "level": "pass",
+      "detail": "成员色 #8888CC 对侧栏底对比度 6.08 ≥ 3:1（色相 240°）"
+    },
+    {
+      "id": "E.member.ena",
+      "level": "pass",
+      "detail": "成员色 #CCAA88 对侧栏底对比度 9.13 ≥ 3:1（色相 30°）"
+    },
+    {
+      "id": "E.member.mizuki",
+      "level": "pass",
+      "detail": "成员色 #DDAACC 对侧栏底对比度 10.10 ≥ 3:1（色相 320°）"
+    },
+    {
+      "id": "E.member.hue",
+      "level": "pass",
+      "detail": "真冬 #8888CC 与瑞希 #DDAACC 色相差 80°（≥15°，4px 下应可辨；以放大特写人工确认为准）"
+    },
+    {
+      "id": "F.tokens.skin",
+      "level": "pass",
+      "detail": "token 快照 skin=nightcord-at-25，body 335 / html 23"
+    },
+    {
+      "id": "F.tokens.missing",
+      "level": "pass",
+      "detail": "官方 token 缺失 0"
+    },
+    {
+      "id": "F.tokens.residual",
+      "level": "pass",
+      "detail": "颜色语义残留 0"
+    },
+    {
+      "id": "F.console",
+      "level": "pass",
+      "detail": "console error 0"
+    },
+    {
+      "id": "G.edge.1280x800",
+      "level": "pass",
+      "detail": "输入卡 focus 态不溢出（card=[416, 659, 712, 99]）"
+    },
+    {
+      "id": "G.edge.1920x1080",
+      "level": "pass",
+      "detail": "输入卡 focus 态不溢出（card=[616, 939, 952, 99]）"
+    },
+    {
+      "id": "H.lineheight",
+      "level": "pass",
+      "detail": "行距两图差异可辨（差异像素占比 0.0039），需人工确认长文本无截断：D:\\remove\\dsh-nightcord-skin\\shots\\p1-lineheight-24.png / D:\\remove\\dsh-nightcord-skin\\shots\\p1-lineheight-22.png"
+    }
+  ],
+  "data": {
+    "iter": "r3",
+    "url": "http://127.0.0.1:55626",
+    "dry_run": false,
+    "checks": {
+      "A.clock": {
+        "applied": true,
+        "anchor": "[data-conversation-header-corner]",
+        "pseudo": {
+          "content": "\"25:00\"",
+          "fontSize": "12px",
+          "lineHeight": "16px",
+          "letterSpacing": "0.96px",
+          "color": "rgb(133, 123, 160)",
+          "fontVariantNumeric": "tabular-nums",
+          "width": "33.2812px",
+          "height": "16px",
+          "display": "block",
+          "position": "absolute",
+          "rect": [
+            1400,
+            11,
+            28,
+            28
+          ]
+        },
+        "anchors_tried": [
+          {
+            "selector": "[data-conversation-header-corner]",
+            "count": 1
+          },
+          {
+            "selector": "[data-slot=\"conversation.session.header.corner\"]",
+            "count": 1
+          }
+        ],
+        "has_2500": true,
+        "tabular": true,
+        "contrast_on_sidebar": 5.04,
+        "font_size": "12px",
+        "line_height": "16px",
+        "letter_spacing": "0.96px",
+        "color": "rgb(133, 123, 160)",
+        "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-clock-crop.png"
+      },
+      "B.composer": {
+        "applied": true,
+        "idle": {
+          "content": "normal",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "letterSpacing": "normal",
+          "color": "rgb(237, 234, 247)",
+          "fontVariantNumeric": "normal",
+          "width": "774.391px",
+          "height": "99px",
+          "backgroundColor": "rgb(18, 11, 34)",
+          "borderRadius": "28px",
+          "position": "relative",
+          "display": "flex",
+          "borderLeftWidth": "0px",
+          "borderLeftColor": "rgb(237, 234, 247)",
+          "borderLeftStyle": "none",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgba(42, 36, 64, 0.3)",
+          "boxShadow": "rgba(42, 36, 64, 0.45) 0px 0px 0px 0.5px, rgba(0, 0, 0, 0.03) 0px 4px 16px 0px, rgba(0, 0, 0, 0.03) 0px 0px 24px 0px",
+          "outline": "rgb(237, 234, 247) none 3px",
+          "opacity": "1",
+          "rect": [
+            464.296875,
+            759,
+            774.390625,
+            99
+          ]
+        },
+        "focus": {
+          "content": "normal",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "letterSpacing": "normal",
+          "color": "rgb(237, 234, 247)",
+          "fontVariantNumeric": "normal",
+          "width": "774.391px",
+          "height": "99px",
+          "backgroundColor": "rgb(18, 11, 34)",
+          "borderRadius": "28px",
+          "position": "relative",
+          "display": "flex",
+          "borderLeftWidth": "0px",
+          "borderLeftColor": "rgb(237, 234, 247)",
+          "borderLeftStyle": "none",
+          "borderBottomWidth": "1px",
+          "borderBottomColor": "rgb(155, 107, 255)",
+          "boxShadow": "rgba(42, 36, 64, 0.45) 0px 0px 0px 0.5px, rgba(0, 0, 0, 0.03) 0px 4px 16px 0px, rgba(0, 0, 0, 0.03) 0px 0px 24px 0px",
+          "outline": "rgb(237, 234, 247) none 3px",
+          "opacity": "1",
+          "rect": [
+            464.296875,
+            759,
+            774.390625,
+            99
+          ]
+        },
+        "clicked": true,
+        "idle_line": true,
+        "focus_line": true,
+        "idle_border": [
+          "1px",
+          "rgba(42, 36, 64, 0.3)"
+        ],
+        "focus_border": [
+          "1px",
+          "rgb(155, 107, 255)"
+        ],
+        "idle_shadow": "rgba(42, 36, 64, 0.45) 0px 0px 0px 0.5px, rgba(0, 0, 0, 0.03) 0px 4px 16px 0px, rgba(0, 0, 0, 0.03) 0px 0px 24px 0px rgb(237, 234, 247) none 3px",
+        "focus_shadow": "rgba(42, 36, 64, 0.45) 0px 0px 0px 0.5px, rgba(0, 0, 0, 0.03) 0px 4px 16px 0px, rgba(0, 0, 0, 0.03) 0px 0px 24px 0px rgb(237, 234, 247) none 3px",
+        "host_shadow_kept": true,
+        "idle_border_hex": "#2A2440",
+        "focus_border_hex": "#9B6BFF",
+        "focus_token": "#9B6BFF",
+        "focus_token_hex": "#9B6BFF",
+        "focus_line_matches_token": true,
+        "focus_line_is_884499": false,
+        "focus_has_accent": false,
+        "card_bg": "rgb(18, 11, 34)",
+        "focus_line_contrast": 5.42,
+        "shot_idle": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-composer-idle.png"
+      },
+      "I.longtext": {
+        "lines": 12,
+        "applied": true,
+        "card": [
+          464,
+          503,
+          774,
+          355
+        ],
+        "cardInView": true,
+        "inputScroll": [
+          292,
+          292
+        ],
+        "inputLines": 12,
+        "overflowX": false,
+        "cardOverflow": false,
+        "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-longtext-24.png",
+        "height_after_clear": 99
+      },
+      "C.userrow": {
+        "applied": true,
+        "flow_count_before_scroll": 0,
+        "flow_count": 4,
+        "any_flow": 671,
+        "bubble_count": 4,
+        "implementation": "bubble",
+        "style": {
+          "content": "normal",
+          "fontSize": "14px",
+          "lineHeight": "22px",
+          "letterSpacing": "normal",
+          "color": "rgb(237, 234, 247)",
+          "fontVariantNumeric": "normal",
+          "width": "489.156px",
+          "height": "44px",
+          "backgroundColor": "rgb(18, 11, 34)",
+          "borderRadius": "20px",
+          "position": "static",
+          "display": "block",
+          "borderLeftWidth": "0px",
+          "borderLeftColor": "rgb(237, 234, 247)",
+          "borderLeftStyle": "none",
+          "borderBottomWidth": "0px",
+          "borderBottomColor": "rgb(237, 234, 247)",
+          "boxShadow": "rgb(136, 68, 153) 2px 0px 0px 0px inset",
+          "outline": "rgb(237, 234, 247) none 3px",
+          "opacity": "1",
+          "rect": [
+            701.53125,
+            -3779,
+            521.15625,
+            64
+          ]
+        },
+        "border_left": [
+          "0px",
+          "rgb(237, 234, 247)"
+        ],
+        "shadow": "rgb(136, 68, 153) 2px 0px 0px 0px inset",
+        "accent": true,
+        "is_2px": true,
+        "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-userrow-crop.png"
+      },
+      "D.dots": {
+        "applied": true,
+        "colors": [
+          "#8888CC",
+          "#BB6688",
+          "#CCAA88",
+          "#DDAACC",
+          "#BB6688"
+        ],
+        "row_count": 5,
+        "rows": [
+          {
+            "index": 0,
+            "row_key": "session:session-a13b2a4a-56a5-44a9-bdab-852fdec185c4",
+            "style": {
+              "content": "\"\"",
+              "width": "4px",
+              "height": "4px",
+              "backgroundColor": "rgb(136, 136, 204)",
+              "borderRadius": "50%",
+              "position": "absolute",
+              "display": "block",
+              "rect": [
+                8,
+                330,
+                254,
+                32
+              ]
+            },
+            "hex": "#8888CC",
+            "style_4px": true
+          },
+          {
+            "index": 1,
+            "row_key": "session:session-ca78cac6-ab1e-42ab-b0dd-41d07f0e0471",
+            "style": {
+              "content": "\"\"",
+              "width": "4px",
+              "height": "4px",
+              "backgroundColor": "rgb(187, 102, 136)",
+              "borderRadius": "50%",
+              "position": "absolute",
+              "display": "block",
+              "rect": [
+                8,
+                364,
+                254,
+                32
+              ]
+            },
+            "hex": "#BB6688",
+            "style_4px": true
+          },
+          {
+            "index": 2,
+            "row_key": "session:session-6ef567e6-d95d-4126-b2e9-8662d8d1ae88",
+            "style": {
+              "content": "\"\"",
+              "width": "4px",
+              "height": "4px",
+              "backgroundColor": "rgb(204, 170, 136)",
+              "borderRadius": "50%",
+              "position": "absolute",
+              "display": "block",
+              "rect": [
+                8,
+                398,
+                254,
+                32
+              ]
+            },
+            "hex": "#CCAA88",
+            "style_4px": true
+          },
+          {
+            "index": 3,
+            "row_key": "session:session-628daca6-01cc-4704-b118-8945e4e6c4bf",
+            "style": {
+              "content": "\"\"",
+              "width": "4px",
+              "height": "4px",
+              "backgroundColor": "rgb(221, 170, 204)",
+              "borderRadius": "50%",
+              "position": "absolute",
+              "display": "block",
+              "rect": [
+                8,
+                432,
+                254,
+                32
+              ]
+            },
+            "hex": "#DDAACC",
+            "style_4px": true
+          },
+          {
+            "index": 4,
+            "row_key": "session:session-2d48115e-aec0-4bf8-affe-835a3f59c883",
+            "style": {
+              "content": "\"\"",
+              "width": "4px",
+              "height": "4px",
+              "backgroundColor": "rgb(187, 102, 136)",
+              "borderRadius": "50%",
+              "position": "absolute",
+              "display": "block",
+              "rect": [
+                8,
+                466,
+                254,
+                32
+              ]
+            },
+            "hex": "#BB6688",
+            "style_4px": true
+          }
+        ],
+        "good_colors": [
+          "#8888CC",
+          "#BB6688",
+          "#CCAA88",
+          "#DDAACC",
+          "#BB6688"
+        ],
+        "hash_rule_mismatches": [],
+        "shot": null,
+        "zoom_shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-dots-zoom.png"
+      },
+      "E.member_contrast": {
+        "kanade": {
+          "hex": "#BB6688",
+          "ratio_on_sidebar": 5.07,
+          "pass_3_1": true,
+          "suggest_lighten": "#BE6E8E",
+          "hue": 336.0
+        },
+        "mafuyu": {
+          "hex": "#8888CC",
+          "ratio_on_sidebar": 6.08,
+          "pass_3_1": true,
+          "suggest_lighten": "#8E8ECF",
+          "hue": 240.0
+        },
+        "ena": {
+          "hex": "#CCAA88",
+          "ratio_on_sidebar": 9.13,
+          "pass_3_1": true,
+          "suggest_lighten": "#CFAE8E",
+          "hue": 30.0
+        },
+        "mizuki": {
+          "hex": "#DDAACC",
+          "ratio_on_sidebar": 10.1,
+          "pass_3_1": true,
+          "suggest_lighten": "#DFAECF",
+          "hue": 320.0
+        },
+        "hue_pairs": {
+          "mafuyu_hue": 240.0,
+          "mizuki_hue": 320.0,
+          "hue_diff_deg": 80.0,
+          "rgb_distance": 91.5,
+          "note": "4px 下可辨性以 p1-dots-zoom.png 人工判读为准"
+        }
+      },
+      "G.edge": {
+        "1280x800": {
+          "overflowX": false,
+          "scrollW": 1280,
+          "innerW": 1280,
+          "card": [
+            416,
+            659,
+            712,
+            99
+          ],
+          "cardInside": true,
+          "pageH": 800,
+          "innerH": 800,
+          "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-edge-1280x800-focus.png"
+        },
+        "1920x1080": {
+          "overflowX": false,
+          "scrollW": 1920,
+          "innerW": 1920,
+          "card": [
+            616,
+            939,
+            952,
+            99
+          ],
+          "cardInside": true,
+          "pageH": 1080,
+          "innerH": 1080,
+          "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-edge-1920x1080-focus.png"
+        }
+      },
+      "H.lineheight": {
+        "files": {
+          "24": true,
+          "22": true
+        },
+        "size": [
+          [
+            1440,
+            900
+          ],
+          [
+            1440,
+            900
+          ]
+        ],
+        "diff_ratio": 0.00388
+      }
+    },
+    "session_opened": true,
+    "console_errors": [],
+    "token_dump_stdout": "[OK] D:\\remove\\.team\\verifier\\tools\\..\\reports\\p1-r3\\tokens-p1-r3.json\n     skin='nightcord-at-25' darkTheme=True colorScheme='dark'\n     html 23 条 token / body 335 条 / 容器命中 6/7\n     官方 token 缺失数 = 0\n",
+    "tokens": {
+      "skin": "nightcord-at-25",
+      "body": 335,
+      "html": 23,
+      "official_missing": 0,
+      "color_residual": []
+    }
+  }
+}

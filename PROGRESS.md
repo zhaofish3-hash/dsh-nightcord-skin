@@ -170,4 +170,19 @@
   - 证据：`shots/p1-clock.png`、`p1-composer-idle.png`、`p1-composer-focus.png`、`p1-user-turn.png`、
     `p1-member-dots.png` + `p1-lineheight-24/-22.png`；记录 `.team/builder/p1.md`。
   - 验证：check_skin PASS（0 error）、test_skin 26/26、verify_skin_files PASS、sync+试穿 OK、
-    dump 颜色语义残留 0；待补：§P1.7 的时钟 8px 间距行、§P1.3/§P1.1 锚点措辞（architect）。
+    dump 颜色语义残留 0。
+- 2026-11-27 08:4x P1 第一批收尾（评审两轮 + 独立验收）：
+  - 评审：task-9 初判**不通过**——M1 focus `#884499` 对 `#120B22` 仅 3.04:1（贴 3:1 无余量）；
+    M2 实现里 6 个定位常数不在 §P1.7（文档口径漏洞）。修复 `e90785f`：focus 改
+    `var(--dsw-focus-ring-color)`（=#9B6BFF，5.42:1）、注释引 P1-12、test 阈值 24；
+    `aefc8a2`：design-facts v2.2（值归一 + 底稿 §7.2 偏差记录 + §P1.7 P1-12 定位常数豁免）。
+    task-13 复审 **PASS**（0 新增 must-fix）。
+  - 独立验收：task-10 **PASS**（pass 22 / fail 0 / warn 0，console error 0）：时钟 12px/16px/
+    0.96px/5.04:1、输入卡 focus 5.42:1（idle border-l1@30%、宿主三层阴影未动）、
+    用户轮气泡 `inset 2px 0 0 #884499`、成员点 4px 四色（对 #0B0814 底 5.07–10.10，4x 可辨）、
+    长文本 12 行无截断、1280×800/1920×1080 不溢出、颜色语义残留 0。
+  - 行距：**24px 保持**（22px 在 refs 量不出依据，未写入 CSS，对比图 `shots/p1-lineheight-22.png` 留档）。
+  - 文档：`docs/p1-acceptance-batch1.md`、`docs/reviews/review-p1.md`、`docs/reviews/verifier-p1.md`。
+  - 剩余风险：时钟/成员点依赖宿主 `data-*` 锚点（升级回归看会话头部与侧栏）；4px 下真冬/瑞希
+    属"凑近可辨"；亮色沿用 P0「不崩」结论未单独重测。
+  - 下一批：P1-5 空态母题（`04_empty_sekai.svg` + hero 25:00）、P1-8 微动效、P1-6/P1-7 审计。
