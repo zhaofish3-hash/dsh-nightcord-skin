@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.2（2026-11-27，focus 色按 review M1 改 #9B6BFF；新增 P1-12 定位常数豁免）· 作者 architect
+> 版本 v2.3（2026-11-27，新增 §P1.8 空态母题 / §P1.9 微动效 / §P1.10 P1-6 审计 / §P1.11 P1-7 审计）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -370,6 +370,8 @@ body::after{
 
 ### P1.6 空态母题条（`04_empty_sekai.svg` 透明度）
 
+> 最终取值与完整依据见 **§P1.8**（本节保留候选推导，结论 = `.08`）。
+
 | 项 | 值 | 依据 |
 |---|---|---|
 | 素材 | `D:\remove\ppt-25ji\assets\svg\04_empty_sekai.svg`（17,316 B，自绘可分发；P1 拷进 `skin/assets/`） | 【有据】底稿 §6 资产复用清单 / §7.2 空态 |
@@ -392,9 +394,160 @@ body::after{
 | P1-9 | 行距 `24px`（保持）；22 不采纳 | 输入卡 | 宿主实测 24px【有据】；22【无据不采纳】 |
 | P1-10 | opacity `.08`（候选 .06/.10） | 空态母题 | 【自定】 |
 | P1-11 | `margin-right: 8px` | 25:00 与「展开右栏」按钮的间距 | 【自定，取宿主 8px 阶梯】宿主 `app.asar` 里 `gap:8px` 出现 225 次 / `gap: 8px` 232 次（间距主档），`--dsw-radius-sm = 8px`（dump 实测）同属 8px 档；refs 图 06 图标↔标题间距/标题高 = 28/38 ≈ **0.74**（icon bbox (84,68)–(127,111) 44×44、title bbox (156,75)–(336,112) 高 38）→ 12px 字高折算 ≈8.9px → 取 8px |
-| P1-12 | `position:absolute/relative`、`right:100%`、`left:0`、`top:50%`、`transform:translateY(-50%)`、`border-radius:50%` | 25:00 绝对定位 / 成员点定位圆 / 用户轮内阴影线 | **【豁免·实现机制】** 这些是 CSS 定位/形状机制常数（把元素放到锚点上的必要语法），**不算设计数值**，不参与「设计值必须回指」的口径；换布局写法就会换掉它们，与视觉设计无关。豁免范围仅限定位/形状常数：底/线/色/尺寸/间距仍按 §P1.7 其他行。 |
+| P1-12 | `position:absolute/relative`、`right:100%`、`left:0`、`left:50%`、`top:50%`、`transform:translateY(-50%)`、`transform:translateX(-50%)`、`top:calc(100% + 8px)`、`inset:0`、`border-radius:50%`；**v2.3 追加填充/背景/层叠机制**：`inset:0`、`background-size:cover`、`background-position:center`、`isolation:isolate`、`z-index:-1` | 25:00 时钟/hero 25:00 绝对定位、成员点定位圆、用户轮内阴影线、**hero 空态底纹层（§P1.8）** | **【豁免·实现机制】** 这些是 CSS 定位/形状/填充/层叠机制常数（把元素放到锚点、把背景铺满容器、建立局部层叠上下文的必要语法），**不算设计数值**，不参与「设计值必须回指」的口径；换布局写法就会换掉它们，与视觉设计无关。豁免范围仅限机制常数：底/线/色/尺寸/间距/透明度/时长仍按 §P1.7 其他行。 |
+
+| P1-13 | hero 25:00 颜色 `#9C93B8`（`label-tertiary`） | 空会话 hero 的 25:00 | 【有据】token-map §A2 `--dsw-alias-label-tertiary`；因 .08 底纹上 caption 对比降到 4.16–4.30:1（<4.5），tertiary 5.67–6.16:1 达标（§P1.8 混色表）。与 header 实例（P1-4 caption）的偏差记录见 §P1.8 |
+| P1-14 | hero 底纹 `opacity: .08` | 空会话 hero 背景层 | 【自定，无像素依据】候选 .06/.08/.10；依据 = §P1.8 混色表（对底 1.17:1 的装饰档；.06 近不可见、.10 抬底过多）。上限推导：标题 AA 允许 α≤0.439，真正限制是 hero 25:00（capture ≤0.0446，故改用 tertiary） |
+| P1-15 | `transition: background-color 120ms ease-out`（同类可含 border-color/color） | hover 渐隐（会话行/菜单项） | 【自定，取宿主最常见时长】335 白名单与 live vars 均无 motion token；`app.asar` 时长频次 `.12s` 62 + `120ms` 54 = 116 次为最高档（`.1s/100ms` 94、`.15s/150ms` 50、`.2s/200ms` 56、`.3s/300ms` 58）；`ease-out` 76 次。禁止 transform/filter/opacity/keyframes（「有渐隐、无弹跳」） |
 
 **P1 里不在上表的数值一律不许进 skin/**（含 padding/margin/gap/transition 时长）。若实现需要新增，先补本表并写清分级。
+
+---
+
+## §P1.8 空态母题（P1-5 最终数值）
+
+### 素材（已验证）
+
+| 项 | 值 | 依据 |
+|---|---|---|
+| 文件 | `D:\remove\ppt-25ji\assets\svg\04_empty_sekai.svg` → 目标 `skin/assets/empty-sekai.svg` | 【有据】底稿 §6 资产复用清单 / §7.2 |
+| 体积 | **17,316 B** | 实测（`Get-Item`） |
+| 画布 | **1920×1080**（viewBox `0 0 1920 1080`） | 实测（XML 解析） |
+| 内容 | defs 2 个渐变（bg 线性：`#F4F2FA→#E4E0EE→#CFC9DE`；void 径向）+ 2 个 rect + **127 条 line**；线稿色 **100×`#6B6280` / 27×`#8F86A8`**；无 text、无内嵌位图、无第三方元数据（无 Illustrator/Figma/版权字段） | 实测（XML + 正则统计） |
+| 版权口径 | **自绘、可随皮肤分发**；不进 `refs/`、不含官方立绘/logo/游戏截图 | 底稿 §2.4 / §6 |
+
+→ 注意：这是**浅色**版（浅紫白底 + 紫灰线稿）。放暗底上以低透明度叠出的是「一层冷雾」；线稿本身（比雾底暗）在暗底上几乎不可见——这是「空 SEKAI 的微光」，不是「壁纸」。验收时若被判读成「背景图/壁纸」即不合格（§4.3 气质判据）。
+
+### 用法与数值
+
+| 项 | 值 | 依据 |
+|---|---|---|
+| 落点 | `[data-content-phase='hero']::before` | 【有据·live 实测】hero 容器 = 1160×860 有盒 div（live rect (280,40,1160,860)）；官方 hero 模块 CSS 段内 `::before`/`::after` **0 命中**（asar 源码检索），可安全占用该伪元素 |
+| 铺法 | **`background: url(assets/empty-sekai.svg) center / cover no-repeat`** | 机制常数（P1-12 豁免）；`cover` 缩放：高 860/1080=**0.796**，渲染宽 **1529** → 横向裁切 **369px**（满幅、无空带；不许拉伸变形，验收看比例）。若改 `contain`：缩放取小边 1160/1920=**0.604** → 渲染 **1160×652**，hero 上下各留 **104px** 空带（水印只占中部 76%），边缘会露出画布读成「贴图」——**不推荐**，除非验收确认满幅反而抢眼 |
+| 透明度 | **`.08`** | 【自定，无像素依据】；混色证据见下表 |
+| 交互 | `pointer-events: none` | 【有据】不挡宿主 hero 点击（协议/按钮都在 hero 上层） |
+| 层叠 | `isolation: isolate`（hero 容器）+ `z-index: -1`（`::before`） | 机制常数（P1-12 豁免）；局部层叠保证底纹在画布之上、hero 内容之下，不落到 body 画布后面 |
+| 不覆盖 whale canvas / 壁纸 | 壁纸介入时加载器整体停画皮肤（§4.2 壁纸让路已有兜底） | 契约行为 |
+| hero 页隐藏 header 时钟 | `body:has([data-content-phase='hero']) [data-conversation-header-corner]::before { display:none }` | 【实现约定·builder live 实测】hero 页 header 右上被官方 `[data-dsh-bottom-toggle]` 的 dockFallback 浮层占用（实测 28×28、top 11px / left 1364px），会与头部 25:00 重叠；hero 自己的 25:00 在标题下（本节），故 hero 页只留一处。`display:none`/`:has()` 属机制常数（P1-12 豁免） |
+
+**混色与对比度实测表**（SVG 主色取渐变中段 `#E4E0EE`，α 混合到画布底）：
+
+| α | 混合色（bg-1 上） | 混合 L | 对底对比 | 标题 `#EDEAF7` | **25:00 `#857BA0`(caption)** | 25:00 `#9C93B8`(tertiary) |
+|---|---|---|---|---|---|---|
+| .06 | `#1F182E` | 0.0114 | 1.12:1 | 14.42:1 ✓ | 4.35:1 ✗ | 5.93:1 ✓ |
+| **.08** | `#231C32` | 0.0142 | **1.17:1** | **13.80:1 ✓** | **4.16:1 ✗** | **5.67:1 ✓** |
+| .10 | `#272036` | 0.0173 | 1.23:1 | 13.16:1 ✓ | 3.97:1 ✗ | 5.41:1 ✓ |
+
+（在 bg-canvas 上：.08 混合 `#19171E` L=0.0091，对底 1.14:1，标题 14.98:1，caption 4.51:1、tertiary 6.16:1。hero 底下实际是画布顶光，取值落在 bg-1 与 bg-canvas 之间，两个基准都列。）
+
+**为什么 `.08`**：① 装饰可见性——对底 1.14–1.17:1，肉眼是一层雾，不是图；`.06` 只有 1.09–1.12 近不可见，`.10` 抬底到 L≈0.017 会把 hero 中段读成一块面；② 对比度硬上限——标题 AA 允许 α≤**0.439**（限制不来自标题），但 **hero 若用 caption 色 25:00，α 只能 ≤0.0446**（caption_AA_max_alpha）；tertiary 可到 **0.162**。取 .08 时标题 13.8:1、hero 25:00（tertiary）5.67:1 均达标。
+
+### hero 25:00（位置与字阶）
+
+| 项 | 值 | 依据 |
+|---|---|---|
+| 字阶 | **12px / 16px / letter-spacing 0.08em / `tabular-nums`** —— 复用 §P1.7 P1-1..P1-4 | 【有据】同 header 实例 |
+| 颜色 | **`#9C93B8`（`label-tertiary`）** | 【有据】token-map §A2；**偏差记录**：header 实例用 caption `#857BA0`（无底纹，4.87:1），hero 实例因 .08 底纹把 caption 压到 4.16:1 <4.5，改用 tertiary（5.67:1）。若 Lead 坚持 caption，必须把底纹在文字区域降到 ≤4.46% α（不建议，会失去底纹） |
+| 位置 | hero 标题**正下方 8px**，与标题同中心线 | 间距口径 = §P1.7 P1-11（8px）；live 实测：标题 rect (766,351,156,32)、composer top=443 → 25:00 计划 y=**391–407**，距 composer **36px**（不挤输入卡） |
+| 锚点 | 标题容器：`div:has(> span > [data-slot='conversation.hero.brand.mark'])`；25:00 挂该容器 `::after` | 【有据·live 实测】`:has()` 选择器 live 命中（`CSS.supports('selector(:has(*))') = true`；`div:has(> span > [data-slot='conversation.hero.brand.mark'])` 返回 true）。`:has()` 是 CSS 选择器非 token 名，允许 |
+| 定位实现 | 容器 `position:relative` + `::after{position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%)}` | 机制常数（P1-12 豁免）；绝对定位不参与布局，**不改 hero 现有排布** |
+| 退化 | 若宿主改结构导致 `:has()` 不中 → 25:00 不出现；不破坏布局 | 安全退化，可接受 |
+
+### 「不抢标题」的边界（数值化）
+
+| 维度 | 标题（live 实测） | hero 25:00 | 边界要求 |
+|---|---|---|---|
+| 字号 | 26px / 32px / weight 500 | 12px / 16px | 25:00 ≤ 12px（字号比 26/12=**2.17×**） |
+| 颜色对比 | `#EDEAF7` on 底 ≈ 13.8–15:1 | `#9C93B8` 5.67–6.16:1 | 25:00 对比 ≤ title/2（≈2.4×） |
+| 距离 | — | 标题下 8px | **≥8px**（P1-11 口径） |
+| 装饰 | — | 无背景/无边框/无发光/无阴影 | 只许字；不许出现第二个高饱和点 |
+| 底纹 | — | α .08 | **≤ .08**；且 hero 25:00 用 tertiary（caption 在水印上不达标） |
+
+---
+
+## §P1.9 微动效（P1-8 数值）
+
+| 项 | 值 | 依据 |
+|---|---|---|
+| 时长 | **120ms** | 【自定，取宿主最常见时长】宿主**没有 motion token**：335 白名单里 `duration/ease/transition/motion` 相关名 **0 条**（`contracts/official-tokens-v1.json` 实测），live html/body vars 也是 0 条；`app.asar` 时长频次：`.12s` **62** + `120ms` **54** = 116 次（最高档），`.1s/100ms` 94、`.15s/150ms` 50、`.2s/200ms` 56、`.3s/300ms` 58、`80ms` 36 |
+| 缓动 | **`ease-out`** | 【自定，取宿主常见缓动】`app.asar` 里 `ease-out` 76 次；不使用 `cubic-bezier(...)` 自造曲线（避免多一个无出处数值） |
+| 允许动画的属性 | `background-color` / `border-color` / `color`（hover 渐隐） | 底稿 §2.1「不要玻璃拟态重高光」+ P1 计划「有渐隐、无弹跳」 |
+| 禁止 | `transform` / `filter` / `opacity` 动画、`@keyframes`、缩放、发光、阴影跳动 | 同上；保持「安静」 |
+| 建议作用范围 | 会话行 `[data-row-key^='session:']`、菜单项 `[role='menuitem']`、以及宿主按钮 `button`（builder 实现覆盖这三类） | 锚点均为官方稳定 ARIA/data 属性，不用哈希类名；按钮也只动 `background-color/border-color/color` 三属性，符合「只渐隐、不弹跳」 |
+| 无障碍 | `@media (prefers-reduced-motion: reduce){ transition: none }` | 机制要求（无新数值） |
+
+> 结论：120ms/ease-out 是**自定值**，但取的是宿主 CSS 里出现最多的时长/缓动档；若未来 DSH 出现 motion token，改为 `var(--dsw-...)` 并更新本节。
+
+---
+
+## §P1.10 P1-6 代码块审计（结论：需 1 条 patches，语法色可选）
+
+### 机制（源码 + live 实测）
+
+- **shiki 渲染走 CSS 变量，不是写死 inline hex**：引擎参数默认 `colorsRendering: "css-vars"`、`cssVariablePrefix: "--shiki-"`（本机 `app.asar` 源码实测原文），即 span 颜色引用 `var(--shiki-token-*)`。
+- 官方主题定义这些变量：`:root`（浅色）+ `body[data-ds-dark-theme]`（深色）共 10 个（`--shiki-foreground`、`--shiki-background`、`--shiki-token-{constant,string,string-expression,comment,keyword,parameter,function,punctuation,link}`）。
+- 加载器已把 `--shiki-background` 重绑到皮肤 `--dsw-alias-markdown-code-block`；**live 实测**：`getComputedStyle(body).getPropertyValue('--shiki-background') = "#0D0817"`（= 我们的代码块 token）✓。
+- **P0 层已完成的**：代码块底/标题条/diff/行内代码底全部由 token 控制（token-map §A6 / §B1）。
+
+### 需要改的 1 条（必须）
+
+| 问题 | 证据 | 修法（patches，不改 token 层） |
+|---|---|---|
+| `--shiki-foreground` 在皮肤态**为空** | live 实测 `getComputedStyle(body).getPropertyValue('--shiki-foreground') = ""`；根因同 font-family 机制：官方把它声明在 `:root`（值 `var(--dsw-alias-label-primary)`），皮肤根 token reset 让该 var 在根上初始化为 invalid，body 上未重新声明 | `body { --shiki-foreground: var(--dsw-alias-label-primary); }` —— `--shiki-*` 是宿主变量名（非 `--dsw-*` 白名单），按团队口径走 patches |
+
+### 语法色 9 个变量：**默认不改**（可选表供拍板）
+
+官方深色语法色在代码块底 `#0D0817` 上的实测对比度 **7.97–13.38:1**（全部可读）；它们属内容层语义色（与 UI chrome 无关），P0 判据「无默认蓝黑」针对的是面/线/字，不是语法配色。**建议 P1-6 只做上面 1 条修 foreground，语法色不动。**
+
+若 Lead 想让代码块更「25ji」，可选覆盖（全部走 patches，值全部回指本皮色板；对比实测全部 ≥5:1）：
+
+| 变量 | 官方深色值 | 建议值 | 色板角色 | 在 #0D0817 上 |
+|---|---|---|---|---|
+| `--shiki-token-constant` | `#4dabf7`（蓝） | `#B49FD0` | ink-bluish | 8.28:1 |
+| `--shiki-token-string` | `#69db7c` | `#6F9E72` | success | 6.40:1 |
+| `--shiki-token-string-expression` | `#8ce99a` | `#6F9E72` | success | 6.40:1 |
+| `--shiki-token-comment` | `#adb5bd` | `#9C93B8` | ink-3 | 6.84:1 |
+| `--shiki-token-keyword` | `#faa2c1` | `#B98BC9` | accent-ink | 7.14:1 |
+| `--shiki-token-parameter` | `#ffa94d` | `#C2A55A` | warn | 8.29:1 |
+| `--shiki-token-function` | `#b197fc` | `#B49FD0` | ink-bluish | 8.28:1 |
+| `--shiki-token-punctuation` | `#ced4da` | `#857BA0` | ink-caption | 5.02:1 |
+| `--shiki-token-link` | `#74c0fc`（蓝） | `#A98BE0` | link | 7.01:1 |
+
+> 证据限制：live 页面 6 个会话都无 `pre` 元素（探测记录在 `.team/architect/probe-shiki-live.json`），没抓到 span 级 DOM 样本；上面结论基于「引擎源码 + body 变量实测 + 加载器 rebind 行为」。若 reviewer 要 span 级证据，建议 verifier 在含代码的会话复测（应看到 `style="color:var(--shiki-token-xxx)"`）。
+
+---
+
+## §P1.11 P1-7 第三方面板审计（结论：不需要逐面板补丁）
+
+### 口径统计（只读扫源码，三包共 1215 个文件）
+
+| 包（版本） | `var(--dsw-*)` 使用 | 硬编码 hex 总数 | 其中 `var()` 兜底 | 独立字面量 | 结论 |
+|---|---|---|---|---|---|
+| dsh-better-sidebar `0.33.0` | **4045** | 2817 | 18 | 2799 | chrome 全 token 化；字面量集中在 client-editor（CodeMirror 主题）/client-mermaid（调色板/颜色名）/文件类型图标 |
+| dsh-context `0.87.1` | **833** | 140 | 9 | 131 | chrome 全 token 化；字面量 = SVG 图标 fill（如 `#6277BA/#4A5699`）+ 文件类型 glyph 色（如 `#3178C6` TS） |
+| dsh-knowledge `0.5.3` | **71** | 107 | **70** | 37 | chrome 全 token 化（含大量 `var(--dsw-…, #3b6ef6)` 兜底形式，皮肤定义了 token → 兜底不生效）；独立 37 = 头像身份色 8 色 + 文档类型图标色 + 少量状态色 |
+
+### 仍会看到「非皮肤色」的元素（内容层，清单 + 建议）
+
+| # | 元素 | 现状色（示例） | 性质 | 建议 |
+|---|---|---|---|---|
+| 1 | 知识库文档类型图标（Word/MD/PDF/文件夹） | `#3b6ef6` / `#8b5cf6` / `#e5484d` / `#f5a623` | 文件类型语义色 | **不改**（与 OS/编辑器认知一致，改了反而认错文件） |
+| 2 | 知识库头像色块（8 色数组，含 `#3b6ef6/#6366f1`） | 彩虹身份色 | 身份识别 | **不改**（属内容身份，非 UI chrome；且为 inline style，无稳定 CSS 锚点，补丁需哈希类名 → 违 R2） |
+| 3 | better-sidebar 编辑器/终端/mermaid 主题色 | CodeMirror 主题、mermaid 调色板 | 内容层（语法/图表） | **不改**（同 P1-6 策略；要统一走 shiki 变量，不做编辑器主题） |
+| 4 | dsh-context 品牌插画 SVG fill | `#6277BA` 等 | 插画/图标 | **不改** |
+
+### 为什么没有 P1-7 补丁（3 条理由）
+
+1. **没有成规模的「默认蓝 UI chrome」**：三包 UI 面全部走 `--dsw-*`（4045/833/71 处），我们的皮肤已覆盖对应 token → 面板自动跟随。
+2. **补丁锚点不可靠**：三包 UI 容器**不输出** `data-dsh-plugin`（包内源码检索 0 命中），只有 `[data-plugin-css="…"]` 的 `<style>` 注入标记（不是可挂样式的元素）；要逐面板写规则只能碰哈希类名（`[class*=]`），违反底稿 R2。
+3. **底稿 R3 已给可接受口径**：第三方插件补不动时「面板保持中性灰可接受」，且当前残留都是内容层语义色，不是中性灰也不是默认蓝 chrome。
+
+### live 侧面证据
+
+- `details` 面 computed = `rgba(7, 5, 12, 0.85)`（= 我们的 `#07050CD9`）→ 说明面板容器已被皮肤接管。
+- 插件 CSS 以 `<style data-plugin-css="dsh-context/base.css">` 注入（列表见 `.team/architect/probe-p1-batch2b.json`），可定位来源，但不构成可 anchoring 的元素。
+
+> 限制：审计为静态源码 + live 变量/容器实测；三面板未实际展开截图（右侧栏 live 未挂载、context/knowledge 未打开）。若 P1 验收时发现「可见默认蓝」，按上表 4 类先判性质，再决定是否提 issue 给插件侧，而不是在皮肤层硬补。
 
 ---
 
@@ -420,3 +573,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.0 | 2026-11-27 | 新增 **§P1**：P1 细节数值依据（25:00 时钟 / 输入卡底缘与 focus / 用户轮左缘 2px / 成员色 4px 圆点 / 输入卡行距 24 vs 22 判断 / 空态母题透明度），P1 全部 patches 直给、不新增 token |
 | v2.1 | 2026-11-27 | §P1 补 **P1-11**：25:00 与按钮间距 `margin-right: 8px`（宿主 8px 阶梯 + 图 06 间距/字高 0.74 同量级，标【自定】）；同步 §P1.1 落点修正（官方 slot 为 display:contents → 挂外层 `[data-conversation-header-corner]`）与 §P1.3 落点细化（挂用户气泡 `[data-message-bubble]`，Lead 拍板） |
 | v2.2 | 2026-11-27 | ① **focus 色 `#884499` → `#9B6BFF`**（`var(--dsw-focus-ring-color)`）：review M1 实测旧值对卡片底仅 3.04:1，fix 轮按 UI 3:1 门槛改辅助紫（5.42:1），Lead 拍板；§P1.2 + §P1.7 P1-6 同步、记偏差。② **新增 P1-12 定位常数豁免行**（Lead 选 A）：`right:100%`/`left:0`/`top:50%`/`translateY(-50%)`/`border-radius:50%`/`position:*` 属实现机制、不算设计数值；豁免范围仅定位/形状常数 |
+| v2.3 | 2026-11-27 | 新增 **§P1.8 空态母题**（素材 17,316 B / 127 line 实测；水印 α 混色表；`opacity:.08`；hero 25:00 用 `label-tertiary #9C93B8` 并记偏差；「不抢标题」5 维边界）、**§P1.9 微动效**（120ms/ease-out，宿主无 motion token，取 app.asar 最高频档）、**§P1.10 P1-6 审计**（shiki 走 css-vars；`--shiki-foreground` 空需 1 条 patches；语法 9 色默认不改 + 可选映射）、**§P1.11 P1-7 审计**（三包 chrome 4045/833/71 处 token 化，无需逐面板补丁；残留为内容层色）。§P1.7 追加 P1-13/14/15，P1-12 豁免扩展到填充/背景/层叠机制 |
