@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.4.2（2026-11-27，N9 收尾：button 作用面收窄到 composer + menuitem 回退 + §P1.12 级联风险行）· 作者 architect
+> 版本 v2.4.3（2026-11-27，reviewer nit：§P1.12 scoped specificity 由通例 (0,1,3) 改为按实际选择器举例）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -586,7 +586,7 @@ body::after{
 
 ### CSS 级联风险：`transition` 是整体替换，不是叠加
 
-- **机制**：patches 规则经作用域化后 specificity 为 `(0,1,3)`，高于宿主单类选择器 `(0,1,0)`，且皮肤样式表加载顺序靠后 → 任何 `transition` 规则命中宿主元素，都会**整体覆盖**宿主同名属性的声明值（包括宿主自己的 `var(--ds-transition-duration-slow)` / `var(--ds-ease-in-out)` 等 `var(--ds-transition-…)` 引用），不是「皮肤曲线叠加在宿主曲线上」。
+- **机制**：patches 规则经作用域化后（加载器把每条选择器挂到 `html[data-dsh-skin="<id>"]` 下）类/属性计数 ≥2，如 `html[data-dsh-skin="nightcord-at-25"] body [data-composer-card='true'] button` = `(0,2,3)`、`html[data-dsh-skin="nightcord-at-25"] body [data-row-key^='session:']` = `(0,2,2)`（行内 `span` 变体 `(0,2,3)`），均高于宿主单类选择器 `.nArs4W_toggleButton` 的 `(0,1,0)`；且皮肤样式表加载顺序靠后 → 任何 `transition` 规则命中宿主元素，都会**整体覆盖**宿主同名属性的声明值（包括宿主自己的 `var(--ds-transition-duration-slow)` / `var(--ds-ease-in-out)` 等 `var(--ds-transition-…)` 引用），不是「皮肤曲线叠加在宿主曲线上」。
 - **N9 实测（2026-11-27）**：全局 `body button` 曾把 `[data-dsh-bottom-toggle]` 宿主 `.nArs4W_toggleButton` 的 `background/color .3s var(--ds-ease-in-out)`（实测 `.3s cubic-bezier(.4,0,.2,1)`）压成 `background-color/border-color/color 120ms ease-out` → 宿主按压反馈曲线被换。证据 `.team/builder/p1b-n9.md` §2.2 / `.team/builder/n9-matrix.json`。
 - **P1 最终作用面**（§P1.9）：会话行 + composer 输入卡 4 按钮；**唯一保留的替换** = 发送按钮 `background-color .1s ease` → `120ms ease-out`。后续新增/改动 `transition` 规则前，按「有规则 vs CSSOM `deleteRule` 后」两列 computed 复测，确认没有替换宿主动效。
 - **升级回归检查**：`[data-dsh-bottom-toggle]` 等宿主按钮的 computed `transition` 是否仍为宿主曲线（`.3s cubic-bezier(.4,0,.2,1)`）；composer 之外按钮是否仍为宿主原值（`all 0s` / `color .1s`）。
@@ -650,3 +650,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.4 | 2026-11-27 | task-19 文档收尾：**N2** §P1.9/§P1.7 P1-15 删「菜单项」动效表述（以实现为准：作用面见 §P1.9；菜单项未做保持宿主默认）；**N3** §P1.10 语法 9 色改为「决定不映射，已闭环」，候选表标「留档不落地」；**N7/N8** 新增 **§P1.12 宿主依赖与升级风险**（7 个非契约锚点 + 失效表现 + 升级回归清单 6 项 + `:has()` 旧内核已知降级）；**N10** 新增 **§P1.13 P2 留档**（空态 SVG 自绘来源/分发署名/证据图生成方式 + SHA256） |
 | v2.4.1 | 2026-11-27 | reviewer nit：§P1.12 维护约定澄清「`dump_tokens.py` 输出 token 快照 + 少量容器 selector，非全量 data-* 清单」，改为先用它确认关键容器、需要全量锚点时用 DevTools/自写 probe |
 | v2.4.2 | 2026-11-27 | **N9 收尾（以实现为准，无设计数值变更）**：① **button 作用面收窄**——§P1.9/§P1.7 P1-15 由「会话行 + 宿主按钮」改为「会话行（含行内 `span`）+ composer 输入卡按钮 `[data-composer-card='true'] button`（4 个：加文件/访问模式/选模型/发送）」，全局 `body button` 回退，composer 之外宿主按钮保持宿主默认（含 `[data-dsh-bottom-toggle]` 的 `.3s cubic-bezier(.4,0,.2,1)`）；**唯一保留的替换** = 发送按钮 `background-color .1s ease` → `120ms ease-out`；② **menuitem 回退**（无 `[role='menuitem']` 规则，维持 v2.4「菜单项动效未做」）；③ **§P1.12 新增 CSS 级联风险**（`transition` 整体替换宿主同名属性 + N9 实测 + bottom-toggle 回归检查）。证据 `.team/builder/p1b-n9.md` / `n9-matrix.json`；实现 `87acdbd`（注释校正 `8c35fcb`） |
+| v2.4.3 | 2026-11-27 | reviewer nit（精度）：§P1.12「CSS 级联风险」小节的 specificity 由通例 `(0,1,3)` 更正为按实际作用域化选择器举例——`html[data-dsh-skin="nightcord-at-25"] body [data-composer-card='true'] button` = `(0,2,3)`、同前缀 `body [data-row-key^='session:']` = `(0,2,2)`（行内 `span` 变体 `(0,2,3)`），均高于宿主单类 `.nArs4W_toggleButton` 的 `(0,1,0)`；结论（皮肤胜出、`transition` 整体替换）不变，无设计数值 / 作用范围变更 |
