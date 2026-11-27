@@ -219,3 +219,4 @@
   4. 第二批验收文档 + PROGRESS 定稿 + 知识库总结；
   5. P1 剩余：P1-6 已闭环（仅 shiki 前景补值，语法色不映射）、P1-7 审计结论「无需补丁」；P2（light/preview/README）未开始。
 - 恢复方式：接会话后看本文件 + `git log`，按上面 1→5 继续；不要重跑已完成的第一批。
+  1b. 注意：builder 的 WIP commit `7ee432e` 按旧 §P1.9 补了 `[role=menuitem]` 过渡，但 architect 的 v2.4 §P1.9 已改口径为「菜单项动效未做」——恢复后二选一（删 menuitem 过渡或把文档改回含菜单项），否则 task-20 复审会判口径不一致。
