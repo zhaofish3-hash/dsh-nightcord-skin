@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.4（2026-11-27，task-19 文档收尾：菜单项动效口径 / shiki 不映射决定 / 宿主依赖与升级风险 / P2 留档）· 作者 architect
+> 版本 v2.4.1（2026-11-27，reviewer nit：澄清升级回归的 dump 方式）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -597,7 +597,7 @@ body::after{
 
 ### 维护约定
 
-锚点失效时先查「是否改名」再决定改 patches：升级后用 `tools/dump_tokens.py` 同法 dump 一次 DOM 的 `data-*` 清单，与本文表格比对；只在**确认官方新锚点**后更新 patches，不靠猜类名（不写 `[class*=]`）。
+锚点失效时先查「是否改名」再决定改 patches。**注意 `tools/dump_tokens.py` 的产出是 token 快照 + 少量关键容器 selector（html/body/sidebar/details/composer 等），不是全量 `data-*` 清单**：升级后先用它确认关键容器仍命中（`body` / `[data-slot='details']` / `[data-composer-card]` 等），再按需用 DevTools 或自写 playwright probe（可复用 `.team/architect/probe_p1_batch2*.py` 的写法）枚举目标锚点；只在**确认官方新锚点**后更新 patches，不靠猜类名（不写 `[class*=]`）。
 
 ---
 
@@ -636,3 +636,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.3 | 2026-11-27 | 新增 **§P1.8 空态母题**（素材 17,316 B / 127 line 实测；水印 α 混色表；`opacity:.08`；hero 25:00 用 `label-tertiary #9C93B8` 并记偏差；「不抢标题」5 维边界）、**§P1.9 微动效**（120ms/ease-out，宿主无 motion token，取 app.asar 最高频档）、**§P1.10 P1-6 审计**（shiki 走 css-vars；`--shiki-foreground` 空需 1 条 patches；语法 9 色默认不改 + 可选映射）、**§P1.11 P1-7 审计**（三包 chrome 4045/833/71 处 token 化，无需逐面板补丁；残留为内容层色）。§P1.7 追加 P1-13/14/15，P1-12 豁免扩展到填充/背景/层叠机制 |
 | v2.3.1 | 2026-11-27 | §P1.8 补「contain/cover 实拍对比留档」（`shots/p1b-hero-contain-compare.png`）与「实现复核」表（builder `50eee43`：tertiary 实测 rgb(156,147,184)、cover/.08、shiki-foreground 空→#EDEAF7、reduced-motion 0s、素材 SHA256）；无设计值变更 |
 | v2.4 | 2026-11-27 | task-19 文档收尾：**N2** §P1.9/§P1.7 P1-15 删「菜单项」动效表述（以实现为准：会话行 + 宿主按钮；菜单项未做保持宿主默认）；**N3** §P1.10 语法 9 色改为「决定不映射，已闭环」，候选表标「留档不落地」；**N7/N8** 新增 **§P1.12 宿主依赖与升级风险**（7 个非契约锚点 + 失效表现 + 升级回归清单 6 项 + `:has()` 旧内核已知降级）；**N10** 新增 **§P1.13 P2 留档**（空态 SVG 自绘来源/分发署名/证据图生成方式 + SHA256） |
+| v2.4.1 | 2026-11-27 | reviewer nit：§P1.12 维护约定澄清「`dump_tokens.py` 输出 token 快照 + 少量容器 selector，非全量 data-* 清单」，改为先用它确认关键容器、需要全量锚点时用 DevTools/自写 probe |
