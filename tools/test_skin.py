@@ -8,7 +8,7 @@
   4. patches.css 的白名单外 token == token-map.patchesExtraTokens（2 条，逃逸舱）；
   5. 禁用写法：rgba()/color-mix()/url()/@import 在 skin/ 里 0 命中；
   6. legacy 19 名不回流（skin/ 里 0 命中）；
-  7. patches 规模：规则 ≤46、!important ≤4、[class*=] = 0、dark 覆盖规则 10 条；
+  7. patches 规模：规则 ≤48、!important ≤4、[class*=] = 0、dark 覆盖规则 10 条；
   8. skin/ 无 hooks.mjs；assets/ 只允 empty-sekai.svg；preview/ 只允 4 张商店图（可缺省）；
      skin.json 的 preview 可选，出现必须 light+dark 成对；
   9. UTF-8 无 BOM、LF 换行；
@@ -165,13 +165,14 @@ def check_patches_scale() -> None:
     important = stripped.count("!important")
     class_star = stripped.count("[class*=") + len(re.findall(r"\[class[*^$|~]?=", stripped))
     dark_rules = len(DARK_RULE_RE.findall(stripped))
-    # 46 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1 − N9 回退 menuitem 1
-    #      + P2 双主题新增 11（color-scheme 拆 1 + 画布/详情/tool/滚动条/hero 覆盖 5
-    #      + 成员点 dark 4 + shiki 9 色 1 + 代码块文字 1）；其中 1 条 light 基础换成 dark 覆盖
-    if rule_count <= 46:
-        ok(f"patches.css 规则数 {rule_count} ≤ 46（P2 双主题：light 基础 + dark 覆盖）")
+    # 48 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1 − N9 回退 menuitem 1
+    #      + P2 双主题新增 12（color-scheme 拆 1 + 画布/详情/tool/滚动条/hero 覆盖 5
+    #      + 成员点 dark 4 + shiki 9 色 1 + 代码块文字 1）
+    #      + P2.1 修正 2（代码块 banner 语言标签/图标按钮，light 对比度必修）
+    if rule_count <= 48:
+        ok(f"patches.css 规则数 {rule_count} ≤ 48（P2 双主题 + banner 修正）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 46")
+        fail(f"patches.css 规则数 {rule_count} > 48")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4（color-scheme 已去 !important，详情兜底 ×2 抵）")
     else:
