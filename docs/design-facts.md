@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.0（2026-11-27，新增 §P1 P1 细节数值依据）· 作者 architect
+> 版本 v2.1（2026-11-27，§P1 补 25:00 与按钮间距 8px）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -298,7 +298,9 @@ body::after{
 
 ### P1.1 `25:00` 时钟母题
 
-**落点（Lead 实测 0.2.2-rc.5）**：`[data-slot='conversation.session.header.corner']` —— 会话头部右上角 flex 容器，内部已有「展开右栏」按钮；时钟放按钮左侧，不覆盖点击区。
+**落点（Lead 实测 0.2.2-rc.5）**：`[data-slot='conversation.session.header.corner']` —— 会话头部右上角插槽，内部已有「展开右栏」按钮。
+实测修正（builder live DOM + Lead 拍板）：该官方插槽是 `display:contents`（无盒，`::before` 不生成），真正有盒的是外层 flex 容器 `[data-conversation-header-corner]`（包着按钮）→ 时钟挂这层，绝对定位排在按钮左侧、不参与 flex 布局。
+**与按钮间距 8px**（`margin-right`，依据见 §P1.7 P1-11）。
 
 | 属性 | 值 | 依据 |
 |---|---|---|
@@ -331,10 +333,12 @@ body::after{
 | 线宽 1px | 1px | 【有据】§5 #10（全局 1px 线档） |
 | focus 色 | **`#884499`** | 【有据】底稿 §7.2 原文 + token-map §A11 `--dsw-alias-brand-primary = #884499`；用 `:focus-within` 触发 |
 | 实现边界 | 只加 `border-bottom`，不整圈 `border` | 卡片圆角 28px 是宿主定的，整圈描边会改变卡片外观（越界）；P1 只补一条底缘 |
+| 实现口径（builder 实测） | 用 `border-bottom: 1px solid var(--dsw-alias-border-l1)`，**不叠写 box-shadow** | 实测宿主 computed `box-shadow` 三层柔影原样保留（不覆盖阴影）；idle 像素采样 = rgb(25,18,42)（= border-l1@30%），focus 像素 = rgb(136,68,153)（= #884499）—— 与上表两行值一致 |
 
 ### P1.3 用户轮左缘信号条
 
 **落点（Lead 实测）**：`[data-chat-flow-kind='user']`。
+落点细化（builder live 实测 + Lead 拍板）：直接挂整轮时，该块含超长用户消息时会被撑到 9822px 高，且用户气泡右对齐、2px 线会悬在左侧空白沟里与内容脱开（对比图 `shots/p1-user-turn-alt-flow.png`）；改挂轮内**消息气泡** `[data-chat-flow-kind='user'] [data-message-bubble]` 的左缘后线与内容贴合（`shots/p1-user-turn.png`）。锚点仍是 `data-*`，不新增选择器类型。
 
 | 属性 | 值 | 依据 |
 |---|---|---|
@@ -353,6 +357,7 @@ body::after{
 | 行内比例 | 4px / 32px 行高 = **12.5%** | 【采样】行高来自 Lead 实测；点不改变行距 |
 | 形态依据 | 圆点 = 最简的「框色」 | 【采样】图 11/12：身份靠六边形框颜色 + 名字区分、不靠大面积色块（`refs/sekai/README.md` 4 条事实） |
 | 分配口径 | 按会话 ID 稳定哈希轮转（P1 计划口径） | 【设计规则】不按模型分（模型会变，颜色会跳）；README 注明是装饰映射、非角色归属 |
+| 实现口径（builder 实测） | CSS-only 稳定哈希近似：`[data-row-key^='session:'][data-row-key$='x']` 用会话 UUID 末位十六进制分 4 组（0-3 / 4-7 / 8-b / c-f），不按列表序、不依赖 JS | 同会话颜色稳定；四组颜色即上表四色 |
 
 ### P1.5 输入卡行距：24px vs 22px（refs 实测判断）
 
@@ -386,6 +391,7 @@ body::after{
 | P1-8 | `4px` 圆点，四成员色 | 侧栏会话行 | 底稿 §2.3-5 + §1.5 + 图 11/12【有据】 |
 | P1-9 | 行距 `24px`（保持）；22 不采纳 | 输入卡 | 宿主实测 24px【有据】；22【无据不采纳】 |
 | P1-10 | opacity `.08`（候选 .06/.10） | 空态母题 | 【自定】 |
+| P1-11 | `margin-right: 8px` | 25:00 与「展开右栏」按钮的间距 | 【自定，取宿主 8px 阶梯】宿主 `app.asar` 里 `gap:8px` 出现 225 次 / `gap: 8px` 232 次（间距主档），`--dsw-radius-sm = 8px`（dump 实测）同属 8px 档；refs 图 06 图标↔标题间距/标题高 = 28/38 ≈ **0.74**（icon bbox (84,68)–(127,111) 44×44、title bbox (156,75)–(336,112) 高 38）→ 12px 字高折算 ≈8.9px → 取 8px |
 
 **P1 里不在上表的数值一律不许进 skin/**（含 padding/margin/gap/transition 时长）。若实现需要新增，先补本表并写清分级。
 
@@ -411,3 +417,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v1.2 | 2026-11-27 | §2.3 字阶改为「不声明 `--dsw-font-family`」（token-map v1.2 / §C+；根上 inherit = guaranteed-invalid） |
 | v1.3 | 2026-11-27 | 新增「已交付文件卡」条目（§3.6 + §5 #18），依据 Lead 像素实测；颜色角色 = token-map §A1 bg-2 / §B4 link |
 | v2.0 | 2026-11-27 | 新增 **§P1**：P1 细节数值依据（25:00 时钟 / 输入卡底缘与 focus / 用户轮左缘 2px / 成员色 4px 圆点 / 输入卡行距 24 vs 22 判断 / 空态母题透明度），P1 全部 patches 直给、不新增 token |
+| v2.1 | 2026-11-27 | §P1 补 **P1-11**：25:00 与按钮间距 `margin-right: 8px`（宿主 8px 阶梯 + 图 06 间距/字高 0.74 同量级，标【自定】）；同步 §P1.1 落点修正（官方 slot 为 display:contents → 挂外层 `[data-conversation-header-corner]`）与 §P1.3 落点细化（挂用户气泡 `[data-message-bubble]`，Lead 拍板） |
