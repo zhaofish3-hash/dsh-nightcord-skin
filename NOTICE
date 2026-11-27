@@ -7,6 +7,8 @@
 - 本仓库的 `skin/` 只含自写 CSS 与配色数值，**不含**官方立绘、logo、游戏截图、图标字体。
 - `refs/` 下的参考图只作内部分析，**不进 `skin/`、不随皮肤目录分发、不上架**。
 - 气质参考来自公开作品画面，具体数值见 `docs/design-facts.md` 的采样记录。
+- 素材归属：空态线稿 `skin/assets/empty-sekai.svg` 为**自绘**（源自本项目 ppt-25ji），可随皮肤分发；
+  `skin/preview/*.jpg` 为本项目自拍界面截图；`shots/` 为验收证据，不随皮肤分发。
 
 ## 底座 / Base skin
 

@@ -1,0 +1,63 @@
+# Nightcord at 25:00
+
+> "1 a.m. — an empty room with only four people in it."
+> A dual light/dark skin · v0.2.0 · pure CSS (no JS / no hooks / no remote resources)
+
+**Unofficial fan work.** Not affiliated with SEGA, Colorful Palette, Crypton Future Media, or DeepSeek.
+Contains no official artwork, logos, game screenshots, or brand assets. *Project SEKAI COLORFUL STAGE!
+feat. Hatsune Miku* and its characters, names, settings and in-game visuals belong to their respective owners.
+
+## Dual theme
+
+- **Dark**: 1 a.m., only the screens are lit. Deep purple night (`#07050C` / `#120B22` / `#1B1030`),
+  near-white text, hairlines and generous whitespace.
+- **Light**: the same room with the lights on. Pale `#F5F5F9` lavender ground with deep ink-purple text
+  (`#2A2440`) — **not an inverted theme**.
+- Primary accent `#884499` is reserved for selected/current/badge states; secondary violet `#9B6BFF`
+  is for focus only.
+- The skin follows the DSH appearance setting. Code blocks keep a dark ground in both themes — a
+  readability constraint of the official dark shiki palette; in light mode it reads as
+  "a screen still lit in the room".
+
+## Previews
+
+| Empty state (manifest) | Long conversation |
+|---|---|
+| ![Light empty](preview/light-empty.jpg) | ![Light long](preview/light-long.jpg) |
+| ![Dark empty](preview/dark-empty.jpg) | ![Dark long](preview/dark-long.jpg) |
+
+## Install
+
+1. Requires DeepSeek Harness Web GUI (tested `0.2.2-rc.5`) and Skin Center
+   `@linxin666/dsh-client-ui-skin-center` `0.4.22+`;
+2. copy this directory to `%USERPROFILE%\.dsh\skins\nightcord-at-25`;
+3. GUI → Settings → Web Extensions → Skin Center → select "25时·Nightcord见" → Apply;
+4. switch light/dark: Settings → General → Appearance → Light / Dark / Follow system.
+
+## Files
+
+```
+skin.json     Manifest v2 (preview: empty-state light/dark pair; attribution)
+skin.css      :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 decls)
+patches.css   L3 structural patches (light base + dark override; no [class*=] hash classes)
+assets/       empty-sekai.svg (self-drawn empty-state line art)
+preview/      four 1440×900 previews
+```
+
+## Compatibility & known limits
+
+- `:has()` requires Chromium **105+**; on older engines the hero `25:00` disappears and the header clock
+  may overlap on the hero screen.
+- Relies on host-internal `data-*` anchors (header / composer / message bubble / sidebar row); a DSH
+  upgrade may silently break them — see the regression list in the project repo
+  `docs/design-facts.md §P1.12`.
+- Content-layer colours of third-party plugins (file-type icons, avatar identity colours, mermaid,
+  editor themes) are outside the skin's scope.
+- The 4px member dots are a **decorative mapping** from a stable session-UUID hash, not character identity.
+
+## Assets & credits
+
+- `assets/empty-sekai.svg`: **self-drawn** (from this project's ppt-25ji), distributable with the skin.
+- Base skin: observatory (BSD 3-Clause, stushansusu / zhu1090093659).
+- Skin loader: `@linxin666/dsh-client-ui-skin-center` (Apache-2.0), not modified.
+- Full notice and BSD-3 text: see `NOTICE` in the project repo.

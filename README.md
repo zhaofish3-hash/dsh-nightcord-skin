@@ -1,0 +1,111 @@
+# Nightcord at 25:00 · DeepSeek Harness Skin
+
+> "1 a.m. — an empty room with only four people in it."
+> Dual light/dark theme: the same room at night (only the screens are lit) and with the lights on.
+
+**Unofficial fan work.** Not affiliated with SEGA, Colorful Palette, Crypton Future Media, or DeepSeek.
+Contains no official artwork, logos, game screenshots, or brand assets. *Project SEKAI COLORFUL STAGE!
+feat. Hatsune Miku* and its characters, names, settings and in-game visuals belong to their respective owners.
+
+![Dark · long conversation](skin/preview/dark-long.jpg)
+![Light · long conversation](skin/preview/light-long.jpg)
+
+## What this is
+
+A **pure-asset skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no JS, no hooks,
+no remote resources. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
+generous whitespace. The daytime variant is the same room with the lights on — pale `#F5F5F9` lavender-grey
+ground with deep ink-purple text, **not an inverted dark theme**.
+
+- **Dual theme**: one stylesheet, `:root` light base + `body[data-ds-dark-theme]` dark override; follows the
+  DSH appearance setting.
+- **25:00 motif**: a small `25:00` in the session header corner and under the empty-state headline
+  (tabular numerals, no jitter).
+- **Empty SEKAI wash**: a self-drawn line-art SVG behind the hero (α .08 dark / α .30 light, `cover`,
+  never blocks interaction).
+- **Details**: 1px composer bottom hairline that lights up on focus; 2px signal bar on user turns;
+  4px member dots in the sidebar (stable per-session UUID hash; **decorative mapping, not character identity**).
+- **Restrained motion**: colour fades only (120ms ease-out), disabled under `prefers-reduced-motion`.
+- **Token discipline**: `skin.css` declares only 139 names from the official 335-token allowlist; no new
+  `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the secondary
+  violet `#9B6BFF` is for focus only.
+
+## Install
+
+Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
+[`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`.
+
+1. Copy the `skin/` directory to `%USERPROFILE%\.dsh\skins\nightcord-at-25` (or run the repo's `sync.ps1`);
+2. GUI → Settings → Web Extensions → Skin Center → select "25时·Nightcord见" → Apply;
+3. Switch light/dark: Settings → General → Appearance → Light / Dark / Follow system (the skin follows the host).
+
+## Layout
+
+```
+skin/               The skin itself (distributable as-is)
+  skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution
+  skin.css          Generated: :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 decls)
+  patches.css       L3 structural patches (light base + dark override, no [class*=] hash classes)
+  assets/           Self-drawn empty-sekai.svg (17,316 B)
+  preview/          4 previews at 1440×900: light/dark × empty/long conversation
+docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map, delivery spec, reports
+tools/              Validation / generation / screenshots / token snapshots
+shots/              Acceptance screenshots (not distributed with the skin)
+refs/               Internal reference images (.gitignore; never distributed)
+```
+
+## Develop & validate
+
+```powershell
+python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
+python tools\test_skin.py                       # local assertions (28+)
+python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
+python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0
+python tools\dump_tokens.py --theme dark|light  # token snapshot (missing official tokens / colour-semantic residue)
+python tools\capture_screens.py                 # 8-screen acceptance screenshots
+python tools\capture_preview.py                 # 4 previews (light/dark × empty/long, 1440×900)
+pwsh -File sync.ps1                             # sync to the local skin dir
+```
+
+Docs: [`docs/design-facts.md`](docs/design-facts.md) (v2.5, the single source of numeric truth) ·
+[`docs/token-map.md`](docs/token-map.md) (v2.0, 139 tokens × light/dark) ·
+[`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
+[`PROGRESS.md`](PROGRESS.md) ·
+acceptance reports in [`docs/`](docs/) and [`docs/reviews/`](docs/reviews/).
+
+Discipline: every non-token value traces back to `design-facts`; colours are `#rrggbb` / `#rrggbbaa` only
+(no `rgba()` / `color-mix()`); official allowlist tokens only; no `[class*=]` hash selectors; acceptance
+requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
+
+## Compatibility & known limits
+
+- Tested with DSH `0.2.2-rc.5` + Skin Center `0.4.22`; light/dark follows the host's `data-ds-dark-theme`.
+- `:has()` requires Chromium **105+**; on older engines the hero `25:00` disappears and the header clock may
+  overlap on the hero screen.
+- Relies on host-internal anchors (`data-content-phase`, `data-conversation-header-corner`,
+  `data-composer-card`, `data-message-bubble`, `data-row-key`). After a DSH upgrade, run the six-item
+  regression list in `docs/design-facts.md §P1.12`.
+- Code blocks / toasts / tooltips / hovercards keep a **dark ground in both themes** — a consequence of the
+  official dark shiki palette and static light overlay labels. In light mode the code block reads as
+  "a screen still lit in the room".
+- Content-layer colours of third-party plugins (file-type icons, avatar identity colours, mermaid, editor
+  themes) are outside the skin's scope.
+
+## Assets & credits
+
+- `skin/assets/empty-sekai.svg`: **self-drawn**, from this project's ppt-25ji, distributable with the skin.
+- Base skin: observatory (BSD 3-Clause, by stushansusu / zhu1090093659) — full text in [`NOTICE`](NOTICE).
+- Skin loader: `@linxin666/dsh-client-ui-skin-center` (Apache-2.0); only its `contracts/` are used, the
+  plugin is not modified.
+- `refs/` and `shots/` are not distributed; `skin/` contains no official assets.
+
+## Acceptance status
+
+| Phase | Scope | Status |
+|---|---|---|
+| P0 | Dark palette skin (139 tokens / zero colour-semantic residue) | **PASS**, tag `p0-v0.1.0` |
+| P1 | 25:00 / composer hairline / user-turn bar / member dots / empty-state motif / micro-motion / shiki foreground | **PASS** (batch 1: 22/22; batch 2: A–J all pass) |
+| P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **Implemented, pending final verification** (report: `docs/p2-acceptance.md`) |
+
+`skin.json` version `0.2.0` (P2 dual theme). Code and palette are this project's own; BSD-3 base portion
+is covered by `NOTICE`.

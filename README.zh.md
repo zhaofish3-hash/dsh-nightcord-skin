@@ -1,0 +1,103 @@
+# 25时·Nightcord见 · DeepSeek Harness 皮肤
+
+> 「凌晨一点，只有四个人的空房间。」
+> 明暗双主题 —— 同一个房间：夜里只有屏幕亮着；白天，灯开了。
+
+**非官方同人作品**：与 SEGA / Colorful Palette / Crypton Future Media / DeepSeek 均无关联。
+不含官方立绘、logo、游戏截图或品牌元素；「プロジェクトセカイ カラフルステージ！ feat. 初音ミク」（PJSK）
+及其角色、名称、设定、游戏内画面的权利归其权利人所有。
+
+![暗色 · 长对话](skin/preview/dark-long.jpg)
+![浅色 · 长对话](skin/preview/light-long.jpg)
+
+## 是什么
+
+一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的**纯资产皮肤**（css-only，无 JS、无 hooks、无远程资源）。
+气质取材自 25 时（Nightcord）的「空 SEKAI」：深紫夜色、细线、大留白；白天的版本是同一间房间开了灯——
+`#F5F5F9` 苍白淡紫底、深墨紫字，**不反色**。
+
+- **明暗双主题**：同一套 CSS，`:root` 浅色基础 + `body[data-ds-dark-theme]` 暗色覆盖；跟随 DSH 外观设置切换。
+- **25:00 母题**：会话头部右上与空态标题下方各一处 `25:00`（等宽数字，不跳）。
+- **空 SEKAI 底纹**：自绘线稿 SVG 作 hero 背景（暗色 α .08、浅色 α .30，`cover` 满幅、不挡交互）。
+- **细节**：输入卡底缘 1px 静默线 + focus 亮线；用户轮左缘 2px 信号条；侧栏成员 4px 圆点（按会话 UUID 稳定哈希分配，**装饰映射，非角色归属**）。
+- **动效克制**：只做颜色渐隐（120ms ease-out），`prefers-reduced-motion` 下关闭。
+- **token 纪律**：`skin.css` 只声明官方 335 白名单内的 139 个 token，不新增 `--dsw-*` 名字。
+- 主强调 `#884499` 只给选中态 / 当前项 / 徽标；辅助紫 `#9B6BFF` 只给焦点。
+
+## 安装
+
+前置：DSH Web GUI（实测 `0.2.2-rc.5`）+ 皮肤中心
+[`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`。
+
+1. 把本仓库的 `skin/` 目录拷到 `%USERPROFILE%\.dsh\skins\nightcord-at-25`（仓库根也提供 `sync.ps1` 自动同步）；
+2. GUI → 设置 → Web 扩展 → 皮肤（Skin Center）→ 选中「25时·Nightcord见」→ 应用；
+3. 切换明暗：设置 → 通用设置 → 外观 → 浅色 / 深色 / 跟随系统（皮肤跟随宿主主题）。
+
+## 目录结构
+
+```
+skin/               皮肤本体（可直接分发）
+  skin.json         清单 v2：明暗说明、preview 空态一对、attribution
+  skin.css          生成物：:root（light 139 条）+ body[data-ds-dark-theme]（dark 139 条）
+  patches.css       L3 结构补丁（light 基础 + dark 覆盖，无 [class*=] 哈希类名）
+  assets/           自绘 empty-sekai.svg（空态线稿，17,316 B）
+  preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
+docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、交付规格、验收报告
+tools/              校验 / 生成 / 截图 / token 快照工具
+shots/              验收截图（不随皮肤分发）
+refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
+```
+
+## 开发与校验
+
+```powershell
+python tools\check_skin.py --skin skin          # 契约校验（manifest / token 白名单 / URL / 计数）
+python tools\test_skin.py                       # 本地断言（28+ 项）
+python tools\gen_skin_css.py --check            # skin.css 与 token-map.json 逐字节一致
+python tools\gen_skin_css.py                    # 由 docs/token-map.json v2.0 重新生成双块 skin.css
+python tools\dump_tokens.py --theme dark|light  # token 快照（官方缺失 / 颜色语义残留）
+python tools\capture_screens.py                 # 8 屏验收截图
+python tools\capture_preview.py                 # 4 张 preview（明暗 × 空态 / 长对话，1440×900）
+pwsh -File sync.ps1                             # 同步到本机皮肤目录并激活
+```
+
+设计文档索引：
+[`docs/design-facts.md`](docs/design-facts.md)（v2.5，唯一数值依据）·
+[`docs/token-map.md`](docs/token-map.md)（v2.0，139 token 明暗双值）·
+[`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
+[`PROGRESS.md`](PROGRESS.md) ·
+[`docs/p0-acceptance.md`](docs/p0-acceptance.md) /
+[`docs/p1-acceptance-batch1.md`](docs/p1-acceptance-batch1.md) /
+[`docs/p1-acceptance-batch2.md`](docs/p1-acceptance-batch2.md) /
+[`docs/p2-acceptance.md`](docs/p2-acceptance.md) ·
+[`docs/reviews/`](docs/reviews/)。
+
+设计纪律：每个非 token 数值必须回指 `design-facts`；颜色只用 `#rrggbb` / `#rrggbbaa`（不用 `rgba()` / `color-mix()`）；
+只用官方白名单 token；不用 `[class*=]` 哈希类名；验收要求 WCAG 正文 ≥4.5、UI ≥3 + 实拍/computed 证据。
+
+## 兼容性与已知限制
+
+- 实测环境：DSH `0.2.2-rc.5` + 皮肤中心 `0.4.22`；浅色/深色均按宿主 `data-ds-dark-theme` 切换。
+- `:has()` 需要 Chromium **105+**；旧内核降级：hero 25:00 不出现、hero 页头部时钟可能重叠。
+- 依赖宿主内部锚点（`data-content-phase`、`data-conversation-header-corner`、`data-composer-card`、
+  `data-message-bubble`、`data-row-key`）——DSH 升级后按 `docs/design-facts.md §P1.12` 的六项清单回归。
+- 代码块 / toast / tooltip / hovercard **两主题都保持深底**：官方 shiki 暗色语法盘与静态浅色标签的机制约束；
+  浅色下代码块读作「房间里仍亮着的屏幕」。
+- 第三方插件的内容层配色（文件类型图标、头像身份色、mermaid、编辑器主题）不在皮肤管辖范围。
+
+## 素材与归属
+
+- 空态线稿 `skin/assets/empty-sekai.svg`：**自绘**，源自本项目 ppt-25ji，可随皮肤分发。
+- 底座：observatory（BSD 3-Clause，作者 stushansusu / zhu1090093659），全文见 [`NOTICE`](NOTICE)。
+- 皮肤中心：`@linxin666/dsh-client-ui-skin-center`（Apache-2.0），本项目只依赖其 `contracts/`，未修改该插件。
+- `refs/` 与 `shots/` 不随皮肤分发；`skin/` 内无官方素材。
+
+## 验收状态
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| P0 | 暗色配色皮（139 token / 双零残留） | **PASS**，tag `p0-v0.1.0` |
+| P1 | 25:00 / 输入卡线 / 用户轮条 / 成员点 / 空态母题 / 微动效 / shiki 前景 | **PASS**（批次1 22/22；批次2 A–J 全过） |
+| P2 | 明暗双主题 + 4 张 preview + README / 非官方声明 / attribution | **实现完成，待 verifier 最终验收**（验收报告 `docs/p2-acceptance.md`） |
+
+版本 `skin.json` = `0.2.0`（P2 双主题）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
