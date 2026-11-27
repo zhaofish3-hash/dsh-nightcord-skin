@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 **v2.5.1**（2026-11-27，Lead 拍板 P2 四项并冻结：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；无设计值变更）· 作者 architect
+> 版本 **v2.5.2**（2026-11-27，登记 P2 实现期修正：代码块 banner 语言标签/图标对比度（patches 第 25 条）与 `[data-code-block-banner='true']` 宿主依赖；无 token 值变更）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -572,7 +572,7 @@ body::after{
 
 ## §P1.12 宿主依赖与升级风险（非 semantic 契约）
 
-> P1 用了 7 个宿主内部锚点/机制。它们都是**官方 DOM 的 data-*/插槽/API**，但**不在皮肤中心的 semantic-attrs 契约枚举里**（或只是 live 实测发现的实现细节），因此 DSH 升级可能**静默失效**（不报错、只是样式不再命中）。每次升级后按下表回归。
+> P1/P2 用了 8 个宿主内部锚点/机制。它们都是**官方 DOM 的 data-*/插槽/API**，但**不在皮肤中心的 semantic-attrs 契约枚举里**（或只是 live 实测发现的实现细节），因此 DSH 升级可能**静默失效**（不报错、只是样式不再命中）。每次升级后按下表回归。
 
 | # | 依赖的锚点/机制 | 用在哪 | 依赖性质 | 失效表现 | 升级回归检查 |
 |---|---|---|---|---|---|
@@ -583,6 +583,7 @@ body::after{
 | 5 | `[data-message-bubble]`（嵌在 `[data-chat-flow-kind='user']` 内） | 用户轮 2px 信号条（§P1.3） | live 发现的气泡属性 | 用户消息左侧 2px 条消失 | 发一条用户消息看左缘紫条 |
 | 6 | `[data-row-key^='session:']` | 成员色 4px 点（§P1.4）+ hover 渐隐（§P1.9） | 侧栏行 key 属性（非契约） | 点/过渡消失 | 侧栏会话行看点与 hover |
 | 7 | `--shiki-*` 变量层（`--shiki-background` 由加载器 rebind；`--shiki-foreground` 由 patches 补） | 代码块/语法色（§P1.10） | 宿主 shiki 变量（非 `--dsw-*` 白名单） | 代码块底掉默认 / 普通文本色异常 | 打开含代码的会话看代码块 |
+| 8 | `[data-code-block-banner='true']` | 代码块 banner 语言标签/图标色（§P2.5 #25，P2 实现期） | live 发现的语义属性（非契约）；代码体是 `[data-code-block-content='true']`，两者分开 | banner 回退宿主主题色 → light 下标签 3.47:1 / 图标 2.13:1（仅对比度回落，不影响布局/语法色） | 打开含代码块会话，看 banner 语言标签/右上图标是否仍为亮色（dark/light 各一次） |
 
 （P0 另有 3 个同类依赖，一并回归：`body [data-phase]`/`[data-dsh-frame]` 画框透明、`[data-presented-file='true']` 已交付文件卡、`[data-we-wallpaper]`/`[data-dsh-backdrop-active]` 壁纸让路。）
 
@@ -593,7 +594,7 @@ body::after{
 - **P1 最终作用面**（§P1.9）：会话行 + composer 输入卡 4 按钮；**唯一保留的替换** = 发送按钮 `background-color .1s ease` → `120ms ease-out`。后续新增/改动 `transition` 规则前，按「有规则 vs CSSOM `deleteRule` 后」两列 computed 复测，确认没有替换宿主动效。
 - **升级回归检查**：`[data-dsh-bottom-toggle]` 等宿主按钮的 computed `transition` 是否仍为宿主曲线（`.3s cubic-bezier(.4,0,.2,1)`）；composer 之外按钮是否仍为宿主原值（`all 0s` / `color .1s`）。
 
-### 升级回归清单（6 项，每次 DSH 升级后跑）
+### 升级回归清单（7 项，每次 DSH 升级后跑）
 
 1. **hero 底纹 + hero 25:00**（空会话；检查 `[data-content-phase='hero']` 与 `div:has(> span > [data-slot='conversation.hero.brand.mark'])` 是否仍命中）
 2. **头部 25:00**（任意会话右上；检查 `[data-conversation-header-corner]`）
@@ -601,6 +602,7 @@ body::after{
 4. **用户轮 2px 信号条**（检查 `[data-message-bubble]`）
 5. **成员点 + 行 hover**（检查 `[data-row-key^='session:']`）
 6. **代码块前景 + 2 个逃逸舱 token**（`--shiki-foreground`；`--dsw-alias-hovercard-bg` / `--dsw-alias-toast-action`）
+7. **代码块 banner 文字/图标**（检查 `[data-code-block-banner='true']`；两主题下 banner 语言标签与换行/复制图标是否仍亮、shiki 9 色是否未变）
 
 ### `:has()` 旧内核的已知降级
 
@@ -941,6 +943,8 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 | function | `#b197fc` | 8.18 | 4.5 | PASS |
 | punctuation | `#ced4da` | 13.21 | 4.5 | PASS |
 | link | `#74c0fc` | 10.04 | 4.5 | PASS |
+| banner 语言标签（patches #25） | `#EDEAF7` | 16.64 | 4.5 | PASS |
+| banner 图标按钮（patches #25） | `#C9C2DC` | 11.5 | 3.0 | PASS |
 
 （反例：官方 light 语法色放在浅底 `#F1EEF7` 上 7/9 不达标——详见 `.team/architect/p2-wcag.json` 的 `tables.code`。）
 
@@ -1008,6 +1012,7 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 
 > 全部改在 `skin/patches.css`。写法统一：**基础块 = light（不带 body 前缀），覆盖块 = `body[data-ds-dark-theme]`**；两块都写裸选择器（加载器负责 scope）。`token` 引用不用改行，值随双主题走。
 > 依据：§P2.1 实测 + 本文 §P2.2。
+> **第 25 条为 P2 实现期新增修正**（builder `05470fc`，Lead P2 验收发现）：代码块 banner 语言标签/图标在 light 下对比度不足；patches 规则数 46→48。
 
 | # | 现有规则 / 结构 | 硬编码值（现 dark） | light 处理 | dark 处理 | 依据 |
 |---|---|---|---|---|---|
@@ -1035,6 +1040,7 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 | 22 | shiki 前景 `body{--shiki-foreground:var(--dsw-alias-label-primary)}` | token 引用 | **改为钉死 `#EDEAF7`**（代码块两主题同深底；light 的 label-primary 是墨紫，放暗代码块上不可读） | 同值（dark 原值即 #EDEAF7） | §P2.2.7 |
 | 23 | **新增**：官方 dark shiki 9 色钉死（`body{--shiki-token-*}`） | — | 9 个官方 dark 值（`#4dabf7/#69db7c/#8ce99a/#adb5bd/#faa2c1/#ffa94d/#b197fc/#ced4da/#74c0fc`） | 同值（官方 dark 块本来就下同值） | 方案 B：两主题统一用官方 dark 语法色（7.97–13.38 全部达标） |
 | 24 | **新增**：代码块文字色 `body [data-code-wrap='true'], … pre, … code {color:#EDEAF7}` | — | `#EDEAF7` | 同值 | live 实测 plain `pre` 继承 body 色；浅色主题下若不钉会「墨紫字 + 深底」不可读（`p2-light-code-crop.png` 前/后） |
+| 25 | **新增（P2 实现期修正，builder `05470fc`）**：代码块 banner（语言标签 + 换行/复制图标）文字/图标色 | — | `body [data-code-wrap='true'] [data-code-block-banner='true'], … span { color:#EDEAF7 }` + `… button { color:#C9C2DC }`（两主题同值） | 同值 | light 下宿主主题化文字色不达标：语言标签（label-tertiary `#6A6284` 对底）**3.47:1**、图标按钮（label-secondary `#4A4362` 对底）**2.13:1**（<4.5 / <3）；banner 实测底色 = 代码块底 `#0D0817`（banner token `#170E28` 未铺色）。改后标签 **16.64:1**、图标 **11.5:1**；锚点 `[data-code-block-banner='true']`（live 语义属性、非哈希类名；代码体是 `[data-code-block-content='true']`，两者分开），规则只改 banner、不进入 content，shiki 9 色 computed 不变；退化安全（宿主改结构/去属性 → 不命中、回退宿主色，仅对比度回落） |
 
 **写法骨架（builder 照抄结构，值按上表）**：
 
@@ -1047,14 +1053,14 @@ body[data-ds-dark-theme] { color-scheme: dark; }
 body::after { /* light：bg #F5F5F9 + 顶光渐变 */ }
 body[data-ds-dark-theme]::after { /* dark：原值 */ }
 
-/* ── 5/7/9/18/22/23/24 同构：base = light，dark 覆盖块紧随其后 */
+/* ── 5/7/9/18/22/23/24/25 同构：base = light，dark 覆盖块紧随其后（第 25 条两主题同值、只写基础块） */
 body [data-chat-flow-kind='tool-call'], body [data-chat-flow-kind='context'] { background-color: #2A24400F; }
 body[data-ds-dark-theme] [data-chat-flow-kind='tool-call'],
 body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B103080; }
 /* …其余同理… */
 ```
 
-`token` 引用（`var(--dsw-…)`）的规则**一行都不用改**——这是双主题 token 层的目的；只改上面表里 9 处直给值（#7/#9/#17/#18/#22 + 4 处新增/改色）+ 画布 + details 兜底 + color-scheme。
+`token` 引用（`var(--dsw-…)`）的规则**一行都不用改**——这是双主题 token 层的目的；只改上面表里点名的直给值（#2/#5/#7/#9/#17/#18/#22）+ 第 23/24/25 条新增 + color-scheme。
 
 ### P2.6 light 特有偏差记录（必须看）
 
@@ -1074,6 +1080,7 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
 | 12 | `settings-card-stroke` | 实色 `#2A2440` | 墨 16% | 浅底实色描边太重 | 【自定】 |
 | 13 | 引导渐变 | 暗紫阶 | light 紫阶 | 深紫在浅底会跳成第二个高饱和块 | 【自定】 |
 | 14 | 行距 / 字阶 / 几何 | — | **全部不变**（行距 24） | P2 只换色与两处透明度 | 【有据】 |
+| 15 | 代码块 banner 语言标签/图标 | 宿主 label-tertiary `#9C93B8`（6.84）、label-secondary `#C9C2DC`（图标 11.5） | **标签 `#EDEAF7`（16.64）/ 图标 `#C9C2DC`（11.5）**，两主题同值 | light 修前 3.47 / 2.13 不达标；dark 标签由 6.84 **变亮**到 16.64（图标不变） | 【自定】P2 实现期修正（builder `05470fc`，见 §P2.5 #25） |
 
 ### P2.7 Lead 拍板结果（4 条；2026-11-27 全部按推荐冻结，无设计值变更）
 
@@ -1140,7 +1147,7 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
    - dark：alias token = dark 值（如 bg-base `#07050C`）、`html` 计算 colorScheme=`dark`；
    - light：alias token = light 值（bg-base `#F5F5F9`）、`html` colorScheme=`light`、body 无 `data-ds-dark-theme`；
    - 缺 token 0；默认蓝残留 0。
-4. WCAG 表（§P2.3）全 PASS；成员色/焦点已按 Lead 拍板值冻结（A / 保留 #9B6BFF），无新改判不再重算。
+4. WCAG 表（§P2.3）全 PASS；成员色/焦点已按 Lead 拍板值冻结（A / 保留 #9B6BFF），无新改判不再重算；含代码块会话的 banner 语言标签/图标走 §P2.5 #25（两主题 16.64 / 11.5）。
 5. `skin.json`：`preview.light`/`.dark` 文件存在、schema 合法（`check_skin.py` 已支持 preview 校验）；`version` = `0.2.0`；`tags` 含 `light`/`dual-theme`、去 `dark-only`；`attribution` 文本见 `docs/p2-delivery-spec.md §3`。
 6. 截图：4 张 preview（1440×900，`--disable-lcd-text --force-color-profile=srgb`）+ 明暗并排图各 1 组（空态/长对话），存 `shots/p2-*`。
 
@@ -1190,3 +1197,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.4.3 | 2026-11-27 | reviewer nit（精度）：§P1.12「CSS 级联风险」小节的 specificity 由通例 `(0,1,3)` 更正为按实际作用域化选择器举例——`html[data-dsh-skin="nightcord-at-25"] body [data-composer-card='true'] button` = `(0,2,3)`、同前缀 `body [data-row-key^='session:']` = `(0,2,2)`（行内 `span` 变体 `(0,2,3)`），均高于宿主单类 `.nArs4W_toggleButton` 的 `(0,1,0)`；结论（皮肤胜出、`transition` 整体替换）不变，无设计数值 / 作用范围变更 |
 | v2.5 | 2026-11-27 | **P2 明暗双主题**：新增 **§P2**（P2.0 口径 / P2.1 机制实测（宿主切换路径、加载器 scope+克隆、P0 浅色基线、color-scheme）/ P2.2 light 色板（底三阶·面阶·文字阶·线·强调·成员·状态·代码·浮层·交互·滚动条）/ P2.3 WCAG 实算表（light 4 面 × 17 正文 token + UI 非文本 + 代码块 + hero 混色）/ P2.4「同一间房间开灯」判据（含截图亮度统计）/ P2.5 patches 逐条处理清单（24 条）/ P2.6 light 偏差记录 / P2.7 待拍板 4 项 / P2.8 P2 验收口径）；§1.8 标为已作废、§4.2 补 light 画布与 color-scheme 新写法；配套 token-map v2.0（`docs/token-map.md`）与 `docs/p2-delivery-spec.md` |
 | v2.5.1 | 2026-11-27 | **docs-only 收尾：Lead 拍板 P2 四项并冻结**（成员色 A / focus 保留 `#9B6BFF` / hero 底纹 α `.30` / 代码块方案 B）；§P2.7 改「Lead 拍板结果」并逐项写选定项与理由，§P2.2/§P2.3/§P2.5/§P2.6/§P2.8 同步「已拍板」表述；**无设计值变更**（token-map 现值即拍板值） |
+| v2.5.2 | 2026-11-27 | **P2 实现期修正登记（docs-only，无 token 值变更）**：§P2.5 追加第 **25** 条——代码块 banner 语言标签/图标在 light 下命中宿主主题化文字色（label-tertiary 3.47:1 / label-secondary 2.13:1），patches 新增 2 条规则钉 `#EDEAF7`（16.64）/ `#C9C2DC`（11.5），两主题同值、只改 banner 不进入 `[data-code-block-content]`、shiki 9 色不变；§P2.6 追加偏差行（dark 标签 6.84→16.64）；§P2.3.4 WCAG 表补 banner 两行；§P1.12 新增第 8 个非契约锚点 `[data-code-block-banner='true']`、升级回归清单 6→7 项；实现 builder `05470fc` |

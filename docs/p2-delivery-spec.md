@@ -73,7 +73,7 @@ body[data-ds-dark-theme] {
 ### 3.1 结构
 
 - **基础块 = light**（裸选择器，无 body 前缀）；**覆盖块 = dark**（选择器前加 `body[data-ds-dark-theme]`，放基础块之后）。加载器负责 scope，两块都写裸选择器，**不要写 `data-dsh-skin`**。
-- `var(--dsw-…)` 的规则一行不改（token 已双值）。只改 design-facts §P2.5 表里点名的直给值 + 新增 3 条（第 22/23/24 条）。
+- `var(--dsw-…)` 的规则一行不改（token 已双值）。只改 design-facts §P2.5 表里点名的直给值 + 新增 4 条（第 22/23/24/25 条；**第 25 条是 P2 实现期修正**，builder `05470fc` 已落地：代码块 banner 语言标签/图标在 light 下对比度不足）。
 - 顺序建议：`color-scheme` → 画布 → 壁纸让路 → 侧栏/details → 已交付文件卡 → tool 行 → 选区/滚动条 → 透明面 → 逃逸舱 → P1 细节 → 新增代码块/shiki。**每处 light 基础规则后紧跟 dark 覆盖规则**，便于 review 逐条对照。
 
 ### 3.2 需要改/新增的行（值以此为准；完整表见 design-facts §P2.5）
@@ -91,6 +91,7 @@ body[data-ds-dark-theme] {
 | §22 shiki 前景 | 改成 `body{--shiki-foreground:#EDEAF7;}`（两主题同值） |
 | **新增 §23 shiki 语法 9 色** | `body{ --shiki-token-constant:#4dabf7; --shiki-token-string:#69db7c; --shiki-token-string-expression:#8ce99a; --shiki-token-comment:#adb5bd; --shiki-token-keyword:#faa2c1; --shiki-token-parameter:#ffa94d; --shiki-token-function:#b197fc; --shiki-token-punctuation:#ced4da; --shiki-token-link:#74c0fc; }`（两主题同值） |
 | **新增 §24 代码块文字** | `body [data-code-wrap='true'], body [data-code-wrap='true'] pre, body [data-code-wrap='true'] code { color:#EDEAF7; }`（两主题同值；锚点 live 实测存在） |
+| **新增 §25 代码块 banner（P2 实现期修正，`05470fc`）** | `body [data-code-wrap='true'] [data-code-block-banner='true'], … span { color:#EDEAF7; }` + `… button { color:#C9C2DC; }`（两主题同值；锚点 `[data-code-block-banner='true']` live 实测语义属性；只改 banner、不进入 `[data-code-block-content]`，shiki 9 色不变） |
 
 **dark 覆盖块写法示例**：
 
