@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.5（2026-11-27，P2 明暗双主题：新增 §P2 light 色板 / WCAG 实算 / patches 分块清单 / preview·README 规格 / 待拍板 4 项）· 作者 architect
+> 版本 **v2.5.1**（2026-11-27，Lead 拍板 P2 四项并冻结：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；无设计值变更）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -627,10 +627,10 @@ body::after{
 
 ## §P2 P2 明暗双主题（light 版 / preview / README 规格）
 
-> 版本 **v2.5**（2026-11-27，P2 双主题）· 作者 architect
+> 版本 **v2.5.1**（2026-11-27，P2 双主题；Lead 已拍板 4 项并冻结）· 作者 architect
 > 依据：live 实测（DSH 0.2.2-rc.5 + skin-center 0.4.22，证据 `.team/architect/p2-*.json` / `p2-*.png` / `probe-dual-transformed.*.css`）
 > ＋ 用户已拍板口径（PROGRESS 决策表）+ 本文 §1 色板 / §P1 细节层。
-> 本文所有 light 新色值都标分级（【有据】/【自定】）并给 WCAG 对比度；**待 Lead 拍板的 4 项（§P2.7）在 `docs/token-map.json` 里是推荐值，不是冻结值**。
+> 本文所有 light 新色值都标分级（【有据】/【自定】）并给 WCAG 对比度；**4 项 light 微调已由 Lead 拍板（2026-11-27，§P2.7）；`docs/token-map.json` 现值即冻结值**。
 > 配套文档：`docs/token-map.md` v2.0（139 token × 双值）、`docs/p2-delivery-spec.md`（builder 实施规格）。
 
 ### P2.0 已定口径（不再讨论）
@@ -795,17 +795,17 @@ body[data-ds-dark-theme] { color-scheme: dark; }
 | `accent-hover`（主按钮 hover） | `#9A55B0` | 4.66 | 4.88 | 4.21 | `#9A55B0` | **同值**；白字 `#FFFFFF` 在其上 4.88 |
 | `accent-ink`（强调文字） | `#7E3F91` | 6.66 | 6.98 | 6.02 | `#B98BC9` | light 对位（dark 亮档 → light 暗档） |
 | `link` | `#6B4FB8` | 5.83 | 6.11 | 5.27 | `#A98BE0` | light 对位 |
-| `focus`（`--dsw-focus-ring-color`，只给焦点） | `#9B6BFF` | 3.37 | 3.53 | 3.05 | `#9B6BFF` | **值不变**（≥3:1 过 1.4.11），但余量薄 → 是否调深进 §P2.7 拍板 |
+| `focus`（`--dsw-focus-ring-color`，只给焦点） | `#9B6BFF` | 3.37 | 3.53 | 3.05 | `#9B6BFF` | **值不变**（≥3:1 过 1.4.11），余量薄）→ **Lead 已拍板保留**（§P2.7） |
 | 白字 on accent / on accent-hover | `#FFFFFF` | 6.30 / 4.88 | — | — | `#EDEAF7` 5.31 | light 白字更稳 |
 | 选区 / 多选底 | `#8844994D`（30%） | 叠后 `#D8C2DF`，ink-1 8.91 | — | — | 同值 | 同 alpha 档 |
 | hover 底 / active 底 / tip | `#88449914` / `#88449924` / `#8844991F` | — | — | — | 同值 | 同 alpha 档（浅底上可见，见 §P2.4） |
 
 - 「只给选中/当前/徽标」的角色不变：light 下 `#884499` 也够文字对比，但**角色不扩**（不拿它当正文色）；要紫字用 `accent-ink`。
-- `#9B6BFF` 在 light 底 3.05–3.37，贴 3:1 门槛 → §P2.7 决策项 2。
+- `#9B6BFF` 在 light 底 3.05–3.37，贴 3:1 门槛 → **Lead 已拍板保留、不改值**（§P2.7 ②）。
 
-#### P2.2.5 成员色（light；**待 Lead 拍板**）
+#### P2.2.5 成员色（light；**Lead 已拍板 A**）
 
-| 成员 | dark 采用值 | dark 对 canvas（非文本 3:1） | light 变体（推荐 A） | light 对 bg-1 | light 对 wall |
+| 成员 | dark 采用值 | dark 对 canvas（非文本 3:1） | light 变体（已拍板 A） | light 对 bg-1 | light 对 wall |
 |---|---|---|---|---|---|
 | 奏 | `#BB6688` | 5.18 | `#B14A70` | 4.91 | 4.43 |
 | 真冬 | `#8888CC` | 6.22 | `#6B6BB8` | 4.53 | 4.10 |
@@ -813,7 +813,7 @@ body[data-ds-dark-theme] { color-scheme: dark; }
 | 瑞希 | `#DDAACC` | 10.32 | `#B26B9B` | 3.66 | 3.31 |
 
 - **为什么必须换**：dark 原色直接放浅底，对 bg-1 只有 3.73 / 3.11 / **2.07** / **1.87**（绘名、瑞希不过非文本 3:1），对 wall 更差（3.37 / 2.81 / 1.87 / 1.69）。
-- 推荐 A 是「同色相、压深到 3.6–4.9:1」的最小改动；候选 B（更稳，全部 ≥4.2:1 对 bg-1）见 §P2.7 决策项 1。
+- **Lead 拍板（2026-11-27）：采用 A**（同色相、压深到 3.6–4.9:1 的最小改动；4 色均过 3:1）。候选 B 留档见 §P2.7 ①。
 - 分配口径不变：会话 UUID 末位稳定的 4 组哈希；装饰映射、非角色归属（README 要写）。
 
 #### P2.2.6 状态色（light）
@@ -830,7 +830,7 @@ body[data-ds-dark-theme] { color-scheme: dark; }
 - 分级：全部【自定】（dark 状态色在浅底上不够：`#6F9E72` 只有 2.84、`#C2A55A` 3.1 左右，见 §P2.6）；色相族沿用 dark（error 红 / success 绿 / warn 琥珀），只压深。
 - 半透明底沿用同色 alpha（`secondary/tertiary` 同上值 + `2E/33/24`）。
 
-#### P2.2.7 代码块（light 方案：**两主题同深底**，推荐；决策项 4）
+#### P2.2.7 代码块（light 方案：**两主题同深底**，Lead 已拍板 B）
 
 | 项 | light | dark | 说明 |
 |---|---|---|---|
@@ -915,7 +915,7 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 | 元素 | 值 | 背景 | 比值 | 门槛 | 结果 |
 |---|---|---|---|---|---|
 | 强调填充 | `#884499` | bg-1 / white / canvas | 6.01 / 6.30 / 5.79 | 3 | PASS |
-| 焦点环 | `#9B6BFF` | bg-1 / white / canvas / wall | 3.37 / 3.53 / 3.25 / **3.05** | 3 | PASS（薄，见 §P2.7-2） |
+| 焦点环 | `#9B6BFF` | bg-1 / white / canvas / wall | 3.37 / 3.53 / 3.25 / **3.05** | 3 | PASS（薄，Lead 拍板保留，§P2.7） |
 | 成员点·奏 | `#B14A70` | bg-1 / wall | 4.91 / 4.43 | 3 | PASS |
 | 成员点·真冬 | `#6B6BB8` | bg-1 / wall | 4.53 / 4.10 | 3 | PASS |
 | 成员点·绘名 | `#A67A3F` | bg-1 / wall | 3.66 / 3.31 | 3 | PASS |
@@ -944,7 +944,7 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 
 （反例：官方 light 语法色放在浅底 `#F1EEF7` 上 7/9 不达标——详见 `.team/architect/p2-wcag.json` 的 `tables.code`。）
 
-#### P2.3.5 hero 底纹混色表（light；决策项 3）
+#### P2.3.5 hero 底纹混色表（light；Lead 已拍板 α .30）
 
 素材是**浅色** SVG（渐变底 `#F4F2FA→#E4E0EE→#CFC9DE`、线稿 `#6B6280`/`#8F86A8`）。放浅底上，α 太小时线稿会被背景吃掉：
 
@@ -953,14 +953,14 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 | **.08（dark 用值）** | `#F4F3F8` | 1.02 | `#EAE9EF` | 1.11 | 5.15 | 4.80 |
 | .18 | `#F2F1F7` | 1.03 | `#DCDBE3` | 1.26 | 5.06 | 4.72 |
 | .25 | `#F1F0F6` | 1.04 | `#D2D0DB` | 1.40 | 5.02 | 4.67 |
-| **.30（推荐）** | `#F0EFF6` | 1.05 | `#CCC9D5` | 1.50 | 4.98 | 4.64 |
+| **.30（已拍板 ✓）** | `#F0EFF6` | 1.05 | `#CCC9D5` | 1.50 | 4.98 | 4.64 |
 | .35 | `#EFEEF5` | 1.06 | `#C5C2CF` | 1.61 | 4.93 | 4.59 |
 | .40 | `#EEEDF5` | 1.07 | `#BEBAC9` | 1.75 | 4.89 | 4.56 |
 | .45 | `#EDECF4` | 1.08 | `#B7B3C3` | 1.88 | 4.85 | 4.51 |
 | .55 | `#ECE9F3` | 1.10 | `#A9A4B6` | 2.23 | 4.74 | 4.42 |
 
 - dark 对照：α .08 时底纹 `#231C32` 对 `#120B22` 为 **1.17:1**（雾感）。light 用 .08 只有 **1.02:1**（肉眼不可见）→ **必须提高 α**。
-- 推荐 **.30**：底纹 1.05（比 dark 的雾更轻，但线稿 1.50 可读），hero 25:00（tertiary）4.98 达标、且不抢标题；.40 也已可读（线 1.75）但中线稿开始像「贴图」。
+- **Lead 已拍板 .30**：底纹 1.05（比 dark 的雾更轻，但线稿 1.50 可读），hero 25:00（tertiary）4.98 达标、且不抢标题；.40 也已可读（线 1.75）但中线稿开始像「贴图」。
 - 保持 `background: url(assets/empty-sekai.svg) center/cover no-repeat` 铺法不变（cover 缩放/裁切数字见 §P1.8）；**不换素材、不加 filter**。
 - 截图对比：`.team/architect/p2-light-hero-crop-a030.png` / `p2-light-hero-crop-a045.png`。
 
@@ -1027,8 +1027,8 @@ light **17 组正文 token × 4 面全 PASS（含 wall 最差背景）**；dark 
 | 14 | 头部 25:00 `[data-conversation-header-corner]::before` | 色 `var(--dsw-alias-label-caption)`；字号/行高/间距 | **不改**（token 双值；light caption 5.05） | **不改** | token 引用 |
 | 15 | 输入卡底缘线 + focus | `var(--dsw-alias-border-l1)` / `var(--dsw-focus-ring-color)` | **不改**（token 双值；focus 是否调深见 §P2.7-2） | **不改** | token 引用 |
 | 16 | 用户轮左缘 2px 信号条 | `#884499` | **不变**（对 bg-1 6.01，过 3:1） | **不变** | 底稿 §7.2 原文色 |
-| 17 | 成员点 4 色 | `#BB6688` / `#8888CC` / `#CCAA88` / `#DDAACC` | **换 light 变体**（推荐 `#B14A70`/`#6B6BB8`/`#A67A3F`/`#B26B9B`，待拍板） | 保留原 4 色 | 原色在浅底 1.87–3.73，不过 3:1 |
-| 18 | hero 底纹 `::before` | `opacity:.08` | **改 `.30`**（待拍板；候选 .25/.40/.45） | 保留 `.08` | 浅底 .08 对底 1.02（不可见） |
+| 17 | 成员点 4 色 | `#BB6688` / `#8888CC` / `#CCAA88` / `#DDAACC` | **换 light 变体**（**已拍板 A**：`#B14A70`/`#6B6BB8`/`#A67A3F`/`#B26B9B`） | 保留原 4 色 | 原色在浅底 1.87–3.73，不过 3:1 |
+| 18 | hero 底纹 `::before` | `opacity:.08` | **改 `.30`**（**已拍板**；候选 .25/.40/.45 留档） | 保留 `.08` | 浅底 .08 对底 1.02（不可见） |
 | 19 | hero 25:00 `::after` | 色 `var(--dsw-alias-label-tertiary)` | **不改**（light tertiary 在 .30 底纹上 4.98） | **不改** | token 引用 |
 | 20 | hero 页隐藏头部时钟 `body:has(…)` | `display:none` | 不变 | 不变 | 纯结构 |
 | 21 | 微动效 transitions | 120ms 等 | 不变 | 不变 | 主题无关 |
@@ -1060,10 +1060,10 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
 
 | # | 项 | dark | light | 为什么偏 | 分级 |
 |---|---|---|---|---|---|
-| 1 | 成员 4 色 | `#BB6688`/`#8888CC`/`#CCAA88`/`#DDAACC` | `#B14A70`/`#6B6BB8`/`#A67A3F`/`#B26B9B` | 原色在浅底 1.87–3.73:1，过不了非文本 3:1 | 【自定】待拍板 |
-| 2 | focus `#9B6BFF` | 5.42 on bg-1 | 3.05–3.37 on light 面 | 值不变仍过 1.4.11 的 3:1，但余量薄 | 【有据】待拍板（是否调深） |
-| 3 | hero 底纹 α | .08 | **.30**（推荐） | 浅色 SVG 在浅底 .08 对底 1.02 不可见；.30 线稿 1.50、雾 1.05 | 【自定】待拍板 |
-| 4 | 代码块 | 深底 | **深底（同值）** | 官方 light 语法色 7/9 <4.5，自造 9 色违背 P1 决定；深底让代码读作「房间里的屏幕」 | 【自定】待拍板（方案 B） |
+| 1 | 成员 4 色 | `#BB6688`/`#8888CC`/`#CCAA88`/`#DDAACC` | `#B14A70`/`#6B6BB8`/`#A67A3F`/`#B26B9B` | 原色在浅底 1.87–3.73:1，过不了非文本 3:1 | 【自定】Lead 已拍板（A） |
+| 2 | focus `#9B6BFF` | 5.42 on bg-1 | 3.05–3.37 on light 面 | 值不变仍过 1.4.11 的 3:1，但余量薄 | 【有据】Lead 已拍板（保留 #9B6BFF） |
+| 3 | hero 底纹 α | .08 | **.30**（推荐） | 浅色 SVG 在浅底 .08 对底 1.02 不可见；.30 线稿 1.50、雾 1.05 | 【自定】Lead 已拍板（.30） |
+| 4 | 代码块 | 深底 | **深底（同值）** | 官方 light 语法色 7/9 <4.5，自造 9 色违背 P1 决定；深底让代码读作「房间里的屏幕」 | 【自定】Lead 已拍板（B） |
 | 5 | toast/tooltip/hovercard | 深底 | **深底（同值）** | 官方标签/正文是静态浅色，浅底会不可读 | 【有据】机制约束 |
 | 6 | masks 基色 | 画布色（深） | 墨 `#2A2440` | 浅主题里「压暗媒体」只能用墨色（用画布色在浅底无效果） | 【自定】 |
 | 7 | 滚动条 | ink-3 透明档 | 墨 `#2A2440` 透明档 | 浅底上浅灰看不见 | 【自定】 |
@@ -1075,48 +1075,58 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
 | 13 | 引导渐变 | 暗紫阶 | light 紫阶 | 深紫在浅底会跳成第二个高饱和块 | 【自定】 |
 | 14 | 行距 / 字阶 / 几何 | — | **全部不变**（行距 24） | P2 只换色与两处透明度 | 【有据】 |
 
-### P2.7 需 Lead 拍板清单（4 条；值未冻结，token-map 里是推荐值）
+### P2.7 Lead 拍板结果（4 条；2026-11-27 全部按推荐冻结，无设计值变更）
+
+> **Lead 拍板（2026-11-27）：4 项全部按 architect 推荐冻结，`docs/token-map.json` 现值即冻结值，builder 按现值实现即可。** 候选与对比度留档如下（防后续误改）。
 
 **① 成员色 light 变体（4 值）**
+
+> **Lead 拍板：采用 A** —— `#B14A70` / `#6B6BB8` / `#A67A3F` / `#B26B9B`。理由：4 色均过非文本 3:1、与原色偏差最小；B 更重、与原色偏差大，不取。
 
 | 方案 | 奏 | 真冬 | 绘名 | 瑞希 | 对 bg-1（非文本 3:1） | 对 wall | 评价 |
 |---|---|---|---|---|---|---|---|
 | 保留原色 | `#BB6688` | `#8888CC` | `#CCAA88` | `#DDAACC` | 3.73 / 3.11 / **2.07** / **1.87** | 3.37 / 2.81 / 1.87 / 1.69 | **不可行**（2 色不过 3:1） |
-| **A（推荐，token-map 现值）** | `#B14A70` | `#6B6BB8` | `#A67A3F` | `#B26B9B` | 4.91 / 4.53 / 3.66 / 3.66 | 4.43 / 4.10 / 3.31 / 3.31 | 同色相压深，最小改动；全部过 3:1 |
+| **A（推荐＝已拍板，token-map 现值）** | `#B14A70` | `#6B6BB8` | `#A67A3F` | `#B26B9B` | 4.91 / 4.53 / 3.66 / 3.66 | 4.43 / 4.10 / 3.31 / 3.31 | 同色相压深，最小改动；全部过 3:1 |
 | B（更稳） | `#A84364` | `#6161B0` | `#96682F` | `#A85F90` | 5.49 / 5.21 / 4.64 / 4.26 | 4.96 / 4.71 / 4.19 / 3.85 | 余量更大，但 4px 点颜色更重、与原色偏差更大 |
 
-影响面：`docs/token-map.json`（4 个 light 值）+ patches 第 17 条 4 个直给值。**推荐 A**；若 Lead 选 B，architect/builder 同步改 token-map 与 patches。
+影响面：`docs/token-map.json`（4 个 light 值）+ patches 第 17 条 4 个直给值。**已冻结：采用 A**（token-map 现值即 A，builder 不需改）。
 
 **② focus 色是否调深**
 
+> **Lead 拍板：保留 `#9B6BFF`（值不变）** —— 3.05–3.37 过 1.4.11 的 3:1；维持「焦点只给 `#9B6BFF`」的已定口径，不为余量改值。
+
 | 方案 | 值 | 对 bg-1 | 对 canvas | 对 wall | 与 accent 的区分 | 评价 |
 |---|---|---|---|---|---|---|
-| **保留（推荐）** | `#9B6BFF` | 3.37 | 3.25 | 3.05 | 明显（偏蓝紫 vs 玫紫） | 过 1.4.11 的 3:1，语义/角色零变动；余量薄 |
+| **保留（推荐＝已拍板）** | `#9B6BFF` | 3.37 | 3.25 | 3.05 | 明显（偏蓝紫 vs 玫紫） | 过 1.4.11 的 3:1，语义/角色零变动；余量薄 |
 | B | `#7B4FE8` | 4.86 | 4.68 | 4.39 | 明显 | 余量足；但「焦点辅助紫」值变动，需记偏差 |
 | C | `#6B3FD0` | 6.17 | 5.95 | 5.58 | 仍是紫，偏深 | 余量最大；dark 不变、light 出现「两套焦点紫」，语义略分裂 |
 
-影响面：`docs/token-map.json` 1 个 light 值（`--dsw-focus-ring-color`）+ patches 第 15 条不用改（走 token）。**推荐保留**（最小偏差）。
+影响面：`docs/token-map.json` 1 个 light 值（`--dsw-focus-ring-color`）+ patches 第 15 条不用改（走 token）。**已冻结：保留 #9B6BFF**（token 值不变，patches 不动）。
 
 **③ hero 底纹 light opacity**
+
+> **Lead 拍板：`.30`** —— 对比 a030/a045 截图：`.30` 是「铅笔稿、空而不空」，`.45` 开始像贴图；线稿对底 1.50、25:00 4.98。
 
 | 方案 | 底纹对 canvas | 线稿对底 | hero 25:00（tertiary） | 观感 |
 |---|---|---|---|---|
 | .25 | 1.04 | 1.40 | 5.02 | 很淡，几乎只有细线 |
-| **.30（推荐）** | 1.05 | 1.50 | 4.98 | 「铅笔稿」，空而不空 |
+| **.30（推荐＝已拍板）** | 1.05 | 1.50 | 4.98 | 「铅笔稿」，空而不空 |
 | .40 | 1.07 | 1.75 | 4.89 | 明显可见，开始像贴图 |
 | .45 | 1.08 | 1.88 | 4.85 | 偏抢，标题/25:00 上方有雾 |
 
-影响面：patches 第 18 条 1 个值。**推荐 .30**；截图对比 `.team/architect/p2-light-hero-crop-a030.png` / `-a045.png`。
+影响面：patches 第 18 条 1 个值。**已冻结：.30**；截图对比 `.team/architect/p2-light-hero-crop-a030.png` / `-a045.png`。
 
 **④ 代码块 light 方案**
 
+> **Lead 拍板：方案 B** —— 两主题同深底 `#0D0817` + patches 钉官方 dark shiki 9 色；沿用 P1「语法色不映射」，WCAG 9/9 达标；light 下读作「房间里仍亮着的屏幕」。
+
 | 方案 | 做法 | 语法色 | 对比度 | 代价 |
 |---|---|---|---|---|
-| **B（推荐）** | 两主题同深底 `#0D0817` + patches 钉死官方 dark shiki 9 色 + 代码块文字 `#EDEAF7` | 官方 dark（第三方语义不变） | 9/9 ≥7.97，前景 16.64 | +2 条 patches（第 23/24 条）；浅色页面出现 1 个深色「屏幕」块 |
+| **B（推荐＝已拍板）** | 两主题同深底 `#0D0817` + patches 钉死官方 dark shiki 9 色 + 代码块文字 `#EDEAF7` | 官方 dark（第三方语义不变） | 9/9 ≥7.97，前景 16.64 | +2 条 patches（第 23/24 条）；浅色页面出现 1 个深色「屏幕」块 |
 | A | light 代码块改浅底（如 `#F1EEF7`）+ 官方 light 语法色 | 官方 light | **7/9 <4.5**（constant 3.66 / string 3.00 / comment 2.90…） | 验收过不了 WCAG 4.5；要过必须自造 9 色 |
 | A' | 浅底 + 自造 9 色 light 语法盘 | 自造 9 色 | 需新表、可做到全 ≥4.5 | 违背 P1「语法色不映射」决定；新增 9 个设计值 + 维护面 |
 
-影响面：4 个 code token 的 light 值 + patches 第 22/23/24 条。**推荐 B**（角色连贯 + WCAG 全过 + 沿用 P1 决定）。
+影响面：4 个 code token 的 light 值 + patches 第 22/23/24 条。**已冻结：方案 B**（角色连贯 + WCAG 全过 + 沿用 P1 决定；builder 按现值实现）。
 
 > 不需要拍板的项：`#884499` 主强调（light 6.01，双门槛都过）、文字阶（16 组全过）、用户轮信号条（6.01）、线档（装饰/必达已分开）、toast/tooltip/hovercard 深底（机制约束）。
 
@@ -1130,7 +1140,7 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
    - dark：alias token = dark 值（如 bg-base `#07050C`）、`html` 计算 colorScheme=`dark`；
    - light：alias token = light 值（bg-base `#F5F5F9`）、`html` colorScheme=`light`、body 无 `data-ds-dark-theme`；
    - 缺 token 0；默认蓝残留 0。
-4. WCAG 表（§P2.3）全 PASS；成员色/焦点若改值按拍板结果重算。
+4. WCAG 表（§P2.3）全 PASS；成员色/焦点已按 Lead 拍板值冻结（A / 保留 #9B6BFF），无新改判不再重算。
 5. `skin.json`：`preview.light`/`.dark` 文件存在、schema 合法（`check_skin.py` 已支持 preview 校验）；`version` = `0.2.0`；`tags` 含 `light`/`dual-theme`、去 `dark-only`；`attribution` 文本见 `docs/p2-delivery-spec.md §3`。
 6. 截图：4 张 preview（1440×900，`--disable-lcd-text --force-color-profile=srgb`）+ 明暗并排图各 1 组（空态/长对话），存 `shots/p2-*`。
 
@@ -1179,3 +1189,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.4.2 | 2026-11-27 | **N9 收尾（以实现为准，无设计数值变更）**：① **button 作用面收窄**——§P1.9/§P1.7 P1-15 由「会话行 + 宿主按钮」改为「会话行（含行内 `span`）+ composer 输入卡按钮 `[data-composer-card='true'] button`（4 个：加文件/访问模式/选模型/发送）」，全局 `body button` 回退，composer 之外宿主按钮保持宿主默认（含 `[data-dsh-bottom-toggle]` 的 `.3s cubic-bezier(.4,0,.2,1)`）；**唯一保留的替换** = 发送按钮 `background-color .1s ease` → `120ms ease-out`；② **menuitem 回退**（无 `[role='menuitem']` 规则，维持 v2.4「菜单项动效未做」）；③ **§P1.12 新增 CSS 级联风险**（`transition` 整体替换宿主同名属性 + N9 实测 + bottom-toggle 回归检查）。证据 `.team/builder/p1b-n9.md` / `n9-matrix.json`；实现 `87acdbd`（注释校正 `8c35fcb`） |
 | v2.4.3 | 2026-11-27 | reviewer nit（精度）：§P1.12「CSS 级联风险」小节的 specificity 由通例 `(0,1,3)` 更正为按实际作用域化选择器举例——`html[data-dsh-skin="nightcord-at-25"] body [data-composer-card='true'] button` = `(0,2,3)`、同前缀 `body [data-row-key^='session:']` = `(0,2,2)`（行内 `span` 变体 `(0,2,3)`），均高于宿主单类 `.nArs4W_toggleButton` 的 `(0,1,0)`；结论（皮肤胜出、`transition` 整体替换）不变，无设计数值 / 作用范围变更 |
 | v2.5 | 2026-11-27 | **P2 明暗双主题**：新增 **§P2**（P2.0 口径 / P2.1 机制实测（宿主切换路径、加载器 scope+克隆、P0 浅色基线、color-scheme）/ P2.2 light 色板（底三阶·面阶·文字阶·线·强调·成员·状态·代码·浮层·交互·滚动条）/ P2.3 WCAG 实算表（light 4 面 × 17 正文 token + UI 非文本 + 代码块 + hero 混色）/ P2.4「同一间房间开灯」判据（含截图亮度统计）/ P2.5 patches 逐条处理清单（24 条）/ P2.6 light 偏差记录 / P2.7 待拍板 4 项 / P2.8 P2 验收口径）；§1.8 标为已作废、§4.2 补 light 画布与 color-scheme 新写法；配套 token-map v2.0（`docs/token-map.md`）与 `docs/p2-delivery-spec.md` |
+| v2.5.1 | 2026-11-27 | **docs-only 收尾：Lead 拍板 P2 四项并冻结**（成员色 A / focus 保留 `#9B6BFF` / hero 底纹 α `.30` / 代码块方案 B）；§P2.7 改「Lead 拍板结果」并逐项写选定项与理由，§P2.2/§P2.3/§P2.5/§P2.6/§P2.8 同步「已拍板」表述；**无设计值变更**（token-map 现值即拍板值） |

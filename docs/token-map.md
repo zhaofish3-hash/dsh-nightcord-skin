@@ -1,6 +1,7 @@
-# token-map · 139 条声明 × 明暗双值（口径 B+ & 双主题，v2.0）
+# token-map · 139 条声明 × 明暗双值（口径 B+ & 双主题，v2.0，Lead 已拍板）
 
 > 版本 **v2.0**（2026-11-27，P2 明暗双主题）· 作者 architect
+> **2026-11-27 Lead 拍板 P2 四项 light 微调（成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B）——值冻结，token 值一个未改，见 §I。**
 > 上位文档：`docs/design-facts.md`（色板唯一出处，light = §P2）、`docs/p2-delivery-spec.md`（builder 实施规格）。
 > 本表由 `.team/architect/token_map_gen_v2.py` 生成；机器可读副本 `docs/token-map.json`（v2.0）。
 > **token 名单冻结**：139 个名字、顺序与 v1.2 完全一致；v2.0 只把每个名字的值拆成 light/dark 两列。
@@ -21,7 +22,7 @@
    → 结论：**`body[data-ds-dark-theme]` 覆盖块机制成立**，双块写法与内置 blue-fantasy/catppuccin 同惯例。
 3. 颜色一律 `#rrggbb` / `#rrggbbaa`，不用 `rgba()`/`color-mix()`；非颜色 token 仍走 §C（模糊/阴影/渐变，字面格式）。
 4. 例外：代码块 / toast / tooltip / hovercard 两主题保持深底（理由与清单见 §0.4）。
-5. 待 Lead 拍板的 4 项见 §I；对应值在本表里是「推荐值」，不是冻结值。
+5. **4 项 light 微调已由 Lead 拍板（2026-11-27，见 §I）：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；本表值即冻结值，builder 按现值实现，无需再改。**
 
 ### 0.1 light 色板（design-facts §P2 的唯一出处）
 
@@ -45,12 +46,12 @@
 | `accent` | `#884499` | 6.01:1 | 【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G） |
 | `accent-hover` | `#9A55B0` | 4.66:1 | 【有据】沿用 dark hover #9A55B0（白字 4.88:1） |
 | `accent-ink` | `#7E3F91` | 6.66:1 | 【自定】强调文字 light 对位（dark 用 #B98BC9） |
-| `accent-glow` | `#9B6BFF` | 3.37:1 | 【有据】焦点辅助紫 #9B6BFF（角色不变；是否调值待 Lead 拍板，见 §I） |
+| `accent-glow` | `#9B6BFF` | 3.37:1 | 【有据】焦点辅助紫 #9B6BFF（Lead 拍板保留，值不变，见 §I） |
 | `link` | `#6B4FB8` | 5.83:1 | 【自定】链接 light 对位（dark 用 #A98BE0） |
-| `kanade` | `#B14A70` | 4.91:1 | 【自定·待拍板】奏 light 变体 |
-| `mafuyu` | `#6B6BB8` | 4.53:1 | 【自定·待拍板】真冬 light 变体 |
-| `ena` | `#A67A3F` | 3.66:1 | 【自定·待拍板】绘名 light 变体 |
-| `mizuki` | `#B26B9B` | 3.66:1 | 【自定·待拍板】瑞希 light 变体 |
+| `kanade` | `#B14A70` | 4.91:1 | 【自定·已拍板 A】奏 light 变体 |
+| `mafuyu` | `#6B6BB8` | 4.53:1 | 【自定·已拍板 A】真冬 light 变体 |
+| `ena` | `#A67A3F` | 3.66:1 | 【自定·已拍板 A】绘名 light 变体 |
+| `mizuki` | `#B26B9B` | 3.66:1 | 【自定·已拍板 A】瑞希 light 变体 |
 | `error` | `#B04A3E` | 5.14:1 | 【自定】错误 light 对位（dark #C4665A） |
 | `success` | `#4E7D52` | 4.57:1 | 【自定】成功 light 对位（dark #6F9E72） |
 | `warn` | `#8A6E2F` | 4.60:1 | 【自定】警告 light 对位（dark #C2A55A） |
@@ -82,7 +83,7 @@
     "--dsw-alias-bg-base": { "light": "#F5F5F9", "dark": "#07050C", "role": "画布底", "source": "【有据】…", "section": "A1" }
   },
   "patchesExtraTokens": { "--dsw-alias-hovercard-bg": { "light": "#1B1030", "dark": "#1B1030", "note": "…" } },
-  "exceptions": { … }, "pendingDecisions": [ … ], "contrast": [ … ]
+  "exceptions": { … }, "decisions": [ … ], "pendingDecisions": [], "contrast": [ … ]
 }
 ```
 
@@ -324,7 +325,7 @@
 | `--dsw-alias-tooltip-key-bg` | `#3B3352` | `#2A2440` | line | 【自定】tooltip 键帽=#3B3352（两主题 tooltip 都是深底；dark 原值 #2A2440 在 light 下仍可用，此处提一档更清楚） |
 | `--dsw-alias-turn-trigger-bg` | `#F1EEF7` | `#0D0817` | 自定 #0d0817 | 【自定】凹面：代码块之外的行/触发器/键帽（比主面深半档） |
 | `--dsw-alias-turn-trigger-bg-hover` | `#88449924` | `#88449924` | accent / α 14% | **例外**：同 dark（§0.4） |
-| `--dsw-focus-ring-color` | `#9B6BFF` | `#9B6BFF` | 键盘焦点环（角色不变；light 值待拍板） | 【有据】焦点辅助紫 #9B6BFF（角色不变；light 3.05–3.37:1，是否调值待 Lead 拍板 §I） |
+| `--dsw-focus-ring-color` | `#9B6BFF` | `#9B6BFF` | 键盘焦点环（light 值 = dark 值，Lead 已拍板保留） | 【有据】焦点辅助紫 #9B6BFF（Lead 拍板保留，值不变；light 3.05–3.37:1，§I） |
 
 ## C 非颜色
 
@@ -565,13 +566,17 @@ $env:DSH_GUI_URL='http://127.0.0.1:<port>'; python tools\dump_tokens.py --out sh
 | v1.0 | 2026-11-27 | 初版 136 条（底座白名单 97 + 补齐 39），legacy 19 删除 | — |
 | v1.1 | 2026-11-27 | +4 白名单内残留补色（menu-surface-fill / gradient-onboarding-{blue,cyan,violet}-stops），136→140 | — |
 | v1.2 | 2026-11-27 | 移除 --dsw-font-family: inherit（在 :root 上 guaranteed-invalid，导致 55 个 --dsw-font-* 全空），改为不声明；140→139 | — |
-| v2.0 | 2026-11-27 | 双主题：tokens 结构改为 {light,dark,role,source}（139 名不变、顺序不变）；:root 生成 light 块、body[data-ds-dark-theme] 生成 dark 块；新增 exceptions / pendingDecisions / contrast（light+dark 双表）；dark 值逐字节沿用 v1.2 | P2 双主题 |
+| v2.0 | 2026-11-27 | 双主题：tokens 结构改为 {light,dark,role,source}（139 名不变、顺序不变）；:root 生成 light 块、body[data-ds-dark-theme] 生成 dark 块；新增 exceptions / decisions / contrast（light+dark 双表）；dark 值逐字节沿用 v1.2 | P2 双主题 |
+| v2.0 | 2026-11-27 | （2026-11-27 修订，docs-only）Lead 拍板 P2 四项全部按推荐冻结：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；decisions 记录拍板结果，pendingDecisions 清空；token 值一个不改 | Lead 拍板（docs-only） |
 
-## I. 待 Lead 拍板（值未冻结）
+## I. Lead 拍板结果（2026-11-27；4 项，值冻结）
 
-1. member-* light 变体（4 值，见 docs/design-facts.md §P2.7 / docs/p2-delivery-spec.md §4）
-2. focus-ring-color light 值是否由 #9B6BFF 调深（见 §P2.7）
-3. hero 底纹 light opacity（0.30 / 0.40 / 0.45）
-4. 代码块 light 方案（推荐「两主题同深底 + patches 钉死官方暗色 shiki」，备选浅底 + 自造 9 色）
+| # | 项 | 拍板结果 | 现值 / 对比度 | 理由 | 影响面 |
+|---|---|---|---|---|---|
+| 1 | 成员色 light 变体（4 值） | **A** | `#B14A70` / `#6B6BB8` / `#A67A3F` / `#B26B9B` | 4 色均过非文本 3:1（对 bg-1 4.91/4.53/3.66/3.66），且与原色偏差最小；B 更重、与原色偏差大，不取。 | token-map 4 个 light 值 + patches 成员点 4 色 |
+| 2 | focus-ring-color light 值 | **保留 #9B6BFF（值不变）** | `#9B6BFF` | 3.05–3.37 过 WCAG 1.4.11 的 3:1；维持「焦点只给 #9B6BFF」的已定口径，不为余量改值。 | 无改动（token 值 = dark 值） |
+| 3 | hero 底纹 light opacity | **0.30** | `0.30` | 对比 a030/a045 截图：.30 是「铅笔稿、空而不空」；.45 开始像贴图。线稿对底 1.50、25:00 4.98。 | patches hero ::before 一个值 |
+| 4 | 代码块 light 方案 | **B（两主题同深底 + patches 钉官方 dark shiki 9 色）** | `#0D0817` | 沿用 P1「语法色不映射」，官方 dark 语法色 9/9 ≥7.97 达标；light 下代码块读作「房间里仍亮着的屏幕」。 | code 4 token 的 light 值（= dark 值）+ patches 第 22/23/24 条 |
 
-候选值与对比度数字见 `docs/design-facts.md §P2.7` 与 `docs/p2-delivery-spec.md §4`。
+> 4 项全部按 architect 推荐拍板（2026-11-27）；**token 值一个未改，builder 按现值实现，无需再改**。
+> 候选值与对比度数字留档：`docs/design-facts.md §P2.7` 与 `docs/p2-delivery-spec.md §4`。

@@ -3,7 +3,7 @@
 > 版本 v1.0（2026-11-27）· 作者 architect（P2 设计交付）· 给 builder 执行、verifier 验收
 > 上位依据：`docs/design-facts.md §P2`（数值唯一出处）+ `docs/token-map.md` v2.0 / `docs/token-map.json` v2.0
 > 本文件只写「怎么落」；所有色值/数值的出处都在 design-facts §P2，不在这里重复论证。
-> **待 Lead 拍板 4 项（§4）未冻结**：builder 按推荐值实现，Lead 改判后按 §4 影响面改 2 个文件即可。
+> **P2 四项 light 微调已由 Lead 拍板（2026-11-27，§4）：成员色 A / focus 保留 `#9B6BFF` / hero α `.30` / 代码块方案 B。builder 按现值实现，无需再改。**
 
 ---
 
@@ -169,18 +169,17 @@ body[data-ds-dark-theme] [data-content-phase='hero']::before { opacity: .08; }
 
 ---
 
-## 4. 需 Lead 拍板（4 项；详见 design-facts §P2.7）
+## 4. Lead 拍板结果（2026-11-27；4 项已冻结）
 
-| # | 项 | 推荐 | 备选 | 改判影响面 |
+| # | 项 | 拍板结果 | 现值 / 对比度 | 影响面（已冻结） |
 |---|---|---|---|---|
-| 1 | 成员色 light 变体 | A：`#B14A70`/`#6B6BB8`/`#A67A3F`/`#B26B9B` | B：`#A84364`/`#6161B0`/`#96682F`/`#A85F90`；原色不可行（2 色 <3:1） | token-map 4 个 light 值 + patches §17 |
-| 2 | focus 是否调深 | 保留 `#9B6BFF`（3.37/3.25/3.05） | `#7B4FE8`（4.86/4.68/4.39）或 `#6B3FD0`（6.17/5.95/5.58） | token-map `--dsw-focus-ring-color` light 值（patches 引用 token，不改） |
-| 3 | hero 底纹 light opacity | `.30`（雾 1.05 / 线 1.50 / 25:00 4.98） | `.25` / `.40` / `.45` | patches §18 一个值 |
-| 4 | 代码块 light 方案 | B：两主题同深底 + patches 钉官方 dark shiki（9/9 达标） | A：浅底 + 官方 light 语法色（7/9 <4.5）；A'：浅底 + 自造 9 色（要新增设计表） | 4 个 code token light 值 + patches §22/23/24 |
+| 1 | 成员色 light 变体 | **A** | `#B14A70` / `#6B6BB8` / `#A67A3F` / `#B26B9B`（对 bg-1 4.91/4.53/3.66/3.66，均过 3:1） | token-map 4 个 light 值 + patches §17（现值即 A） |
+| 2 | focus 是否调深 | **保留 `#9B6BFF`**（值不变） | 3.37 / 3.25 / 3.05（bg-1 / canvas / wall，过 1.4.11 的 3:1） | 无改动（token 值 = dark 值，patches 走 token） |
+| 3 | hero 底纹 light opacity | **`.30`** | 线稿对底 1.50、25:00(tertiary) 4.98 | patches §18（现值即 .30） |
+| 4 | 代码块 light 方案 | **B**（两主题同深底 + patches 钉官方 dark shiki 9 色） | 9/9 ≥7.97，前景 16.64 | code 4 token（light = dark 值）+ patches §22/23/24 |
 
-> builder 先按推荐值实现；Lead 改判时只改上述影响面，不需要重跑设计。
-
----
+> **builder 按当前 token-map / patches 现值实现即可，无需再改**；4 项全部按 architect 推荐拍板，token 值一个未改。
+> 拍板依据与候选对比度留档：`docs/design-facts.md §P2.7`、`docs/token-map.md §I`。
 
 ## 5. 验收命令与证据（builder 自测 + verifier 复跑）
 
