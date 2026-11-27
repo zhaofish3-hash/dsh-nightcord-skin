@@ -304,8 +304,8 @@ body:has([data-content-phase='hero']) [data-conversation-header-corner]::before 
      加文件/访问模式/选模型/发送）：其中 3 个宿主无过渡（`all 0s`）→ 皮肤补 120ms；
      发送按钮宿主的 `background-color .1s ease` 会被统一为 `120ms ease-out`（同为颜色渐隐，
      100→120ms 差异小，属皮肤动效口径；若不接受此替换，只能整体去掉 button 规则）；
-   · composer 之外一律不碰：bottom-toggle（宿主 `.3s cubic-bezier(.4,0,.2,1)`）、侧栏/头部/右栏/
-     turn-process（宿主 `color .1s`）等按钮回到各自宿主默认。
+   · composer 之外一律不碰：bottom-toggle（宿主 `.3s cubic-bezier(.4,0,.2,1)`）、
+     侧栏/头部/右栏（宿主 `all 0s`）、turn-process（宿主 `color .1s`）等按钮回到各自宿主默认。
    菜单项不做：[role='menuitem'] 规则已回退（design-facts v2.4「菜单项动效未做」；菜单项本身
    也是 <button>，实测宿主 menu item 无 transition = `all 0s`，归宿主默认）。
    矩阵证据（有/无规则两列 computed + CSSOM deleteRule）：.team/builder/p1b-n9.md、n9-matrix.json。
