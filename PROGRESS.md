@@ -19,19 +19,16 @@
 
 ## 二、阶段状态
 
-- [x] 前置调研（底稿 FEASIBILITY / refs / 皮肤中心 contracts / css-safety 源码）
-- [x] 上游底盘克隆：`D:\remove\_upstream\dsh-skins`（BSD-3，skin-center 源码 + 65 套内置皮肤）
-- [x] 仓库骨架 + 底盘原样 + NOTICE + sync.ps1（commit `6a2b697`）
-- [x] `tools/check_skin.py` 静态契约校验（manifest / token 白名单 / URL 白名单 / 计数）
-- [x] design-facts / token-map / implementation-plan（token-map v1.0 已落盘并由 builder 照表实现）
-- [x] skin.json / skin.css / patches.css 改写（commit `cee9884`；本地 26 项检查全过）
-- [x] 试穿 + 机器自查（v1.2 final）：active=nightcord-at-25；body **335** 条 token（官方 335 全在）、
-      **官方 token 缺失 0**；与默认基线比较 341 / 变 140 / 残留 201，其中 **颜色语义残留 0**；
-      非颜色 201 = font-* 184 + radius-* 12 + corner-shape 2 + focus-ring-width 2 + backdrop-filter 1（均属允许项）。
-      三屏证据：`shots/p0-1-dark-4.png` / `p0-2-dark-4.png` / `p0-3-dark-4.png`（Lead 用 capture_screens.py 重拍 8 屏）。
-- [ ] 8 屏截图 / 设计判断（lead）
-- [ ] 评审（reviewer，task-3）+ 回归（task-4）
-- [ ] 集成、WCAG、最终 QA（lead / verifier）
+- [x] **P0 暗色皮（tag `p0-v0.1.0`）**：skin.css 139 条（单 `:root`）/ body **335** / 官方缺失 **0** /
+      颜色语义残留 **0** / WCAG 42 组 required-fail 0；8 屏证据 `shots/p0-1..8-dark-6.png`；验收 `docs/p0-acceptance.md`
+- [x] **P1 第一批**（25:00 时钟 / 输入卡底缘+focus / 用户轮 2px / 成员 4px 点 / 行距 24 保持）：
+      verifier PASS 22/22（fail 0 / warn 0）；`docs/p1-acceptance-batch1.md`
+- [x] **P1 第二批**（空态母题 + hero 25:00 / 微动效含 N9 / shiki 前景）：实现 `50eee43`、N9 `87acdbd`；
+      reviewer 轻量复审 PASS（must-fix 0）；verifier 最终验收 **A–J 全过**（pass 31 / fail 0 / warn 0）；
+      `docs/p1-acceptance-batch2.md`
+- [x] P1-6（shiki 只补前景、语法 9 色不映射）/ P1-7（第三方面板审计「无需补丁」）闭环；**P1 整体收口**
+- [ ] **P2**（light 版 `#F5F5F9` 苍白基调 / 4 张 preview / README + 非官方声明 + attribution）——
+      未开始，范围待用户确认
 
 ## 三、事实问题：css-safety.js 遇到白名单外的 `--dsw-*` 声明会怎样？
 
@@ -196,17 +193,41 @@
     标题下 8px 居中，颜色按 §P1.7 P1-13 用 `label-tertiary`（#9C93B8，.08 底纹上 5.67:1）。
   - hero 页隐藏 header 时钟：实测宿主 dockFallback 按钮（`[data-dsh-bottom-toggle]` 28×28 @
     top:11/left:1364）与头部时钟重叠 → `body:has([data-content-phase='hero']) ...::before{display:none}`。
-  - 微动效：session 行 + 宿主按钮 background/border/color 120ms ease-out（§P1.9/P1-15），
+  - 微动效：session 行 + 宿主按钮 background/border/color 120ms ease-out（§P1.9/P1-15；
+    N9 后已收窄为「会话行 + composer 按钮」，见 2026-11-27 19:4x 条），
     另加 `prefers-reduced-motion: reduce` 关闭过渡（实测 duration 0s / property none）。
   - shiki：补 `--shiki-foreground: var(--dsw-alias-label-primary)`（原为空，根因同 font-family
     root token reset）；语法 9 色按 Lead 拍板不映射。
   - 验证：check_skin PASS 0 error / test_skin 28/28 / verify_skin_files PASS / sync+active OK /
     dump 颜色语义残留 0、官方缺失 0；hero 与干净会话 console error 0。
     已知非皮肤噪音：旧「复用PPTX…」会话里 host `/api/present.open` 对已删交付文件报 3×500。
-  - 证据：`shots/p1b-hero-svg.png`、`p1b-hero-nosvg.png`（对照）、`p1b-hero-contain-probe.png`（铺法对比）、
+  - 证据：`shots/p1b-hero-svg.png`、`p1b-hero-nosvg.png`（对照）、`p1b-hero-contain-compare.png`（铺法对比）、
     `p1b-hero-detail.png`、`p1b-session.png`、`p1b-session-clock.png`；记录 `.team/builder/p1b.md`。
+- 2026-11-27 19:4x **P1 第二批尾巴 N9（builder task-1）**：三勾矩阵（playwright computed + CSSOM `deleteRule`
+  有/无规则两列；live 发现皮肤表被注入两份，需两份都删才拿得到宿主原值）。决定：`body button` 收窄为
+  `body [data-composer-card='true'] button`（只覆盖 composer 4 按钮）；`[role='menuitem']` 回退（维持 v2.4
+  「菜单项动效未做」）；reduced-motion 同步收缩。`[data-dsh-bottom-toggle]` 恢复宿主
+  `.3s cubic-bezier(.4,0,.2,1)`；唯一保留替换 = 发送按钮宿主 `background-color .1s` → `120ms ease-out`
+  （已写明在 CSS 注释/文档）。规则数 35→34、`!important` 仍 4。commits `87acdbd`（行为）、`8c35fcb`/`040d2dd`（仅注释）。
+- 2026-11-27 20:0x 文档：design-facts **v2.4.2** `b67bb8c`（§P1.9 作用范围 → 会话行 + composer 按钮、§P1.7
+  P1-15、§P1.12 新增「transition 整体替换宿主同名属性」级联风险 + 回归检查）→ **v2.4.3** `3611ffe`
+  （specificity 改为实际选择器举例 (0,2,3)/(0,2,2) > (0,1,0)）。无设计数值变更。
+- 2026-11-27 20:1x **轻量复审 PASS**（reviewer task-3，对象 `b67bb8c` 增量）：5 条判据全过 / must-fix 0 /
+  nice-to-have 3（2 条精度项已由 `3611ffe`/`040d2dd` 收掉；HANDOFF 版本号属暂停点快照不改）。
+  `docs/reviews/review-p1b-final.md`，commit `dc73301`。
+- 2026-11-27 20:3x **P1 第二批最终独立验收 PASS**（verifier task-4，HEAD `3611ffe`）：
+  `check_p1b.py --iter final` pass 31 / fail 0 / warn 0；hero 底纹 cover/.08/z-index:-1/不挡交互、hero 25:00
+  #9C93B8 6.09:1（标题 14.83:1）、hero 页时钟隐藏、bottom-toggle 回宿主 `.3s cubic-bezier`、menuitem
+  `all 0s`、reduce 0s、shiki #EDEAF7、body 335 / 官方缺失 0 / 颜色语义残留 0 / WCAG required fail 0
+  （text min 4.87、UI min 3.09）、console 0、边界 1280×800/1920×1080/2x 全过；repo↔deployed 4 文件
+  SHA256 全同。`docs/reviews/verifier-p1b-final.md` + `shots/p1b-final-{hero,session}.png`，commit `e9e11a0`。
+- 2026-11-27 20:4x **P1 收尾定稿**：`docs/p1-acceptance-batch2.md`、PROGRESS 定稿、部署/active 复核
+  （nightcord-at-25；bloom 仍 `enabled:false`）。P1 两批全部 PASS；P2 未开始、范围待用户确认。
 
-## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）
+## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）—— **已于 2026-11-27 20:3x 解除**
+
+> 恢复后 N9 由 `87acdbd` 收尾、docs v2.4.2/v2.4.3 落地、reviewer PASS `dc73301`、verifier 最终验收 PASS `e9e11a0`；
+> 本段保留为暂停时快照，恢复清单不再有效。
 
 - 暂停时 HEAD：`7ee432e`（wip(p1-b2)：N1 top calc / N4-N5 注释清理 / N6 文档引用已收；N9 按钮过渡实测未完成）。
 - 工作区干净；`~/.dsh/skins/nightcord-at-25` 与仓库 `skin/` 逐字节一致；active=nightcord-at-25。
