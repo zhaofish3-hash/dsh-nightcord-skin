@@ -455,10 +455,10 @@ body [data-code-wrap='true'] code {
 /* ── 25. P2 修正：代码块 banner（语言标签 + 换行/复制按钮）—— light 对比度必修
    问题（P2 验收实测）：banner 底与代码块同为深色（wrap #0D0817 / banner token #170E28），
    但 light 下宿主的 label-tertiary / label-secondary 是墨紫（#6A6284 / #4A4362），
-   语言标签对底仅 3.47:1、按钮图标 2.13:1 → 11px 文字/图标不可读（dark 下宿主给浅色 6.84/11.2 无此问题）。
+   语言标签对底仅 3.47:1、按钮图标 2.13:1 → 11px 文字/图标不可读（dark 下宿主给浅色 6.84/11.5 无此问题）。
    锚点：`[data-code-block-banner='true']`（0.2.2-rc.5 live 实测语义属性，非哈希类名）；
    只改 banner 内文字/图标颜色，**不进入 [data-code-block-content]**，shiki 9 色（inline style）不受影响。
-   两主题同值：标签 #EDEAF7（对 #0D0817 = 16.64:1）、图标按钮 #C9C2DC（11.2:1）；dark 下标签较原
+   两主题同值：标签 #EDEAF7（对 #0D0817 = 16.64:1）、图标按钮 #C9C2DC（11.5:1）；dark 下标签较原
    #9C93B8（6.84）更亮，属本次修正的既定偏差（记入 .team/builder/p2.md）。
    退化安全：宿主若改结构/去掉该属性，规则不命中 → 回退宿主色，仅对比度回落，不影响布局与语法色。 */
 body [data-code-wrap='true'] [data-code-block-banner='true'],
