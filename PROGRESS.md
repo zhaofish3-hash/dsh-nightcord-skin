@@ -16,6 +16,8 @@
 | 2026-11-27 | **token 口径（architect 拍 B+）**：skin.css 只声明 335 白名单内名字；保留底座 97 个白名单内名 + 补齐 39 个底座漏掉的官方 token（link/illustration/menu-icon/settings-card/turn-trigger/toast-label/tooltip-key-bg/state-done·idle/code-diff/file-diff/bg-layer-4/bg-document/label-error·shimmer/switch-thumb/menu-group-header-fill/onboarding-4/focus-ring-color）= **136 个唯一名，单 `:root` 块**；底座 19 个 legacy 全删（architect 在 app.asar 实测 0 命中，现行 shell 不消费）；官方现行但 335 快照没有的 2 个名（`--dsw-alias-hovercard-bg`→#1B1030、`--dsw-alias-toast-action`→#B98BC9）放 patches.css `body{}`；不补 tooltip-label | 白名单硬边界 + P0「无残留默认蓝」；color-mix 兜底只覆盖 5 组，补不到的那批必须显式给值 |
 | 2026-11-27 | **git 拓扑（Lead 拍板）**：`D:\remove\dsh-nightcord-skin\` 独立 git 仓库；父仓库由 Lead 处理；本仓 `.gitignore` 排除 `refs/`（只内部分析、不进分发） | 父仓库忽略 `*.png/assets//preview/`，会吞皮肤资产 |
 | 2026-11-27 | patch 里不走 `[class*=]` 哈希类名，优先 `[data-*]` 语义锚点 | 底稿 R2 |
+| 2026-11-27 | **P2 明暗双主题（Lead 拍板）**：同一皮肤单 stylesheet，`:root` = light（`#F5F5F9` 苍白淡紫底、深墨紫字 `#2A2440`，不许反色）+ `body[data-ds-dark-theme]` = dark；成员色 light 变体 **A**（`#B14A70/#6B6BB8/#A67A3F/#B26B9B`）；focus 保留 `#9B6BFF`（3.05–3.53 过 3:1）；hero 底纹 light α **.30** / dark **.08**；代码块 **方案 B**（两主题同深底 + 官方 dark shiki 9 色，light 读作「屏幕」）；manifest `preview` = 空态一对；README 放 `skin/` + 仓库根 | 用户拍板「开灯不反色」；角色不变、最小偏差；沿用 P1「语法色不映射」 |
+| 2026-11-27 | **P2 例外口径**：toast/tooltip/hovercard 两主题保持深底（官方静态浅色标签，浅底不可读）；light 下代码块 banner 标签/图标由 patches 钉 `#EDEAF7`/`#C9C2DC`（锚点 `[data-code-block-banner='true']`） | 机制约束 + 实测对比度（banner 2.13/3.47 → 11.5/16.64） |
 
 ## 二、阶段状态
 
@@ -29,6 +31,10 @@
 - [x] P1-6（shiki 只补前景、语法 9 色不映射）/ P1-7（第三方面板审计「无需补丁」）闭环；**P1 整体收口**
 - [ ] **P2**（light 版 `#F5F5F9` 苍白基调 / 4 张 preview / README + 非官方声明 + attribution）——
       未开始，范围待用户确认
+- [x] **P2 明暗双主题（v0.2.0）**：`:root` light 139 + `body[data-ds-dark-theme]` dark 139（单文件、字节可复现）；
+      light `#F5F5F9` 非反色、成员色 A、focus 保留、hero α .30、代码块方案 B；4 张 preview + manifest 空态成对；
+      README（skin/ + 仓库根）+ NOTICE/attribution。reviewer 复审 PASS（must-fix 0）、verifier 最终验收 **A–J 全过**；
+      `docs/p2-acceptance.md`
 
 ## 三、事实问题：css-safety.js 遇到白名单外的 `--dsw-*` 声明会怎样？
 
@@ -223,6 +229,35 @@
   SHA256 全同。`docs/reviews/verifier-p1b-final.md` + `shots/p1b-final-{hero,session}.png`，commit `e9e11a0`。
 - 2026-11-27 20:4x **P1 收尾定稿**：`docs/p1-acceptance-batch2.md`、PROGRESS 定稿、部署/active 复核
   （nightcord-at-25；bloom 仍 `enabled:false`）。P1 两批全部 PASS；P2 未开始、范围待用户确认。
+- 2026-11-27 20:4x **P2 启动（用户确认范围）**：全做 light + 4 preview + README；同一皮肤双主题
+  （`:root` light + `body[data-ds-dark-theme]` dark）；manifest `preview` = 空态一对；README 放 skin/ + 仓库根。
+- 2026-11-27 21:0x **P2 设计（architect）**：design-facts **v2.5 §P2**（机制实测：宿主明暗切换路径、加载器
+  scope+克隆；light 色板；WCAG；P2.5 patches 25 条；P2.6 偏差；P2.7 待拍板）、token-map **v2.0**
+  （139 token × light/dark 双值 + 例外清单 + schema）、新增 `docs/p2-delivery-spec.md`；commit `5bd90aa`。
+  Lead 拍板 4 项（v2.5.1 `e6fd48f`）：成员色 **A**、focus 保留 `#9B6BFF`、hero α **.30**、代码块方案 **B**。
+- 2026-11-27 21:5x **P2 实现（builder）**：`gen_skin_css.py` 双块（skin.css **139×2=278** 条、字节可复现
+  SHA256 `295ab5ea…`）+ patches light/dark 分块（color-scheme 去 `!important`、画布、成员点、hero、shiki 9 色、
+  代码块文字）；工具双主题化（`--theme`、新增 `gui_theme.py`）。commits `fb4548a`/`23b9e57`。
+  dark 回归 body 335/0/0、WCAG 38/38、bottom-toggle 宿主曲线不变；light 335/0/0、实际口径 WCAG fail 0。
+- 2026-11-27 21:5x 修正 light 代码块 banner（宿主 label-tertiary/secondary 在深 banner 上仅 3.47/2.13）：
+  用语义锚点 `[data-code-block-banner='true']` 钉 `#EDEAF7`/`#C9C2DC` → **16.64/11.5**；commit `05470fc`，
+  docs **v2.5.2** `c8d10a4`（§P2.5 #25 + §P1.12 第 8 锚点 + 升级回归 7 项）。
+- 2026-11-27 22:4x **preview + manifest**：4 张 1440×900（明暗 × 空态/长对话；q100 4:4:4、215.7–349 KB、
+  console 0）；`skin.json` **0.2.0**（preview 空态成对 / tags / description / attribution）；新增
+  `tools/capture_preview.py`；演示会话已归档（用户原会话未动）。commit `fd1a52c`。
+- 2026-11-27 22:4x **README + 声明**：`skin/README.md/.zh.md` + 仓库根 `README.md/.zh.md`、NOTICE 素材归属；
+  commit `f1b2a2f`（精度修正 `3282262`）。
+- 2026-11-27 23:1x **P2 复审 PASS**（reviewer，HEAD `f1b2a2f`）：must-fix 0；静态 / 双主题 token / WCAG 实际口径 /
+  dark 回归 / preview·manifest / README·docs 一致性全过；nice-to-have 5 组已收（`03d44b4` 注释、`a4d1229`
+  design-facts **v2.5.3**、README `3282262`）。`docs/reviews/review-p2.md`，commit `b3d7b03`。
+- 2026-11-27 23:5x **P2 最终独立验收 PASS**（verifier，HEAD `3282262`）：A–J 全过——dark/light body **335/0/0**；
+  dark WCAG **38/38**、light 4 条 token 模型伪报按真 DOM 校正后 **fail 0**（16.64/16.63/18.05/11.98）；
+  light 画布 `#F5F5F9` / hero α `.30` / 成员 A 组 / 代码块深底「屏幕」；dark P0/P1 不退化（bottom-toggle
+  宿主 `.3s cubic-bezier`）；4 JPG + manifest + catalog `warnings:[]`；**16 张 `shots/p2-{1..8}-{light,dark}.png`
+  + 2 张明暗并排**；repo↔deployed **10 文件 SHA256 全同**；skin 归属 console 0。
+  `docs/reviews/verifier-p2-final.md`，commit `14a19fc`。
+- 2026-11-27 23:5x **P2 收尾定稿**：`docs/p2-acceptance.md`、PROGRESS 定稿、README P2=PASS、部署/active/bloom 复核
+  （nightcord-at-25；bloom `enabled:false`）。**P0/P1/P2 全部收口**；`skin.json` v0.2.0。
 
 ## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）—— **已于 2026-11-27 20:3x 解除**
 

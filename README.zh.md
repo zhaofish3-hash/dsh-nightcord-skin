@@ -98,6 +98,6 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 |---|---|---|
 | P0 | 暗色配色皮（139 token / 双零残留） | **PASS**，tag `p0-v0.1.0` |
 | P1 | 25:00 / 输入卡线 / 用户轮条 / 成员点 / 空态母题 / 微动效 / shiki 前景 | **PASS**（批次1 22/22；批次2 A–J 全过） |
-| P2 | 明暗双主题 + 4 张 preview + README / 非官方声明 / attribution | **实现完成，待 verifier 最终验收**（验收报告 `docs/p2-acceptance.md`） |
+| P2 | 明暗双主题 + 4 张 preview + README / 非官方声明 / attribution | **PASS**（A–J 全过；`docs/p2-acceptance.md`） |
 
 版本 `skin.json` = `0.2.0`（P2 双主题）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。

@@ -105,7 +105,7 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
 |---|---|---|
 | P0 | Dark palette skin (139 tokens / zero colour-semantic residue) | **PASS**, tag `p0-v0.1.0` |
 | P1 | 25:00 / composer hairline / user-turn bar / member dots / empty-state motif / micro-motion / shiki foreground | **PASS** (batch 1: 22/22; batch 2: A–J all pass) |
-| P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **Implemented, pending final verification** (report: `docs/p2-acceptance.md`) |
+| P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **PASS** (A–J all pass; `docs/p2-acceptance.md`) |
 
 `skin.json` version `0.2.0` (P2 dual theme). Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.
