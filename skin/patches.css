@@ -4,12 +4,13 @@
  * 只放 L1 token 覆盖不到的东西。加载器会把每条选择器强制 scope 到
  * html[data-dsh-skin="nightcord-at-25"]，所以这里一律写“未加 scope”的裸选择器。
  *
- * 纪律（docs/design-facts.md §2.1 / §5）：
+ * 纪律（docs/design-facts.md §2.1 / §5；P1 起含 §P1 / §P1.7 P1-1..P1-15）：
  *   - 不写 [class*=] 哈希类名，只用官方语义锚点（data-slot / data-pane /
- *     data-dsh-surface / data-chat-flow-kind / data-composer-card / data-presented-file）；
+ *     data-dsh-surface / data-chat-flow-kind / data-composer-card / data-presented-file /
+ *     data-content-phase / data-message-bubble / data-row-key 等）；
  *   - 不自造 px 几何，几何走 token（--dsw-radius-* / --dsw-elevation-*）；
- *   - 颜色只用 #rrggbb/#rrggbbaa，不用 rgba()/color-mix()；
- *   - 每个非 token 数值都必须能回指 docs/design-facts.md §5「采用值总表」。
+ *   - 颜色只用 #rrggbb/#rrggbbaa，不用 rgba()/color-mix()（P1-5 唯一例外 = 本地 SVG url）；
+ *   - 每个非 token 数值都必须能回指 docs/design-facts.md §5 / §P1.7。
  */
 
 /* ── 1. dark-only：钉死原生控件配色
@@ -232,9 +233,10 @@ body [data-row-key^='session:'][data-row-key$='f']::before {
 }
 
 
-/* ══ P1 第二批（进行中）：空态母题 + hero 25:00 + 微动效 ══════════════════════
-   本批先做「空态底纹」上屏验证（loader 相对 URL / assets 端点 / 层级），
-   25:00 与微动效随后补；数值以 architect §P1.8/§P1.9 落盘后对齐。 */
+/* ══ P1 第二批（task-15，commit 50eee43）：空态母题 + hero 25:00 + 微动效 ══════
+   数值依据：design-facts v2.3（§P1.8/§P1.9/§P1.10、§P1.7 P1-13..15）；机制常数见 P1-12。
+   前置验证（live）：loader css-safety 允许 url(assets/empty-sekai.svg) 相对路径；
+   assets 端点 200 image/svg+xml；:has() 经 loader scope 后生效。 */
 
 /* ── 18. P1-5 空态母题底纹（hero 层）
    素材：skin/assets/empty-sekai.svg（自绘可分发，原样拷贝，SHA256 67682FE8…E745D）
@@ -242,7 +244,7 @@ body [data-row-key^='session:'][data-row-key$='f']::before {
    铺法：center/cover（contain 缩放 .604 → 1160×652、上下各留 104px 空带，会读成贴图；
    cover 缩放 .796 → 1529×860 满幅、横向裁 369px，见 §P1.8 换算）。
    层级：hero 建独立 stacking context（isolation:isolate），::before z-index:-1 垫在内容之下
-   （复符合 §P1.12 豁免：position/isolation/z-index/inset/background-* 均属实现机制）。 */
+   （符合 §P1.12 豁免：position/isolation/z-index/inset/background-* 均属实现机制）。 */
 body [data-content-phase='hero'] {
   position: relative;
   isolation: isolate;
@@ -272,10 +274,9 @@ body div:has(> span > [data-slot='conversation.hero.brand.mark']) {
 body div:has(> span > [data-slot='conversation.hero.brand.mark'])::after {
   content: '25:00';
   position: absolute;
-  top: 100%;
+  top: calc(100% + 8px); /* §P1.8 / P1-12 写法：标题底缘 + 8px（P1-11 档） */
   left: 50%;
   transform: translateX(-50%);
-  margin-top: 8px;
   font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.08em;
@@ -295,10 +296,16 @@ body:has([data-content-phase='hero']) [data-conversation-header-corner]::before 
 
 /* ── 21. P1-8 微动效：hover 只做颜色渐隐，不缩放/不发光/不位移
    120ms ease-out = design-facts §P1.9 / §P1.7 P1-15【自定，取宿主最高频档】。
-   受影响选择器：侧栏会话行（含行内 slot/title 文本）与全部宿主按钮的
-   background-color / border-color / color 过渡。 */
+   受影响选择器（与 §P1.9 口径一致）：侧栏会话行（含行内 slot/title 文本）、菜单项、
+   全部宿主按钮；只动 background-color / border-color / color。 */
 body [data-row-key^='session:'],
 body [data-row-key^='session:'] span {
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+body [role='menuitem'] {
   transition:
     background-color 120ms ease-out,
     color 120ms ease-out;
@@ -315,6 +322,7 @@ body button {
 @media (prefers-reduced-motion: reduce) {
   body [data-row-key^='session:'],
   body [data-row-key^='session:'] span,
+  body [role='menuitem'],
   body button {
     transition: none;
   }
