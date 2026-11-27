@@ -4,20 +4,26 @@
   "id": "nightcord-at-25",
   "name": "25时·Nightcord见",
   "nameEn": "Nightcord at 25:00",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "25ji skin project",
-  "tagline": "凌晨一点，只有四个人的空房间",
-  "description": "PJSK「25時、ナイトコードで。」同人配色皮肤（P0 暗色）。深紫夜色、细线、大留白，主强调 #884499 只给选中态、徽标与当前项。非官方作品，不含官方立绘、logo、游戏截图。",
+  "tagline": "凌晨一点，只有四个人的空房间（明暗双主题）",
+  "description": "PJSK「25時、ナイトコードで。」同人配色皮肤（明暗双主题）：暗色是夜里只有屏幕亮的空房间，浅色是同一间房间开了灯——苍白淡紫、深墨紫字，不反色。主强调 #884499 只给选中态、徽标与当前项。非官方作品，不含官方立绘、logo、游戏截图。",
   "tags": [
     "nightcord",
     "25ji",
     "project-sekai",
+    "dual-theme",
+    "light",
     "dark",
-    "dark-only",
     "css-only",
     "purple"
   ],
   "accent": "#884499",
+  "attribution": "空 SEKAI 底纹：自绘（源自本项目 ppt-25ji）。非官方同人作品，与 SEGA / Colorful Palette / DeepSeek 无关联。",
+  "preview": {
+    "light": "preview/light-empty.jpg",
+    "dark": "preview/dark-empty.jpg"
+  },
   "contributes": {
     "stylesheet": "skin.css",
     "patches": "patches.css"
