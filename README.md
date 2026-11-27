@@ -58,7 +58,7 @@ refs/               Internal reference images (.gitignore; never distributed)
 
 ```powershell
 python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
-python tools\test_skin.py                       # local assertions (28+)
+python tools\test_skin.py                       # local assertions (32)
 python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
 python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0
 python tools\dump_tokens.py --theme dark|light  # token snapshot (missing official tokens / colour-semantic residue)
@@ -67,7 +67,7 @@ python tools\capture_preview.py                 # 4 previews (light/dark × empt
 pwsh -File sync.ps1                             # sync to the local skin dir
 ```
 
-Docs: [`docs/design-facts.md`](docs/design-facts.md) (v2.5, the single source of numeric truth) ·
+Docs: [`docs/design-facts.md`](docs/design-facts.md) (v2.5.3, the single source of numeric truth) ·
 [`docs/token-map.md`](docs/token-map.md) (v2.0, 139 tokens × light/dark) ·
 [`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
 [`PROGRESS.md`](PROGRESS.md) ·
@@ -83,7 +83,7 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
 - `:has()` requires Chromium **105+**; on older engines the hero `25:00` disappears and the header clock may
   overlap on the hero screen.
 - Relies on host-internal anchors (`data-content-phase`, `data-conversation-header-corner`,
-  `data-composer-card`, `data-message-bubble`, `data-row-key`). After a DSH upgrade, run the six-item
+  `data-composer-card`, `data-message-bubble`, `data-row-key`). After a DSH upgrade, run the seven-item
   regression list in `docs/design-facts.md §P1.12`.
 - Code blocks / toasts / tooltips / hovercards keep a **dark ground in both themes** — a consequence of the
   official dark shiki palette and static light overlay labels. In light mode the code block reads as

@@ -52,7 +52,7 @@ refs/               内部参考图（.gitignore，不随仓库与皮肤分发�
 
 ```powershell
 python tools\check_skin.py --skin skin          # 契约校验（manifest / token 白名单 / URL / 计数）
-python tools\test_skin.py                       # 本地断言（28+ 项）
+python tools\test_skin.py                       # 本地断言（32 项）
 python tools\gen_skin_css.py --check            # skin.css 与 token-map.json 逐字节一致
 python tools\gen_skin_css.py                    # 由 docs/token-map.json v2.0 重新生成双块 skin.css
 python tools\dump_tokens.py --theme dark|light  # token 快照（官方缺失 / 颜色语义残留）
@@ -62,7 +62,7 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 ```
 
 设计文档索引：
-[`docs/design-facts.md`](docs/design-facts.md)（v2.5，唯一数值依据）·
+[`docs/design-facts.md`](docs/design-facts.md)（v2.5.3，唯一数值依据）·
 [`docs/token-map.md`](docs/token-map.md)（v2.0，139 token 明暗双值）·
 [`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
 [`PROGRESS.md`](PROGRESS.md) ·
@@ -80,7 +80,7 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 - 实测环境：DSH `0.2.2-rc.5` + 皮肤中心 `0.4.22`；浅色/深色均按宿主 `data-ds-dark-theme` 切换。
 - `:has()` 需要 Chromium **105+**；旧内核降级：hero 25:00 不出现、hero 页头部时钟可能重叠。
 - 依赖宿主内部锚点（`data-content-phase`、`data-conversation-header-corner`、`data-composer-card`、
-  `data-message-bubble`、`data-row-key`）——DSH 升级后按 `docs/design-facts.md §P1.12` 的六项清单回归。
+  `data-message-bubble`、`data-row-key`）——DSH 升级后按 `docs/design-facts.md §P1.12` 的七项清单回归。
 - 代码块 / toast / tooltip / hovercard **两主题都保持深底**：官方 shiki 暗色语法盘与静态浅色标签的机制约束；
   浅色下代码块读作「房间里仍亮着的屏幕」。
 - 第三方插件的内容层配色（文件类型图标、头像身份色、mermaid、编辑器主题）不在皮肤管辖范围。
