@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.3（2026-11-27，新增 §P1.8 空态母题 / §P1.9 微动效 / §P1.10 P1-6 审计 / §P1.11 P1-7 审计）· 作者 architect
+> 版本 v2.3.1（2026-11-27，§P1.8 补 contain/cover 对比留档与实现复核）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -423,7 +423,7 @@ body::after{
 | 项 | 值 | 依据 |
 |---|---|---|
 | 落点 | `[data-content-phase='hero']::before` | 【有据·live 实测】hero 容器 = 1160×860 有盒 div（live rect (280,40,1160,860)）；官方 hero 模块 CSS 段内 `::before`/`::after` **0 命中**（asar 源码检索），可安全占用该伪元素 |
-| 铺法 | **`background: url(assets/empty-sekai.svg) center / cover no-repeat`** | 机制常数（P1-12 豁免）；`cover` 缩放：高 860/1080=**0.796**，渲染宽 **1529** → 横向裁切 **369px**（满幅、无空带；不许拉伸变形，验收看比例）。若改 `contain`：缩放取小边 1160/1920=**0.604** → 渲染 **1160×652**，hero 上下各留 **104px** 空带（水印只占中部 76%），边缘会露出画布读成「贴图」——**不推荐**，除非验收确认满幅反而抢眼 |
+| 铺法 | **`background: url(assets/empty-sekai.svg) center / cover no-repeat`** | 机制常数（P1-12 豁免）；`cover` 缩放：高 860/1080=**0.796**，渲染宽 **1529** → 横向裁切 **369px**（满幅、无空带；不许拉伸变形，验收看比例）。若改 `contain`：缩放取小边 1160/1920=**0.604** → 渲染 **1160×652**，hero 上下各留 **104px** 空带（水印只占中部 76%），边缘会露出画布读成「贴图」——**不推荐**，除非验收确认满幅反而抢眼。两种铺法的实拍对比留档：`shots/p1b-hero-contain-compare.png`（builder 50eee43 证据提交） |
 | 透明度 | **`.08`** | 【自定，无像素依据】；混色证据见下表 |
 | 交互 | `pointer-events: none` | 【有据】不挡宿主 hero 点击（协议/按钮都在 hero 上层） |
 | 层叠 | `isolation: isolate`（hero 容器）+ `z-index: -1`（`::before`） | 机制常数（P1-12 豁免）；局部层叠保证底纹在画布之上、hero 内容之下，不落到 body 画布后面 |
@@ -452,6 +452,17 @@ body::after{
 | 锚点 | 标题容器：`div:has(> span > [data-slot='conversation.hero.brand.mark'])`；25:00 挂该容器 `::after` | 【有据·live 实测】`:has()` 选择器 live 命中（`CSS.supports('selector(:has(*))') = true`；`div:has(> span > [data-slot='conversation.hero.brand.mark'])` 返回 true）。`:has()` 是 CSS 选择器非 token 名，允许 |
 | 定位实现 | 容器 `position:relative` + `::after{position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%)}` | 机制常数（P1-12 豁免）；绝对定位不参与布局，**不改 hero 现有排布** |
 | 退化 | 若宿主改结构导致 `:has()` 不中 → 25:00 不出现；不破坏布局 | 安全退化，可接受 |
+
+### 实现复核（builder `50eee43`，live 实拍/实测）
+
+| 项 | 实测 | 结论 |
+|---|---|---|
+| hero 25:00 颜色 | computed `rgb(156,147,184)` = `#9C93B8`（`--dsw-alias-label-tertiary`） | ✔ 与 P1-13 一致 |
+| hero 底纹铺法 | computed `background-size: cover`、`opacity: .08` | ✔ 与 §P1.8 / P1-14 一致（contain 对比图留档见上） |
+| shiki 前景 | body `--shiki-foreground` 由空 → `#EDEAF7`（`var(--dsw-alias-label-primary)`） | ✔ P1-6 审计的必做补丁已落地 |
+| 微动效 | `120ms ease-out`；`prefers-reduced-motion: reduce` 下 `transition-duration: 0s` | ✔ 与 P1-15 一致 |
+| 素材 | `skin/assets/empty-sekai.svg` 17,316 B、SHA256 `67682FE8…E745D`（原样拷贝） | ✔ 与 §P1.8 素材行一致 |
+| 机器回归 | check_skin PASS 0 error / test_skin 28/28 / verify_skin_files PASS 0 warn / dump 颜色残留 0 | ✔（architect 独立复跑 verify 亦 PASS） |
 
 ### 「不抢标题」的边界（数值化）
 
@@ -574,3 +585,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.1 | 2026-11-27 | §P1 补 **P1-11**：25:00 与按钮间距 `margin-right: 8px`（宿主 8px 阶梯 + 图 06 间距/字高 0.74 同量级，标【自定】）；同步 §P1.1 落点修正（官方 slot 为 display:contents → 挂外层 `[data-conversation-header-corner]`）与 §P1.3 落点细化（挂用户气泡 `[data-message-bubble]`，Lead 拍板） |
 | v2.2 | 2026-11-27 | ① **focus 色 `#884499` → `#9B6BFF`**（`var(--dsw-focus-ring-color)`）：review M1 实测旧值对卡片底仅 3.04:1，fix 轮按 UI 3:1 门槛改辅助紫（5.42:1），Lead 拍板；§P1.2 + §P1.7 P1-6 同步、记偏差。② **新增 P1-12 定位常数豁免行**（Lead 选 A）：`right:100%`/`left:0`/`top:50%`/`translateY(-50%)`/`border-radius:50%`/`position:*` 属实现机制、不算设计数值；豁免范围仅定位/形状常数 |
 | v2.3 | 2026-11-27 | 新增 **§P1.8 空态母题**（素材 17,316 B / 127 line 实测；水印 α 混色表；`opacity:.08`；hero 25:00 用 `label-tertiary #9C93B8` 并记偏差；「不抢标题」5 维边界）、**§P1.9 微动效**（120ms/ease-out，宿主无 motion token，取 app.asar 最高频档）、**§P1.10 P1-6 审计**（shiki 走 css-vars；`--shiki-foreground` 空需 1 条 patches；语法 9 色默认不改 + 可选映射）、**§P1.11 P1-7 审计**（三包 chrome 4045/833/71 处 token 化，无需逐面板补丁；残留为内容层色）。§P1.7 追加 P1-13/14/15，P1-12 豁免扩展到填充/背景/层叠机制 |
+| v2.3.1 | 2026-11-27 | §P1.8 补「contain/cover 实拍对比留档」（`shots/p1b-hero-contain-compare.png`）与「实现复核」表（builder `50eee43`：tertiary 实测 rgb(156,147,184)、cover/.08、shiki-foreground 空→#EDEAF7、reduced-motion 0s、素材 SHA256）；无设计值变更 |
