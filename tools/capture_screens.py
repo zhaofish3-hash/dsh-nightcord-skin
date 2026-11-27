@@ -13,6 +13,7 @@ Saves shots/p0-<n>-dark-<iter>.png + shots/p0-capture-<iter>.json.
 Auth: tools/gui_auth.py (same-origin session cookie derived from local creds).
 """
 import argparse
+import os
 import json
 import sys
 import time
@@ -128,7 +129,7 @@ def open_settings(page) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://127.0.0.1:55626")
+    ap.add_argument("--url", default=os.environ.get("DSH_GUI_URL", "http://127.0.0.1:55626"))
     ap.add_argument("--iter", default="1")
     ap.add_argument("--only", default="")
     ap.add_argument("--wait", type=int, default=6000)

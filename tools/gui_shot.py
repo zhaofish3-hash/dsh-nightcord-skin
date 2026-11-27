@@ -9,6 +9,7 @@ hard-coded for other machines; the session cookie is derived from the local
 DSH credentials file by tools/gui_auth.py.
 """
 import argparse
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -20,7 +21,7 @@ import gui_auth  # noqa: E402
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--url", default="http://127.0.0.1:55626")
+    ap.add_argument("--url", default=os.environ.get("DSH_GUI_URL", "http://127.0.0.1:55626"))
     ap.add_argument("--wait", type=int, default=6000)
     args = ap.parse_args()
 

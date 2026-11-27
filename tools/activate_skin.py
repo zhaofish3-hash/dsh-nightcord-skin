@@ -13,6 +13,7 @@ Origin 头必带（服务端校验同源）。
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 import urllib.error
@@ -34,7 +35,7 @@ def main(argv: list[str]) -> int:
 
     ap = argparse.ArgumentParser(description="切换皮肤中心当前皮肤")
     ap.add_argument("skin", help="皮肤 id；传 null 回默认主题")
-    ap.add_argument("--url", default="http://127.0.0.1:55626")
+    ap.add_argument("--url", default=os.environ.get("DSH_GUI_URL", "http://127.0.0.1:55626"))
     args = ap.parse_args(argv)
 
     base = args.url.rstrip("/")

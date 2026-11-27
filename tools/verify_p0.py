@@ -13,6 +13,7 @@ Usage:
   python tools/verify_p0.py --iter 5
 """
 import argparse
+import os
 import json
 import re
 import subprocess
@@ -48,7 +49,7 @@ def http_code(url, base):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://127.0.0.1:55626")
+    ap.add_argument("--url", default=os.environ.get("DSH_GUI_URL", "http://127.0.0.1:55626"))
     ap.add_argument("--iter", default="5")
     ap.add_argument("--skip-dump", action="store_true")
     args = ap.parse_args()
