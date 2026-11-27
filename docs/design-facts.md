@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 v2.1（2026-11-27，§P1 补 25:00 与按钮间距 8px）· 作者 architect
+> 版本 v2.2（2026-11-27，focus 色按 review M1 改 #9B6BFF；新增 P1-12 定位常数豁免）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -329,11 +329,11 @@ body::after{
 
 | 属性 | 值 | 依据 |
 |---|---|---|
-| 底缘线 | **`border-bottom: 1px solid #2A2440`（30% = `--dsw-alias-border-l1`）** | 【有据】底稿 §7.2 原文「输入卡：底缘 1px 静默线，focus 时亮 `#884499`」；颜色角色 = token-map §A3 border-l1。refs 图 07 实测原版输入条**无独立描边**（列扫描 x=936：y=123 `#41444A` → y=124 `#37393E`，无中间色像素），说明这是 25ji 化补线、不是复刻 Discord |
+| 底缘线 | **`border-bottom: 1px solid #2A2440`（30% = `--dsw-alias-border-l1`）** | 【有据】底稿 §7.2 原文「输入卡：底缘 1px 静默线，focus 时亮 `#884499`」（该 focus 色在 fix 轮按对比度门槛改为 `#9B6BFF`，见下方 focus 行）；颜色角色 = token-map §A3 border-l1。refs 图 07 实测原版输入条**无独立描边**（列扫描 x=936：y=123 `#41444A` → y=124 `#37393E`，无中间色像素），说明这是 25ji 化补线、不是复刻 Discord |
 | 线宽 1px | 1px | 【有据】§5 #10（全局 1px 线档） |
-| focus 色 | **`#884499`** | 【有据】底稿 §7.2 原文 + token-map §A11 `--dsw-alias-brand-primary = #884499`；用 `:focus-within` 触发 |
+| focus 色 | **`#9B6BFF`（`var(--dsw-focus-ring-color)`）** | 【有据·fix 轮修正】底稿 §7.2 原文写 `#884499`；review M1 实测 `#884499` 对卡片底 `#120B22` 仅 **3.04:1**（贴 3:1 门槛无余量）→ fix 轮改为辅助紫 `#9B6BFF`（对 `#120B22` **5.42:1**；token-map §1.4 辅助紫 / §B5 `--dsw-focus-ring-color`）。**偏差记录**：与底稿 §7.2 的 `#884499` 不同，理由 = UI 对比度 3:1 门槛，Lead 拍板。 |
 | 实现边界 | 只加 `border-bottom`，不整圈 `border` | 卡片圆角 28px 是宿主定的，整圈描边会改变卡片外观（越界）；P1 只补一条底缘 |
-| 实现口径（builder 实测） | 用 `border-bottom: 1px solid var(--dsw-alias-border-l1)`，**不叠写 box-shadow** | 实测宿主 computed `box-shadow` 三层柔影原样保留（不覆盖阴影）；idle 像素采样 = rgb(25,18,42)（= border-l1@30%），focus 像素 = rgb(136,68,153)（= #884499）—— 与上表两行值一致 |
+| 实现口径（builder 实测） | `border-bottom: 1px solid var(--dsw-alias-border-l1)`；`:focus-within` 时 `border-bottom-color: var(--dsw-focus-ring-color)`；**不叠写 box-shadow** | 实测宿主 computed `box-shadow` 三层柔影原样保留（不覆盖阴影）；idle 像素采样 = rgb(25,18,42)（= border-l1@30%），focus 像素 = rgb(155,107,255)（= #9B6BFF，重拍 `shots/p1-composer-focus.png`） |
 
 ### P1.3 用户轮左缘信号条
 
@@ -386,12 +386,13 @@ body::after{
 | P1-3 | `letter-spacing:0.08em` | 25:00 时钟 | refs 缝≈0.07em 同量级 + 取整【采样+自定】 |
 | P1-4 | `#857BA0` | 25:00 颜色 | token-map A2 label-caption【有据】 |
 | P1-5 | `border-bottom:1px`，色 `#2A2440` 30% | 输入卡底缘 | 底稿 §7.2 + token-map A3【有据】 |
-| P1-6 | focus `#884499` | 输入卡 focus | 底稿 §7.2 + token-map A11【有据】 |
+| P1-6 | focus `#9B6BFF`（`var(--dsw-focus-ring-color)`） | 输入卡 focus | fix 轮（review M1）：`#884499` on `#120B22` 仅 3.04:1 → 改辅助紫 `#9B6BFF`（5.42:1）；token-map §1.4 / §B5【有据·fix】 |
 | P1-7 | 左缘 `2px`，色 `#884499` | 用户轮 | 底稿 §7.2 + 图 10 留白 18px【有据】 |
 | P1-8 | `4px` 圆点，四成员色 | 侧栏会话行 | 底稿 §2.3-5 + §1.5 + 图 11/12【有据】 |
 | P1-9 | 行距 `24px`（保持）；22 不采纳 | 输入卡 | 宿主实测 24px【有据】；22【无据不采纳】 |
 | P1-10 | opacity `.08`（候选 .06/.10） | 空态母题 | 【自定】 |
 | P1-11 | `margin-right: 8px` | 25:00 与「展开右栏」按钮的间距 | 【自定，取宿主 8px 阶梯】宿主 `app.asar` 里 `gap:8px` 出现 225 次 / `gap: 8px` 232 次（间距主档），`--dsw-radius-sm = 8px`（dump 实测）同属 8px 档；refs 图 06 图标↔标题间距/标题高 = 28/38 ≈ **0.74**（icon bbox (84,68)–(127,111) 44×44、title bbox (156,75)–(336,112) 高 38）→ 12px 字高折算 ≈8.9px → 取 8px |
+| P1-12 | `position:absolute/relative`、`right:100%`、`left:0`、`top:50%`、`transform:translateY(-50%)`、`border-radius:50%` | 25:00 绝对定位 / 成员点定位圆 / 用户轮内阴影线 | **【豁免·实现机制】** 这些是 CSS 定位/形状机制常数（把元素放到锚点上的必要语法），**不算设计数值**，不参与「设计值必须回指」的口径；换布局写法就会换掉它们，与视觉设计无关。豁免范围仅限定位/形状常数：底/线/色/尺寸/间距仍按 §P1.7 其他行。 |
 
 **P1 里不在上表的数值一律不许进 skin/**（含 padding/margin/gap/transition 时长）。若实现需要新增，先补本表并写清分级。
 
@@ -418,3 +419,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v1.3 | 2026-11-27 | 新增「已交付文件卡」条目（§3.6 + §5 #18），依据 Lead 像素实测；颜色角色 = token-map §A1 bg-2 / §B4 link |
 | v2.0 | 2026-11-27 | 新增 **§P1**：P1 细节数值依据（25:00 时钟 / 输入卡底缘与 focus / 用户轮左缘 2px / 成员色 4px 圆点 / 输入卡行距 24 vs 22 判断 / 空态母题透明度），P1 全部 patches 直给、不新增 token |
 | v2.1 | 2026-11-27 | §P1 补 **P1-11**：25:00 与按钮间距 `margin-right: 8px`（宿主 8px 阶梯 + 图 06 间距/字高 0.74 同量级，标【自定】）；同步 §P1.1 落点修正（官方 slot 为 display:contents → 挂外层 `[data-conversation-header-corner]`）与 §P1.3 落点细化（挂用户气泡 `[data-message-bubble]`，Lead 拍板） |
+| v2.2 | 2026-11-27 | ① **focus 色 `#884499` → `#9B6BFF`**（`var(--dsw-focus-ring-color)`）：review M1 实测旧值对卡片底仅 3.04:1，fix 轮按 UI 3:1 门槛改辅助紫（5.42:1），Lead 拍板；§P1.2 + §P1.7 P1-6 同步、记偏差。② **新增 P1-12 定位常数豁免行**（Lead 选 A）：`right:100%`/`left:0`/`top:50%`/`translateY(-50%)`/`border-radius:50%`/`position:*` 属实现机制、不算设计数值；豁免范围仅定位/形状常数 |
