@@ -129,8 +129,9 @@ body {
 }
 
 /* ══ P1 细节层（L3，只动 patches，不新增 token 名）══════════════════════════
-   数值依据：docs/design-facts.md **§P1（v2.1）**，逐条对应 §P1.7 数值总表
-   （P1-1..P1-11，全部有行；无表外数值）。
+   数值依据：docs/design-facts.md **§P1（v2.1+）**。P1 设计数值全部有 §P1.7 出处
+   （P1-1..P1-11）；定位/形状常数（0/50%/100%/-50%/50% 圆角）属实现机制，
+   见 §P1.7 **P1-12 豁免行**。
    DOM 锚点均为 live 实测（0.2.2-rc.5），不用哈希类名。 */
 
 /* ── 14. P1-1 25:00 时钟母题（§P1.1 / §P1.7 P1-1..P1-4、P1-11）
@@ -148,7 +149,7 @@ body [data-conversation-header-corner]::before {
   right: 100%;
   top: 50%;
   transform: translateY(-50%);
-  margin-right: 8px; /* §P1.7 P1-11【自定，取宿主 8px 阶梯】 */
+  margin-right: 8px; /* 与按钮间距 8px：§P1.7 P1-11【自定，宿主 8px 阶梯】 */
   font-size: 12px; /* §P1.7 P1-1【有据】宿主 xxs-12 */
   line-height: 16px; /* §P1.7 P1-2【自定候选】；有据替代 = 18px */
   letter-spacing: 0.08em; /* §P1.7 P1-3【采样+自定】 */
@@ -167,7 +168,10 @@ body [data-composer-card='true'] {
 }
 
 body [data-composer-card='true']:focus-within {
-  border-bottom-color: #884499; /* §P1.7 P1-6 */
+  /* fix 轮（review M1）：底稿 §7.2 的 #884499 对卡片底 #120B22 只有 3.04:1，
+     贴 3:1 无余量 → 改用 token --dsw-focus-ring-color（#9B6BFF，5.42:1）；
+     §P1.7 P1-6（fix 轮）+ design-facts §P1.2 同步由 architect 更新。 */
+  border-bottom-color: var(--dsw-focus-ring-color);
 }
 
 /* ── 16. P1-3 用户轮左缘 2px 信号条（§P1.3 / §P1.7 P1-7）
