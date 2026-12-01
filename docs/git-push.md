@@ -12,13 +12,14 @@
 
 | 项 | 结论 |
 |---|---|
-| 当前远程 | **未配置**（`git remote -v` 为空）——推之前需先添加 |
-| 分支 | `main`（单分支，70 次提交，无其它本地分支） |
-| 标签 | `p0-v0.1.0` / `p2-v0.2.0` / `p4-v0.4.0` / `p9-v0.5.0` |
+| 当前远程 | `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`（公开） |
+| 远端内容 | 只有 `main` 一条线性历史，起点是**脱敏快照**；本地开发史不在远端 |
+| 本地分支 | `main`（完整开发史，**不推**）/ `public`（对外快照，最新一条已在远端） |
+| 标签 | 本地 `p0-v0.1.0` / `p2-v0.2.0` / `p4-v0.4.0` / `p9-v0.5.0` —— **不推**（指向的旧提交里带真实截图） |
 | 分发包 | `dist/nightcord-at-25-v0.4.0.zip`（11 文件，纯 CSS，无 hooks） |
 | 本地自用 | `dist/nightcord-at-25-v0.5.0.zip`（13 文件，含受信 hooks.mjs） |
-| **不推的东西** | `dist/`（分发包）、`shots/tokens-*`（过程快照）、`docs/research-prompts.md` |
-| 推之前必跑 | `python tools/release.py check`（21 项完整性巡检） |
+| **不推的东西** | `dist/`、`shots/`（整目录，截图含真实会话标题与工作区名）、`refs/`、`docs/research-prompts.md` |
+| 推之前必跑 | `python tools/release.py check`（31 项完整性巡检） |
 
 ---
 
@@ -34,7 +35,7 @@ provenance，宿主要判 tampered 并拒绝执行 hooks。
 ```bash
 cd <repo>
 
-# 1) 完整性巡检（21 项：静态契约 / 清单 / manifest / 资产 / 预览 / 凭据 /
+# 1) 完整性巡检（31 项：静态契约 / 清单 / manifest / 资产 / 预览 / 凭据 /
 #    部署一致 / 文档数字 / git 干净）
 python tools/release.py check
 
@@ -49,81 +50,73 @@ python tools/release.py check
 
 ---
 
-## 2. 配置远程仓库
+## 2. 远程与身份
 
-### 2.1 在远端建仓
+### 2.1 远端现状
 
-在 GitHub / Gitee 上新建一个**空仓库**（不要勾选 "Add a README"，否则历史会冲突）。
+公开仓库已建好并已推送首条脱敏快照：
 
-建议：
+- 地址：`https://github.com/zhaofish3-hash/dsh-nightcord-skin`
+- 可见性：Public
+- 远端 `main`：一条线性历史，起点是「脱敏快照」提交，不含本地开发史与旧截图
 
-- 仓库名：`dsh-nightcord-skin`
-- 描述：`PJSK《25時、ナイトコードで。》同人配色皮肤（DSH / DeepSeek Harness）`
-- 可见性：**Public**（本项目是同人作品，欢迎协作）或 Private（自用）
-
-### 2.2 添加 remote
+### 2.2 remote 已配置
 
 ```bash
-cd <repo>
-
-# SSH（推荐，无需每次输密码）
-git remote add origin git@github.com:<你的账号>/dsh-nightcord-skin.git
-
-# 或 HTTPS
-git remote add origin https://github.com/<你的账号>/dsh-nightcord-skin.git
-
-# 确认
 git remote -v
-# origin  git@github.com:<你的账号>/dsh-nightcord-skin.git (fetch)
-# origin  git@github.com:<你的账号>/dsh-nightcord-skin.git (push)
+# origin  https://github.com/zhaofish3-hash/dsh-nightcord-skin.git (fetch)
+# origin  https://github.com/zhaofish3-hash/dsh-nightcord-skin.git (push)
 ```
 
-### 2.3 身份确认（防止提交作者信息错乱）
+换机器时补一次：`git remote add origin https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`，
+凭据走 Windows 凭据管理器里已有的 `git:https://zhaofish3-hash@github.com`。
 
-```bash
-git config user.name  "你的名字"
-git config user.email "你的邮箱@example.com"
-```
+### 2.3 提交作者
 
-仓库当前值是 `Python Learner / python.learner@example.com`（占位）。
-**推之前改成你自己的**，否则提交历史里会留下错误的作者信息。
-
-> 只想改这个仓库、不影响全局：`git config user.name ...`（在仓库目录下执行即可）。
+本地仓库配置仍是占位值（`Python Learner / python.learner@example.com`），
+但**公开快照的提交作者显式写死为** `zhaofish3-hash <252742527+zhaofish3-hash@users.noreply.github.com>`，
+由 `tools/publish_public.ps1` 注入，不依赖本地 `git config`。
 
 ---
 
 ## 3. 推送
 
-### 3.1 首次推送
+### 3.1 为什么本地 main 不推
 
-```bash
+本地 `main` 有完整开发史，早期提交里存的是**带真实会话标题的验收截图**和本机绝对路径。
+这些内容进了远端就撤不回来（fork、缓存、Event API 都会留副本），所以远端只收**当前工作区的脱敏快照**。
+
+### 3.2 发布一条新快照
+
+```powershell
 cd <repo>
 
-git status                  # 确认工作区干净（research-prompts.md 除外，它已被忽略策略放行）
-git log --oneline -3        # 确认要推的提交
-git push -u origin main
+# 1) 先看清楚要发布什么（被忽略的 dist/ shots/ refs/ 不会进快照）
+git status
+
+# 2) 巡检
+python tools/release.py check
+
+# 3) 预演：只建提交不推
+pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明" -DryRun
+
+# 4) 正式推
+pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
 ```
 
-`-u` 建立上游追踪，之后直接 `git push` 即可。
+脚本做的事：`git add -A` → 取当前索引成树 → 以 `public` 为父建提交 →
+推 `public:refs/heads/main` → 更新本地 `public` 分支。
+另外它会**拦下** `shots/`、`dist/`、`refs/`、`docs/research-prompts.md` —— 出现即报错退出。
 
-### 3.2 后续推送
+### 3.3 标签与历史
 
 ```bash
-git add -A -- . ':!docs/research-prompts.md'
-git commit -m "..."
-git push
+# 不要推：这些标签指向的旧提交里带真实截图
+# git push origin --tags
 ```
 
-### 3.3 推标签（版本发布）
-
-标签是**发布动作**，建议只在确认版本验收通过后推：
-
-```bash
-# 本仓库的标签约定：p<阶段>-v<版本>，见既有 p0-v0.1.0 / p2-v0.2.0
-git push origin p4-v0.4.0     # 分发版标记
-git push origin p9-v0.5.0     # 自用版标记（可选）
-git push origin --tags        # 或一次推全部
-```
+远端只保留线性快照历史。要用某个阶段的代码，从本地标签 checkout，
+或本地跑 `python tools/release.py pack --ref p4-v0.4.0` 重新出包。
 
 ---
 
@@ -207,15 +200,14 @@ DSH_GUI_URL=http://127.0.0.1:<port> python tools/release.py verify
 ## 6. 推送前自检清单
 
 ```
-□ python tools/release.py check           → 21/21 PASS
-□ git status                              → 工作区干净
-□ git config user.name / user.email       → 已改成你的身份
-□ git remote -v                           → origin 已配置
-□ 确认 .gitignore 覆盖 dist/ 与 shots/tokens-*
-□ 若改过 hooks/manifest：已跑 sign_provenance.py
-□ 若发版：标签已建（p<阶段>-v<版本>）
-□ 分发包用的是 v0.4.0（不含 hooks/provenance）
+□ python tools/release.py check           → 31/31 PASS
+□ git status                              → 知道这次要发布哪些文件
+□ 确认 shots/ dist/ refs/ research-prompts 不在索引里（publish_public.ps1 会兜底拦）
+□ 新预览图里没有真实会话标题 / 工作区名 / 用户名（肉眼过一遍 4 张）
+□ 若改过 hooks/manifest/patches：已跑 sign_provenance.py
+□ pwsh -File tools/publish_public.ps1 -Message "..." -DryRun  → 看文件数对不对
 ```
+
 
 ---
 
