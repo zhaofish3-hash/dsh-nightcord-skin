@@ -49,23 +49,34 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 
 ### 1.3 当前交付物
 
-`skin/` 目录（10 个文件，可直接分发）：
+`skin/` 目录（**13 个文件**，其中 11 个为纯 CSS 分发物、2 个为 P9 受信通道）：
 
 ```
-skin/skin.json                 manifest v2，version 0.5.0，preview 空态一对，attribution
+skin/skin.json                 manifest v2，version 0.5.0，preview 空态一对，attribution，facets.client
 skin/hooks.mjs                 P9 受信脚本：三色点一键切换宿主明暗（唯一 JS 通道）
 skin/dsh-market.provenance.json 本项目自签的可执行身份锁（宿主 hooks 信任门禁需要）
 skin/skin.css                  生成物：278 条声明 = :root(light 139) + body[data-ds-dark-theme](dark 139)，13,919 B
-skin/patches.css               L3 结构补丁：63 条规则 / 31 个编号节 / !important 4 / [class*=] 0
+skin/patches.css               L3 结构补丁：73 条规则 / 34 个编号节 / !important 4 / [class*=] 0
 skin/assets/empty-sekai.svg    自绘空态线稿，17,316 B（SHA256 67682FE8…E745D）
-skin/preview/light-empty.jpg   1440×900 RGB，258.2 KB
-skin/preview/dark-empty.jpg    215.7 KB
-skin/preview/light-long.jpg    349.0 KB
-skin/preview/dark-long.jpg     327.5 KB
+skin/assets/nightcord-moon.svg 自绘月牙笑脸，462 B
+skin/preview/light-empty.jpg   1440×900 RGB，256.2 KB
+skin/preview/dark-empty.jpg    210.2 KB
+skin/preview/light-long.jpg    389.4 KB
+skin/preview/dark-long.jpg     395.3 KB
 skin/README.md + README.zh.md  分发说明（中英）
 ```
 
-部署副本：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（与仓库 `skin/` **逐字节一致**，10 文件 SHA256 全同）。
+部署副本：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（与仓库 `skin/` **逐字节一致**，13 文件 SHA256 全同）。
+
+**两个分发包**（`dist/`，不入库）：
+
+| 包 | 内容 | 用途 |
+|---|---|---|
+| `nightcord-at-25-v0.4.0.zip` | 11 文件，**纯 CSS**（无 hooks/provenance） | **对外分发**（tag `p4-v0.4.0`） |
+| `nightcord-at-25-v0.5.0.zip` | 13 文件，含受信 hooks + 自签 provenance | **本机自用**（tag `p9-v0.5.0`） |
+
+打 v0.4.0 分发版：`python tools/release.py pack --ref p4-v0.4.0`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
+推送指南：`docs/git-push.md`；任务报告：`docs/task-report.md`。
 
 ---
 
@@ -395,8 +406,10 @@ DSH 升级会换宿主 DOM/CSS，皮肤**静默失效**（不报错、只是样�
 ## 8. 验证与验收（工具 / 命令 / 判据）
 
 > **发布前先跑完整性巡检**（一次覆盖静态契约 / 分发物清单 / manifest / 资产 / 预览规格 /
-> 凭据泄漏 / 部署一致 / 文档数字 / git 干净，共 21 项，失败即终止）：
+> 凭据泄漏 / 部署一致 / 文档数字 / 交付文档 / 两个分发包 / git 干净，共 31 项，失败即终止）：
 > `python tools/release.py check`
+
+> **要推送到远端**看 `docs/git-push.md`；**要看项目全貌与各阶段结论**看 `docs/task-report.md`。
 
 
 ### 8.1 工具一览（`tools/`）
@@ -413,6 +426,10 @@ DSH 升级会换宿主 DOM/CSS，皮肤**静默失效**（不报错、只是样�
 | `gui_theme.py` | 宿主明暗切换 helper（设置 UI：账号菜单→设置→通用设置→外观） | 被其他脚本 import |
 | `capture_screens.py` | 8 屏验收截图（1440×900） | `--iter`、`--only` |
 | `capture_preview.py` | 4 张商店预览（明暗 × 空态/长对话） | `--only empty\|long\|both` |
+| `release.py` | 发布流水线：巡检 / 打包 / 安装 / 校验 | `check`、`pack [--ref <git-ref>]`、`install [--zip <path>]`、`verify`、`all` |
+| `sign_provenance.py` | 生成 `skin/dsh-market.provenance.json`（改 hooks/manifest 后**必跑**） | 无参数 |
+| `accept_p9.py` | P9 两轮验收（显示与位置 / 回归），22 项 | 需 `DSH_GUI_URL` |
+| `accept_v040.py` | v0.4.0 分发版实机验收（装 → 核 → 装回自用版），21 项 | 需 `DSH_GUI_URL` |
 | `activate_skin.py` | 切换 active 皮肤（POST API） | `nightcord-at-25` / `null` |
 | `asar_extract.py` | 只读解析 Electron `app.asar`（查宿主 token/源码） | `<asar> list/read …` |
 | `scan_default_colors.py` / `scan_offpalette.py` | 截图默认蓝/离色扫描（P0 遗留） | `<png>` |

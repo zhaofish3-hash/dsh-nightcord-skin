@@ -58,13 +58,17 @@ Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 
 ```
 skin/               The skin itself (distributable as-is)
-  skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution
+  skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution, facets.client (P9)
   skin.css          Generated: :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 decls)
   patches.css       L3 structural patches (light base + dark override, no [class*=] hash classes)
-  assets/           Self-drawn empty-sekai.svg (17,316 B)
+  hooks.mjs         P9 trusted script: one-click dark/light toggle on the three dots (the only JS channel)
+  dsh-market.provenance.json  Executable-identity lock (host hooks trust gate; self-signed)
+  assets/           Self-drawn empty-sekai.svg (17,316 B) + nightcord-moon.svg (crescent face)
   preview/          4 previews at 1440×900: light/dark × empty/long conversation
-docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map, delivery spec, reports
-tools/              Validation / generation / screenshots / token snapshots
+docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
+                    git-push (push guide), task-report (task report), delivery spec, reports
+tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
+dist/               Packaged artifacts (not tracked): v0.4.0 distributable / v0.5.0 local build
 shots/              Acceptance screenshots (not distributed with the skin)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
@@ -114,6 +118,45 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
 - Skin loader: `@linxin666/dsh-client-ui-skin-center` (Apache-2.0); only its `contracts/` are used, the
   plugin is not modified.
 - `refs/` and `shots/` are not distributed; `skin/` contains no official assets.
+
+## Packaging & install
+
+```powershell
+python tools/release.py all     # integrity check → pack → install → verify
+```
+
+Artifacts land in `dist/nightcord-at-25-v<version>.zip` (only `skin/`, byte-reproducible);
+installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightcord-at-25\`
+(the official shape of a DSH community skin — the previous version is backed up to
+`%USERPROFILE%\.dsh\backups\`).
+
+### Two versions: distributable vs local-only
+
+| | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
+|---|---|---|
+| Tag | `p4-v0.4.0` | `p9-v0.5.0` |
+| Files | **11** (pure CSS) | **13** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
+| Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
+| Best for | **sharing / distribution** | **this machine** |
+
+```powershell
+# Pack the v0.4.0 distributable (reproduced from the git tag; leaves the worktree and the
+# installed build untouched)
+python tools/release.py pack --ref p4-v0.4.0
+
+# Install a specific build
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+```
+
+> v0.4.0 is pure CSS (no JS) and is safe to hand to others. v0.5.0's `hooks.mjs` depends on a
+> **self-signed** executable-identity lock (the host gates hooks from user-directory skins);
+> for public distribution the provenance should be minted by the official marketplace, so
+> v0.5.0 stays local.
+
+### Pushing to a remote
+
+See **`docs/git-push.md`** (remote setup / what to push / version split / pre-push checklist /
+FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 
 ## Acceptance status
 

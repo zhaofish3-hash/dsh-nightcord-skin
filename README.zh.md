@@ -49,13 +49,17 @@
 
 ```
 skin/               皮肤本体（可直接分发）
-  skin.json         清单 v2：明暗说明、preview 空态一对、attribution
+  skin.json         清单 v2：明暗说明、preview 空态一对、attribution、facets.client（P9）
   skin.css          生成物：:root（light 139 条）+ body[data-ds-dark-theme]（dark 139 条）
   patches.css       L3 结构补丁（light 基础 + dark 覆盖，无 [class*=] 哈希类名）
-  assets/           自绘 empty-sekai.svg（空态线稿，17,316 B）
+  hooks.mjs         P9 受信脚本：三色点一键切换宿主明暗（唯一 JS 通道）
+  dsh-market.provenance.json  可执行身份锁（宿主 hooks 信任门禁需要，自签）
+  assets/           自绘 empty-sekai.svg（空态线稿，17,316 B）+ nightcord-moon.svg（月牙笑脸）
   preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
-docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、交付规格、验收报告
-tools/              校验 / 生成 / 截图 / token 快照工具
+docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、
+                    git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
+tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
+dist/               打包产物（不入库）：v0.4.0 分发版 / v0.5.0 自用版
 shots/              验收截图（不随皮肤分发）
 refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
 ```
@@ -111,9 +115,34 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校验
 ```
 
-打包产物 `dist/nightcord-at-25-v<version>.zip`（只含 `skin/` 11 个文件，字节可复现）；
+打包产物 `dist/nightcord-at-25-v<version>.zip`（只含 `skin/`，字节可复现）；
 安装即把普通目录放进 `%USERPROFILE%\.dsh\skins\nightcord-at-25\`（DSH 社区皮肤的官方形态，
 旧版本自动备份到 `%USERPROFILE%\.dsh\backups\`）。
+
+### 两个版本：分发版 vs 本地自用版
+
+| | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
+|---|---|---|
+| 标签 | `p4-v0.4.0` | `p9-v0.5.0` |
+| 文件数 | **11**（纯 CSS） | **13**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
+| 主题切换 | 跟随宿主外观设置 | **三色点一键切换暗/亮** |
+| 适合 | **对外分发 / 分享** | **本机自用** |
+
+```powershell
+# 打 v0.4.0 分发版（从 git 标签复现，不动工作区与当前安装版）
+python tools/release.py pack --ref p4-v0.4.0
+
+# 装指定版本
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+```
+
+> v0.4.0 是纯 CSS（无 JS），适合直接分发给他人；v0.5.0 的 `hooks.mjs` 依赖
+> **自签**的可执行身份锁（宿主对用户目录皮肤的信任门禁），对外分发应由官方市场
+> 流程铸造 provenance，故留本机自用。
+
+### 推送到远端
+
+见 **`docs/git-push.md`**（配置 remote / 推哪些 / 两版本分工 / 自检清单 / 常见问题）。
 
 ## 验收状态
 

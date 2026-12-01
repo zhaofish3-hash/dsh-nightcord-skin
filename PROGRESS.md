@@ -276,6 +276,27 @@
   HANDOFF §6.5、NOTICE（provenance 为本项目自签，如实登记）、README×4。
 - 2026-12-01 交接：新增 **`HANDOFF.md`**（全量项目交接：环境事实 / 加载机制 / 冻结口径 / 修改 recipes /
   验证验收 / 风险坑 / 换 harness 自检 / 速查），供另一 harness 直接接手；未改 `skin/`。
+- 2026-12-02 **发布文档与双版本分发包**：
+  - 新增 **`docs/git-push.md`**（推送指南：远程配置 / 推哪些与不推哪些 / 两版本分工 /
+    推送前自检清单 / 常见问题 / 端口探测脚本）；新增 **`docs/task-report.md`**（任务报告：
+    需求对照 / P0–P9 阶段流水 / 关键技术决策 / 验收数据 / 遗留事项 / 复现方式）。
+  - 工具增强：`release.py` 新增 `pack --ref <git-ref>`（**从任意 git 标签/commit 打包**，
+    不动工作区与已安装版本）与 `install --zip <path>`（装指定包）；巡检从 21 项扩到 **31 项**
+    （新增：交付文档存在与内容齐全、v0.4.0 包为纯 CSS 且行尾全 LF、v0.5.0 含 hooks）。
+    新增 `tools/accept_v040.py`（v0.4.0 分发版实机验收 21 项）。
+  - 打标签 `p4-v0.4.0`（= `5b35f5c`）与 `p9-v0.5.0`（= `a855c30`）。
+  - **v0.4.0 分发包**：`dist/nightcord-at-25-v0.4.0.zip`（11 文件 / 1143.0 KB /
+    SHA256 `3c34d1df…6bcab55`），**纯 CSS、无 hooks、无自签 provenance**，行尾全 LF，
+    解压后与 `5b35f5c:skin/` 逐字节一致，两次打包字节相同。
+    ⚠ 旧包是 CRLF 时代产物（skin.json/README 为 CRLF），已用新工具从 git 重新生成。
+  - **v0.5.0 自用包**：`dist/nightcord-at-25-v0.5.0.zip`（13 文件 / 1148.4 KB /
+    SHA256 `867839ed…2f95cd3`），含受信 `hooks.mjs` + 自签 provenance，**留本机自用**。
+  - 实机验收 21/21：v0.4.0 装上后 catalog 收录（origin=user, warnings=[]）、active 指向、
+    明暗各 5 项渲染核对（字标 nightcord / 三色点 27×7 / `>` 前缀 / Noto 栈 / .02em）全对、
+    console 0；随后装回 v0.5.0，一键换肤按钮在位。
+  - 文档同步：README 中英（新增「打包与安装」章节 + 两版本分工 + 目录结构补 hooks/provenance/dist）、
+    HANDOFF（交付物清单修正为 13 文件、补两包说明与新工具、§8 巡检项数 21→31）、PROGRESS。
+  - **未 push**（仓库未配置 remote，等用户决定远端地址）。
 - 2026-12-01 21:5x **P3 调研（只读）**：读 `Nightcord界面考古清单.md`（38 条实测）与 11-28 的
   `design/01-visual-system.md`（视觉系统规范 v1.0）；对官方作业風景帧 `sagyofukei_120.png`（989×556）
   做像素取样，得到官方真实紫阶（**P700 `#3E365A` / P600 `#4F4869` / P400 `#6B6680`**）与三色圆点
