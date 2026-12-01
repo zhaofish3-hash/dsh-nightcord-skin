@@ -289,6 +289,17 @@
   母题逐条依据 / 宿主依赖与回归 / **§P3.8 诚实登记 8 项做不了或近似的官方特征**）、
   `docs/token-map.md` v3.0（§0.1/0.2/0.3/0.4 同步、§E 增 `--dsw-font-family`、§G.3 重算、§H 记录）。
   未覆盖：P3 独立评审/验收报告（reviewer/verifier 双轮）、上架工坊发布流程、preview 隐私裁剪（仍待用户决定）。
+- 2026-12-01 22:4x **P4 侧栏字标替换为「nightcord」**（v0.3.1）：先做**来源判定**——live 实测确认
+  「DeepSeek HARNESS」在 DOM 里是 `<svg>` 矢量图（`brandTextNodes = []`，槽位
+  `data-slot='sidebar.brand.name'`、rect `[45,24,156,24]`），CSS 不能改字，只能「藏图 + 生成字」；
+  官方语义槽位可用 → 不写哈希类名。实现：`patches.css` §31 两条规则（`svg{display:none}` +
+  `::after{content:'nightcord'}`），字阶沿用原槽位计算值 18px/600/ls .72px、颜色 `inherit`（随主题），
+  起点 x=45 与原字标一致。**两轮验收**：轮 1 显示与位置（明暗 ::after content/字阶/颜色一致、
+  文本占位 `[45,24,92,24]`、像素差异 812/757 证明文字确实渲染、三色点与周边坐标零位移）；
+  轮 2 回归（静态 32/32、品牌按钮 aria/快捷键/box 未变且可点、侧栏折叠 280→55→280 且折叠态无孤立文字、
+  hover 描边语法仍在、console error 0、明暗 token 335/0/0、部署 10/10 一致）。
+  顺带修：`tools/_p3_preview.py` 上一轮把 `dark-long` 拍成了空态（主题循环里没重新进会话）→ 已修并重拍 4 张。
+  依据 `docs/design-facts.md §P4`（v3.1）。**未 push**。
 
 ## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）—— **已于 2026-11-27 20:3x 解除**
 

@@ -1366,6 +1366,81 @@ hover 语法改为**描边承担识别、填充只做 3% 微调**（官方 §1.2
 
 ---
 
+## §P4 P4 · 侧栏字标替换为「nightcord」（v3.1，2026-12-01）
+
+> **任务**：把 DSH 侧栏顶栏的宿主品牌字标「DeepSeek HARNESS」在**同一位置**换成 `nightcord`，
+> 保持现有布局、样式与 P3 的忠实还原效果不变；改动前先判定「这段文字的来源与可修改性」。
+
+### P4.1 来源判定（live 实测，`tools/_p4_brand_recon.py`）
+
+| 层级 | 实测结果 |
+|---|---|
+| 顶栏容器 | `div[data-dsh-surface='sidebar'] [data-window-drag='true']`（官方锚点）= 侧栏 logoRow，rect `[8,6,264,60]` |
+| 品牌按钮 | `row > button`（`aria-label="新建会话"`、`aria-keyshortcuts="Control+Alt+N"`）= 「品牌 / 新建会话」按钮，rect `[16,24,220,24]` |
+| 鲸鱼标 | `span[data-slot='sidebar.brand.mark']` → `<svg width="24" height="17.66">`，rect `[16,27,24,18]` |
+| **字标本体** | `span[data-slot='sidebar.brand.name']` → `<svg width="156" height="24">`，rect `[45,24,156,24]` |
+| **是否有文本节点** | **没有**：`brandTextNodes = []` → 「DeepSeek HARNESS」是 **SVG 矢量图**，不是可编辑文字 |
+
+**结论**：这段「文字」在 DOM 里是图片，CSS 无法改字，只能「藏图 + 生成字」。
+好消息是宿主提供了**官方语义槽位**（`data-slot='sidebar.brand.name'`），无需哈希类名即可定位；
+字标整体位于 `aria-hidden="true"` 的 brandIdentity 内 → 替换后的生成文本同样不进无障碍树。
+
+### P4.2 实现（`skin/patches.css` §31）
+
+```css
+body [data-slot='sidebar.brand.name'] > svg { display: none; }   /* 藏矢量字标 */
+body [data-slot='sidebar.brand.name']::after {                    /* 生成 nightcord */
+  content: 'nightcord';
+  font-size: 18px; font-weight: 600; letter-spacing: 0.72px; line-height: 24px;
+  color: inherit; font-family: var(--dsw-font-family);
+}
+```
+
+取值全部沿用**原字标槽的计算值**（实测）：18px / line-height 24px / 600 / letter-spacing 0.72px；
+颜色用 `inherit`（dark = `#FFFFFF`，light = `#2A2440`），随宿主主题自动切换，不写死。
+字标槽在宿主里是**内联样式** `display: contents`（作者表压不过），因此不改它的 display：
+`display:contents` 元素的 `::after` 由父级 flex 行承载，起排位置与原 `<svg>` 完全一致（x=45）。
+
+### P4.3 验收（两轮，`tools/_p4_accept.py`）
+
+**轮 1 · 显示与位置**
+
+| 项 | dark | light |
+|---|---|---|
+| 生成文本 | `::after` content = `"nightcord"` | 同 |
+| 字阶 | 18px / 600 / ls 0.72px / lh 24px | 同 |
+| 颜色 | `rgb(255,255,255)` | `rgb(42,36,64)`（墨紫） |
+| 文本占位 | `[45,24,92,24]` → **起点 x=45 与原字标一致** | 同 |
+| 原 svg | `display:none` | 同 |
+| 像素验证 | 字标区与底色差异像素 **812** → 文字确实渲染 | **757** |
+| 三色点 | 27×7 @ right:36px（未位移） | 同 |
+| 周边坐标 | 折叠钮 `[244,22,28,28]`、工作区头 `[8,260,268,36]`、`> ` 前缀、输入条 `[464,443,774,115]` / 圆角 12px、选中行填充 `#4F4869` | 选中行 `#E0D9F0` |
+
+**轮 2 · 回归**
+
+| 项 | 结果 |
+|---|---|
+| 静态 | `check_skin` PASS（4 已知 WARN）/ `test_skin` 32/32 / `gen --check` 字节一致 |
+| 品牌按钮 | aria-label、快捷键、box 均未变；点击后字标仍为 `nightcord`，hero 与输入条不受影响 |
+| 侧栏折叠 | 280px → 折叠 55px（rail）→ 再展开 280px；折叠态下宿主移除字标槽，**不产生孤立文字** |
+| hover 语法 | 会话行 hover = 底 `#4F4869` + 白 3% 渐变 + 内描边 1px 白 20%（描边给识别、填充给面） |
+| 其他母题 | 三色点 27×7、头部时钟 `[1400,11,28,28]`、字体 Noto Sans SC、字距 0.32px 均未变 |
+| console | 皮肤归属 error **0** |
+| token 回归 | 明暗均 **body 335 / 官方缺失 0 / 颜色语义残留 0** |
+| 部署 | repo ↔ `~/.dsh/skins/nightcord-at-25` 10 文件 SHA256 全同 |
+
+### P4.4 已知副作用与未做项
+
+| 项 | 状态 |
+|---|---|
+| 字标行宽度 | 由 185px 收为 121px（字变短的自然结果）；行内其余元素（折叠钮、三色点）位置不变 |
+| 鲸鱼标（DeepSeek logo） | **保留未动**（按需求只换文字）；若也要换，需另出一版图形资产 |
+| 窗口标题 / 浏览器标签页 | 仍是宿主自带（`<title>DeepSeek Harness</title>`），CSS 无法改 |
+| 「新建会话」按钮语义 | 未变（aria-label + 快捷键原样），生成文本在 aria-hidden 子树内 → 无障碍树不变 |
+
+
+---
+
 ## 6. 采样复现（可重跑）
 
 ```powershell
@@ -1399,3 +1474,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.5.2 | 2026-11-27 | **P2 实现期修正登记（docs-only，无 token 值变更）**：§P2.5 追加第 **25** 条——代码块 banner 语言标签/图标在 light 下命中宿主主题化文字色（label-tertiary 3.47:1 / label-secondary 2.13:1），patches 新增 2 条规则钉 `#EDEAF7`（16.64）/ `#C9C2DC`（11.5），两主题同值、只改 banner 不进入 `[data-code-block-content]`、shiki 9 色不变；§P2.6 追加偏差行（dark 标签 6.84→16.64）；§P2.3.4 WCAG 表补 banner 两行；§P1.12 新增第 8 个非契约锚点 `[data-code-block-banner='true']`、升级回归清单 6→7 项；实现 builder `05470fc` |
 | v2.5.3 | 2026-11-27 | reviewer P2 复审精度收尾（docs-only，无 token 值 / 作用范围变更）：① §P2 段头版本由 v2.5.1 对齐到文首版本；② §P2.3.1 正文口径由「17 组」改为「**17 个 token × 4 面 = 68 组实算**」，并说明表内按同值合并显示为 12 行（accent-ink 覆盖 4 个、ink-2/ink-caption 各覆盖 2 个）；③ `docs/p2-delivery-spec.md §3.4` preview 规格改为实现终值（q100 + 4:4:4、演示会话、`fd1a52c` / `.team/builder/p2-preview.md`） |
 | v3.0 | 2026-12-01 | **P3 Nightcord 母题层与官方色板落地**：新增 §P3（官方窗口像素采样色板 P700/P600/P500/P400 + P300/P200/P100/P50；dark token 101 处重铸；选中态改整条填充；线色改浅墨；状态色提亮到正文级；light 仅改选中填充）；新增母题：三色圆点、侧栏 hover/press 描边语法、">" 分组前缀、Noto Sans 字体栈 + 0.02em + tabular-nums、输入条 12px 圆角、官方成员描边色、静止缺口环；§P3.8 诚实登记 8 项做不了/近似的官方特征 |
+| v3.1 | 2026-12-01 | **P4 侧栏字标替换为 nightcord**：先做来源判定（live 实测：字标是 <svg> 矢量图，无文本节点；官方槽位 data-slot=sidebar.brand.name 可用），再「藏图 + ::after 生成字」，字阶沿用原槽位计算值（18px/600/ls .72px）、颜色 inherit 随主题；新增 patches §31；两轮验收（显示与位置 / 回归）全过，明暗 token 335-0-0、console 0、部署 10/10 一致；鲸鱼标、窗口标题未动 |

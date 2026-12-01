@@ -643,3 +643,36 @@ body div:has(> span > [data-slot='conversation.hero.brand.mark'])::before {
   opacity: .20; /* 官方：静止、极淡 */
   pointer-events: none;
 }
+
+/* ── 31. P4-1 侧栏字标：把宿主的品牌字标换成「nightcord」（原位替换）
+   来源判定（live 实测，DSH 0.2.2-rc.5，tools/_p4_brand_recon.py）：
+   · 侧栏顶栏 logoRow = div[data-dsh-surface='sidebar'] [data-window-drag='true']（官方锚点），
+     其第一个 <button> 是「品牌 / 新建会话」按钮：aria-label="新建会话"、aria-keyshortcuts="Control+Alt+N"；
+   · 可见的「DeepSeek HARNESS」**不是文本节点**（brandTextNodes = []），而是 <svg> 矢量字标
+     （span[data-slot='sidebar.brand.name'] 内 <svg width="156" height="24">）→ CSS 无法「改字」，
+     只能「藏图 + 生成字」；
+   · 官方语义槽位可用，无需哈希类名：data-slot='sidebar.brand.name'（字标）/ 'sidebar.brand.mark'（鲸鱼标）。
+   做法与还原度：
+   · 字标槽在宿主里是 inline style `display: contents`（内联样式，作者表压不过 → 不改它的 display，
+     保持宿主布局模型；display:contents 元素的 ::after 由父级 flex 行承载，位置与原 svg 完全一致）；
+   · 槽内 <svg> display:none（隐藏矢量字标；原字标 156px 的占位随之消失，
+     故字标行整体宽度由 185px 收为 121px——字变短的自然结果，行内其余元素位置不变）；
+   · ::after 生成 'nightcord'，字阶沿用原字标槽的计算值：18px / line-height 24px / 600 /
+     letter-spacing 0.72px / color:inherit（dark = #FFFFFF，light = #2A2440，随宿主主题自动切换）；
+   · 位置：字标槽原本位于 x=45（鲸鱼标 24px + 间距之后），::after 从同一位置起排 → 起始位置不变；
+   · 鲸鱼标（data-slot='sidebar.brand.mark'）按需求**不动**。
+   可访问性：整个字标在 aria-hidden="true" 的 brandIdentity 内 → 生成文本同样不进无障碍树；
+   按钮的 aria-label / 快捷键不变 → 无功能回归。 */
+body [data-slot='sidebar.brand.name'] > svg {
+  display: none;
+}
+
+body [data-slot='sidebar.brand.name']::after {
+  content: 'nightcord';
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.72px;
+  line-height: 24px;
+  color: inherit; /* 跟随宿主主题：dark #FFFFFF / light #2A2440 */
+  font-family: var(--dsw-font-family);
+}

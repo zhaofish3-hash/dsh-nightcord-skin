@@ -22,6 +22,9 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## Nightcord motifs
 
+- **Title-bar wordmark**: the sidebar reads `nightcord` — the host's own wordmark is a vector graphic, so the
+  skin hides it and generates plain text in the same slot at the same type size (the host's brand graphic is
+  left untouched; no host file is modified).
 - **Three dots in the title bar**: the official window's cyan `#47ECFF` / yellow `#FFDD55` /
   magenta `#FF54A9` ornament (decorative only — never a status light).
 - **Selected = whole-row fill** (official grammar, no left colour bar); hover = hairline + 3% lift;
