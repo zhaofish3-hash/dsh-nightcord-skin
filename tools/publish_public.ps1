@@ -57,10 +57,10 @@ Write-Host "tree   : $tree"
 Write-Host "commit : $commit  ($count 个文件)"
 Write-Host "parent : $(if ($parent) { $parent.Trim() } else { '(root)' })"
 
-git branch -f $Branch $commit
+git branch -f $Branch $commit *> $null
 
 if ($DryRun) {
-    Write-Host "DryRun：未推送。确认后去掉 -DryRun 重跑。"
+    Write-Host "DryRun：未推送，也未移动本地 $Branch。确认后去掉 -DryRun 重跑。"
     exit 0
 }
 
