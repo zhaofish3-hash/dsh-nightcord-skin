@@ -102,6 +102,16 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 - 皮肤中心：`@linxin666/dsh-client-ui-skin-center`（Apache-2.0），本项目只依赖其 `contracts/`，未修改该插件。
 - `refs/` 与 `shots/` 不随皮肤分发；`skin/` 内无官方素材。
 
+## 打包与安装
+
+```powershell
+python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校验
+```
+
+打包产物 `dist/nightcord-at-25-v<version>.zip`（只含 `skin/` 11 个文件，字节可复现）；
+安装即把普通目录放进 `%USERPROFILE%\.dsh\skins\nightcord-at-25\`（DSH 社区皮肤的官方形态，
+旧版本自动备份到 `%USERPROFILE%\.dsh\backups\`）。
+
 ## 验收状态
 
 | 阶段 | 内容 | 状态 |

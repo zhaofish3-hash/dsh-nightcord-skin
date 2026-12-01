@@ -373,6 +373,11 @@ DSH 升级会换宿主 DOM/CSS，皮肤**静默失效**（不报错、只是样�
 
 ## 8. 验证与验收（工具 / 命令 / 判据）
 
+> **发布前先跑完整性巡检**（一次覆盖静态契约 / 分发物清单 / manifest / 资产 / 预览规格 /
+> 凭据泄漏 / 部署一致 / 文档数字 / git 干净，共 21 项，失败即终止）：
+> `python tools/release.py check`
+
+
 ### 8.1 工具一览（`tools/`）
 
 | 脚本 | 用途 | 关键参数 |
@@ -564,8 +569,13 @@ python tools\test_skin.py
 python tools\gen_skin_css.py --check
 python tools\gen_skin_css.py                     # 重生成 skin.css（先改 token-map.json）
 
-# 部署
+# 部署（开发期快速同步）
 pwsh -NoProfile -File sync.ps1                   # = check_skin + robocopy /MIR
+# 发布（打包 + 安装 + 校验；推荐用这个）
+python tools/release.py all                          # check(21 项) → pack(dist/*.zip) → install → verify
+python tools/release.py check | pack | install | verify  # 也可分步
+#   install 语义 = DSH 社区皮肤的官方安装形态：把普通目录放进 $DSH_HOME/skins/<id>/
+#   （无安装命令、无需重启；刷新页面即收录）；旧版本自动备份到 ~/.dsh/backups/
 pwsh -NoProfile -File sync.ps1 -DryRun           # 只列将复制/删除项
 
 # GUI（先设 URL，且与命令同一进程）

@@ -289,6 +289,19 @@
   母题逐条依据 / 宿主依赖与回归 / **§P3.8 诚实登记 8 项做不了或近似的官方特征**）、
   `docs/token-map.md` v3.0（§0.1/0.2/0.3/0.4 同步、§E 增 `--dsw-font-family`、§G.3 重算、§H 记录）。
   未覆盖：P3 独立评审/验收报告（reviewer/verifier 双轮）、上架工坊发布流程、preview 隐私裁剪（仍待用户决定）。
+- 2026-12-01 23:4x **发布流程固化 + 完整性巡检 + 打包安装**：新增 `tools/release.py`
+  （check / pack / install / verify 四个子命令）：
+  · **check** 21 项完整性巡检 —— 静态契约（check_skin / test_skin / gen --check）、分发物清单（skin/ 11 文件，恰好等于白名单）、仓库无越界资产、manifest（version 0.4.0 / schema v2 / preview 成对）、
+    两个 SVG 无 BOM、4 张预览 1440×900 RGB、仓库无凭据文件、部署逐字节、token-map 139×2、
+    design-facts/HANDOFF 版本同步、git 工作区干净；任一失败即终止。
+  · **pack** → `dist/nightcord-at-25-v0.4.0.zip`（1.1 MB，11 文件，顶层目录带皮肤 id，
+    固定时间戳 → 字节可复现；包内内容与仓库逐字节校验后才落盘）。
+  · **install** → 先把旧版备份到 `~/.dsh/backups/nightcord-at-25-<UTC时间戳>/`，再从 zip 原子落位到
+    `$DSH_HOME/skins/nightcord-at-25/`（DSH 社区皮肤的官方安装形态：放进该目录的普通目录，
+    无安装命令、无需重启，刷新页面即收录）。
+  · **verify** → 安装目录逐字节 + catalog 收录（origin=user, warnings=[]）+ active 指向。
+  本次结果：**21/21 PASS**；发现并修复 P8 遗留的「部署目录未同步（preview/README 6 个文件过期）」；
+  安装后 live 回归全过（明暗 mask/标题/字标正确、console 0、token 335/0/0、部署 11 文件一致）。
 - 2026-12-01 23:3x **P8 月牙图标定稿构图**（v0.4.0，同版本内迭代）：按用户定稿改构图——
   「一个大白圆被小黑圆覆盖住一部分直到两圆内切，两只眼睛落在小圆中心」：
   大圆 (12.5,12.5,r12.3) + 小圆 (15.7,12.5,r9.15)（|OC|=3.2，近内切 3.15）→ 左月牙厚 6.35（直径 26%）；
