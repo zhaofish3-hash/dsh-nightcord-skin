@@ -2,7 +2,7 @@
 
 > 写于 **2026-12-01** · 交接对象：**任何能读写本机文件、执行 Python / PowerShell 的 agent 或 harness**
 > 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 写作时 HEAD **`75eae03`**（最新以 `git log -1` 为准） · tag **`p0-v0.1.0`** / **`p2-v0.2.0`**
-> 状态：**P0 / P1 / P2 全部完成并验收 PASS**；**P3（官方色板 + Nightcord 母题层）与 P4（侧栏字标替换为 nightcord）已实现**，静态 32/32 + 双主题 live 核对 + 两轮验收通过，尚未做独立 reviewer/verifier 复审；皮肤 **v0.3.1**，现役 active，暗色显示中。
+> 状态：**P0 / P1 / P2 全部完成并验收 PASS**；**P3（官方色板 + Nightcord 母题层）与 P4（侧栏字标替换为 nightcord）已实现**，静态 32/32 + 双主题 live 核对 + 两轮验收通过，尚未做独立 reviewer/verifier 复审；皮肤 **v0.4.0**，现役 active，暗色显示中。
 > 本文是唯一「怎么改这个项目」的入口文档；`PROGRESS.md` 是决策/历史，`docs/design-facts.md` 是数值唯一事实源。
 
 ---
@@ -49,7 +49,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 `skin/` 目录（10 个文件，可直接分发）：
 
 ```
-skin/skin.json                 manifest v2，version 0.3.1，preview 空态一对，attribution
+skin/skin.json                 manifest v2，version 0.4.0，preview 空态一对，attribution
 skin/skin.css                  生成物：278 条声明 = :root(light 139) + body[data-ds-dark-theme](dark 139)，13,919 B
 skin/patches.css               L3 结构补丁：63 条规则 / 31 个编号节 / !important 4 / [class*=] 0
 skin/assets/empty-sekai.svg    自绘空态线稿，17,316 B（SHA256 67682FE8…E745D）
@@ -177,7 +177,7 @@ D:\remove\dsh-nightcord-skin\
 - `additionalProperties: false`：未知字段会导致**整份被排除**（不是忽略）；v1 旧字段 `package`/`wiring`/`bodyAttr` 只警告。
 - 文件引用必须是皮肤目录内相对路径：不以 `/` 开头、不含 `..`、不含 `://`。
 - `preview` 可选，但一旦出现**必须同时给 `light` + `dark`** 两条相对路径（文件必须存在）。
-- 本项目：`version 0.3.1`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
+- 本项目：`version 0.4.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
 - 校验：`tools/check_skin.py --skin skin`（schema/白名单/preview/双主题块）。
 
 ### 4.3 L1 / L2 / L3 分层
@@ -310,7 +310,7 @@ D:\remove\dsh-nightcord-skin\
 1. 先在 `docs/design-facts.md` 找到/补上这条值（或说明它是 §P1.7 P1-12 的机制常数），否则不许写进 CSS。
 2. 在 `skin/patches.css` 对应编号节里写规则：**基础 = light**，紧随其后加 `body[data-ds-dark-theme] …` 覆盖（见文件头注释）。
 3. 约束：不写 `[class*=]`；颜色 `#rrggbb(aa)`；`!important` 总数 ≤4（当前已 4，不要新增）；不要覆盖宿主 box-shadow 等宿主组件样式，除非有实测依据。
-4. 若规则数变化，改 `tools/test_skin.py` 的 `check_patches_scale` 阈值（**P4 后 `≤64`，规则数 63；dark 覆盖 15；`!important ≤4`**）。
+4. 若规则数变化，改 `tools/test_skin.py` 的 `check_patches_scale` 阈值（**P5 后 `≤70`，规则数 67；dark 覆盖 15；`!important ≤4`**）。
 5. 跑 `check_skin`/`test_skin`/`gen --check` → `sync.ps1` → live computed 抽查（`tools/gui_shot.py` + 自写 playwright，或读 `docs/skin-center-notes.md`）。
 
 ### R3. 改整个主题色调（大改）
@@ -528,6 +528,7 @@ foreach ($f in $filesA) {
 - **P4 侧栏字标（已实现，v0.3.1）**：宿主「DeepSeek HARNESS」是 `<svg>` 矢量图（无文本节点），
   皮肤用 `body [data-slot='sidebar.brand.name'] > svg{display:none}` + `::after{content:'nightcord'}` 在原位生成纯文本；
   依赖槽位 `data-slot='sidebar.brand.name'`（官方语义槽，非哈希类名），宿主若改槽位名则字标会退回宿主原字标（无报错）。
+- **P5 三日月图标与官方标题（已实现，v0.4.0）**：自绘资产 `skin/assets/nightcord-moon.svg`；patches §32 把两处鲸鱼标（`data-slot='sidebar.brand.mark'` / `data-slot='conversation.hero.brand.mark'`）用 mask 换成三日月（颜色 currentColor 随主题）；§33 隐藏原标题组；§19 的 hero 文案改为官方标题原文「25時、ナイトコードで」（P1 的 hero 25:00 作废）。依赖槽位同上，宿主改名则退回原图标/原标题（无报错）。
 - **P3 做不了的官方特征**（已登记 `design-facts §P3.8`）：标题栏斜切标志、「昨日 15:51」相对时间戳、
   40px 圆头像 + 青色在线点、行尾线框麦克风、六边形通话浮层、官方日文文案——均为宿主结构/文案决定，纯 CSS 不可达。
 - **P4（可选，未启动）**：让 light 主题连代码块/浮层也变浅——需要重开 P1「语法色不映射」的决定，自造 9 色 light 语法盘，且会改 token-map 例外清单；属设计级变更，需用户拍板。（原写作时记作「P3（可选）」，因 P3 已被本次「官方色板 + 母题层」占用而改名为 P4。）
@@ -598,10 +599,10 @@ foreach ($p in $ports) {
 | 项 | 基线 |
 |---|---|
 | skin.css | 278 声明 = 139 light + 139 dark；13,919 B（`gen --check` 字节可复现） |
-| patches.css | 63 规则 / 31 节 / dark 覆盖 15 / `!important` 4 / `[class*=]` 0 / 3 逃逸舱 token（新增 `--dsw-font-family`） |
+| patches.css | 67 规则 / 33 节 / dark 覆盖 15 / `!important` 4 / `[class*=]` 0 / 3 逃逸舱 token（新增 `--dsw-font-family`） |
 | token 回归 | dark & light 均 body 335 / 官方缺失 0 / 颜色语义残留 0 |
 | WCAG | dark required 38/38；light 校正后 required fail 0；hero 25:00 light 5.23 |
-| preview | 4 张 1440×900 RGB，212.2–395.5 KB（P4 重拍，四张互不相同）；manifest 只引用空态一对 |
+| preview | 4 张 1440×900 RGB，209.2–394.9 KB（P5 重拍，四张互不相同）；manifest 只引用空态一对 |
 | 部署 | repo ↔ `~/.dsh/skins/nightcord-at-25` 10 文件 SHA256 全同 |
 | console | 皮肤归属 error 0（宿主 present.open 500 是环境噪声） |
 | test | check_skin PASS（4 WARN）；test_skin 32/32；gen --check PASS |

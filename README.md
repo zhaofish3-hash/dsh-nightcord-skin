@@ -30,7 +30,10 @@ ground with deep ink-purple text, **not an inverted dark theme**.
   prefixes, a static gap ring in the empty state, selected = whole-row fill (no left colour bar).
 - **Sidebar wordmark (P4)**: the top bar reads `nightcord` — the host's own wordmark is a vector graphic, so
   the skin hides it and generates plain text **in the same slot** (same type size, same start position x=45);
-  no host file is modified and the host's brand graphic is left untouched.
+  no host file is modified.
+- **Crescent moon + official title (P5)**: the whale marks (sidebar brand + empty-state headline) become a
+  self-drawn crescent that follows the theme colour, and the empty-state headline now reads
+  「25時、ナイトコードで」.
 - **Details**: 1px composer bottom hairline that lights up on focus, 12px composer radius; 2px signal bar
   on user turns; 4px member dots in the sidebar (stable per-session UUID hash; **decorative mapping, not
   character identity**).
@@ -120,6 +123,7 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
 | P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **PASS** (A–J all pass; `docs/p2-acceptance.md`) |
 | P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 32/32, live-verified in both themes (`docs/design-facts.md §P3`) |
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
+| P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
 
-`skin.json` version `0.3.1` (P4 wordmark). Code and palette are this project's own; BSD-3 base portion
+`skin.json` version `0.4.0` (P5 crescent + official title). Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.

@@ -79,7 +79,7 @@ BACKGROUND_ALLOWED = {"type", "src", "scrim"}
 REQUIRED_TOP = ["skinManifestVersion", "id", "name", "nameEn", "version", "author", "contributes"]
 
 # P2：皮肤目录内允许的本地资产（docs/p2-delivery-spec.md §3.4 / §5）
-ASSETS_ALLOWED = {"empty-sekai.svg"}
+ASSETS_ALLOWED = {"empty-sekai.svg", "nightcord-moon.svg"}
 PREVIEW_FILE_RE = re.compile(r"^(light|dark)-(empty|long)\.jpg$")
 # skin.css 双主题块（P2 schema；docs/token-map.md §0.3）
 THEME_BLOCK_RE = re.compile(

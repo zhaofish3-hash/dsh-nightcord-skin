@@ -1441,6 +1441,61 @@ body [data-slot='sidebar.brand.name']::after {                    /* 生成 nigh
 
 ---
 
+## §P5 P5 · 三日月图标与官方标题（v3.2，2026-12-01）
+
+> **任务**：① 把宿主的两处鲸鱼标换成**三日月**图标；② 把空态标题「探索未至之境 / 预览版」
+> 换成官方窗口标题原文「**25時、ナイトコードで**」。
+
+### P5.1 三日月图标（自绘资产 `skin/assets/nightcord-moon.svg`）
+
+几何：viewBox `0 0 24 18`，两段 `r=8` 圆弧相减得蛾眉月——
+外圆心 `(14.9, 9)`、内圆心 `(18.1, 9)`，交点 `x=16.5`、`y=1.162 / 16.838`；
+月牙最厚处 3.2 单位、上下收尖，整体在画布中居中（实测横向 6.9→16.3，中心 11.88 ≈ 12）。
+开口朝右，与官方频道行的月牙图标同向（承接视觉系统 §1「月牙 / 缺口」母题）。
+
+落点（live 实测，两个都是宿主矢量图而非文本）：
+
+| 落点 | 宿主结构 | 尺寸 | 用途 |
+|---|---|---|---|
+| `data-slot='sidebar.brand.mark'` | `<svg>` 鲸鱼 | 24×17.66 | 侧栏品牌标 |
+| `data-slot='conversation.hero.brand.mark'` | `<svg class="…fish">` 同一份 artwork | 34×25 | 空态标题标 |
+
+做法（`skin/patches.css` §32）：
+1. `svg path { fill:none; stroke:none }` → 鲸鱼不可见（作者 CSS 规则优先于 path 的呈现属性）；
+2. 原 svg 元素自身 `background-color: currentColor` + `mask: url(assets/nightcord-moon.svg) center / contain no-repeat`
+   → 用自绘三日月做遮罩，颜色取 `currentColor`（dark `#FFFFFF` / light `#2A2440`，自动跟随主题）。
+   **不改 svg 的尺寸盒 → 布局零位移**；**不改宿主任何文件**。
+
+### P5.2 空态标题替换（官方标题原文）
+
+宿主空态标题行结构（live 实测）：`div.WOwLGG_headline`（flex, gap 12px 10px）
+= `[span.fishHitbox → brand.mark 槽位]` + `[span.titleGroup → 文本「探索未至之境」+「预览版」徽章]`。
+
+做法：
+- §33 用「**不含** `brand.mark` 槽位的那个 span 子元素整块隐藏」把原文案与徽章一起隐藏
+  （选择器只认官方语义槽位，不写哈希类名）；
+- §19 的 `::after` 由 P1 的「25:00」时钟改为生成官方标题原文「25時、ナイトコードで」，
+  字阶 26px / 32px / 600（宿主标题行原为 26/32/500，颜色 `inherit` 随主题）；
+- **P1 的 hero「25:00」数值随之作废**：官方标题栏本就是「25時、ナイトコードで。」这一行，
+  P1 的 25:00 一直是它的替身，改用原文后母题反而更忠实（design-facts §P1.8 记偏差）。
+
+> 与官方原文的差异：官方标题为「25時、ナイトコードで**。**」并带一个 `▾` 下拉；
+> 本次按用户指定文本实现（无句号、无下拉箭头），可按需补齐。
+
+### P5.3 验收（两轮，`tools/_p5_accept.py`）
+
+**轮 1 · 显示与位置**：明暗 `mask` 均指向 `assets/nightcord-moon.svg`、
+`background-color` = currentColor（`#FFFFFF` / `#2A2440`）、`path fill/stroke = none/none`；
+标题 `::after` = `"25時、ナイトコードで"` 26px/32px/600、原标题组 `display:none`、
+缺口环仍 60×60；三色点 27×7、折叠钮、工作区头、`> ` 前缀、输入条 774×115 / 圆角 12px 全部零位移。
+
+**轮 2 · 回归**：静态 check_skin PASS（4 已知 WARN）/ test_skin 32/32 / `gen --check` 字节一致；
+品牌按钮点击后字标与标题均正常；侧栏折叠 55→280；会话行 hover 描边语法仍在；
+console error 0；明暗 token **335 / 官方缺失 0 / 颜色语义残留 0**；部署 11 文件 SHA256 全同。
+
+
+---
+
 ## 6. 采样复现（可重跑）
 
 ```powershell
@@ -1475,3 +1530,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v2.5.3 | 2026-11-27 | reviewer P2 复审精度收尾（docs-only，无 token 值 / 作用范围变更）：① §P2 段头版本由 v2.5.1 对齐到文首版本；② §P2.3.1 正文口径由「17 组」改为「**17 个 token × 4 面 = 68 组实算**」，并说明表内按同值合并显示为 12 行（accent-ink 覆盖 4 个、ink-2/ink-caption 各覆盖 2 个）；③ `docs/p2-delivery-spec.md §3.4` preview 规格改为实现终值（q100 + 4:4:4、演示会话、`fd1a52c` / `.team/builder/p2-preview.md`） |
 | v3.0 | 2026-12-01 | **P3 Nightcord 母题层与官方色板落地**：新增 §P3（官方窗口像素采样色板 P700/P600/P500/P400 + P300/P200/P100/P50；dark token 101 处重铸；选中态改整条填充；线色改浅墨；状态色提亮到正文级；light 仅改选中填充）；新增母题：三色圆点、侧栏 hover/press 描边语法、">" 分组前缀、Noto Sans 字体栈 + 0.02em + tabular-nums、输入条 12px 圆角、官方成员描边色、静止缺口环；§P3.8 诚实登记 8 项做不了/近似的官方特征 |
 | v3.1 | 2026-12-01 | **P4 侧栏字标替换为 nightcord**：先做来源判定（live 实测：字标是 <svg> 矢量图，无文本节点；官方槽位 data-slot=sidebar.brand.name 可用），再「藏图 + ::after 生成字」，字阶沿用原槽位计算值（18px/600/ls .72px）、颜色 inherit 随主题；新增 patches §31；两轮验收（显示与位置 / 回归）全过，明暗 token 335-0-0、console 0、部署 10/10 一致；鲸鱼标、窗口标题未动 |
+| v3.2 | 2026-12-01 | **P5 三日月图标与官方标题**：新增自绘资产 `skin/assets/nightcord-moon.svg`（圆弧相减蛾眉月，开口朝右）；patches 新增 §32（两处鲸鱼标 → mask 三日月，颜色 currentColor 随主题）与 §33（隐藏原标题组）；§19 由 hero「25:00」改为官方标题原文「25時、ナイトコードで」（26/32/600，color inherit），P1 的 hero 25:00 随之作废；两轮验收通过 |

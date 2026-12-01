@@ -289,6 +289,7 @@
   母题逐条依据 / 宿主依赖与回归 / **§P3.8 诚实登记 8 项做不了或近似的官方特征**）、
   `docs/token-map.md` v3.0（§0.1/0.2/0.3/0.4 同步、§E 增 `--dsw-font-family`、§G.3 重算、§H 记录）。
   未覆盖：P3 独立评审/验收报告（reviewer/verifier 双轮）、上架工坊发布流程、preview 隐私裁剪（仍待用户决定）。
+- 2026-12-01 23:0x **P5 三日月图标 + 官方标题**（v0.4.0）：① 自绘资产 `skin/assets/nightcord-moon.svg`（viewBox 0 0 24 18，两段 r=8 圆弧相减 → 蛾眉月，开口朝右与官方频道月牙同向；实测最厚 3.2 单位、横向 6.9→16.3 居中）；patches §32 用「path 置空 + 原 svg 元素当 mask 容器」把两处鲸鱼标（侧栏 `data-slot='sidebar.brand.mark'` 24×17.66 / 空态 `data-slot='conversation.hero.brand.mark'` 34×25）换成三日月，颜色取 currentColor（dark #FFFFFF / light 墨紫自动跟随主题），不改尺寸盒 → 零位移；② §33 隐藏原标题组（含「探索未至之境」与「预览版」徽章），§19 的 ::after 由 hero「25:00」改为官方标题原文「25時、ナイトコードで」（26/32/600，color inherit）——P1 的 hero 25:00 随之作废（官方标题栏本就是这行字）。两轮验收：轮1 明暗 mask/路径/标题/周边坐标全对、像素验证图标确有渲染；轮2 静态 32/32、按钮可点、侧栏 55→280、hover 语法、console 0、明暗 token 335/0/0、部署 11 文件一致；4 张 preview 重拍。依据 `docs/design-facts.md §P5`（v3.2）。**未 push**。
 - 2026-12-01 22:4x **P4 侧栏字标替换为「nightcord」**（v0.3.1）：先做**来源判定**——live 实测确认
   「DeepSeek HARNESS」在 DOM 里是 `<svg>` 矢量图（`brandTextNodes = []`，槽位
   `data-slot='sidebar.brand.name'`、rect `[45,24,156,24]`），CSS 不能改字，只能「藏图 + 生成字」；

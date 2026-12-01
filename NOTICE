@@ -10,7 +10,7 @@
 - 侧栏顶栏字标：宿主原字标「DeepSeek HARNESS」是矢量图，本皮肤用 CSS 隐藏它并在原位生成
   纯文本 `nightcord`（字阶沿用原槽位计算值）；**不修改宿主任何文件、不打包任何宿主图形**，
   宿主品牌图形（鲸鱼标）保持原样，仅作本地换肤用途。
-- 素材归属：空态线稿 `skin/assets/empty-sekai.svg` 为**自绘**（源自本项目 ppt-25ji），可随皮肤分发；
+- 素材归属：空态线稿 `skin/assets/empty-sekai.svg` 与三日月图标 `skin/assets/nightcord-moon.svg` 均为**自绘**（前者源自本项目 ppt-25ji，后者为本项目按圆弧相减几何绘制），可随皮肤分发；
   `skin/preview/*.jpg` 为本项目自拍界面截图；`shots/` 为验收证据，不随皮肤分发。
 
 ## 底座 / Base skin

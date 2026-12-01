@@ -370,29 +370,25 @@ body[data-ds-dark-theme] [data-content-phase='hero']::before {
   opacity: .12; /* dark（P3：画布由近黑换成官方紫 P600，原 .08 已读不出来；.12 保留「空 SEKAI」的雾感） */
 }
 
-/* ── 19. P1-5 hero 25:00（标题下 8px 居中）
+/* ── 19. P1-5 hero 标题（§P1.8 / §P5.2）
    锚点：标题容器 div:has(> span > [data-slot='conversation.hero.brand.mark'])
    （live 实测 headline > span.fishHitbox > slot.brand.mark；:has() 经过 loader scope 后仍生效）。
-   颜色：hero 实例用 label-tertiary（§P1.7 P1-13/§P1.8 偏差记录：dark .08 底纹上
-   caption #857BA0 仅 4.16:1 < 4.5，tertiary 5.67:1；light .30 底纹上 tertiary 4.98）
-   —— token 双值，规则不改（§P2.5 #19）；header 实例（无底纹）仍 caption。
-   字阶同 §P1.7 P1-1..P1-4（12px/16px/.08em/tabular-nums）；间距 8px = P1-11 档。
-   绝对定位不改变标题行高与 stack 布局（composer 在下方 239px 区内不受影响）。 */
+   **P5 变更**：这一行原本承载「25:00」时钟（P1-5），现改为**官方窗口标题原文**
+   「25時、ナイトコードで」——官方标题栏就是这行字，P1 的 25:00 本就是它的替身；
+   改后标题与 P3 的「静止缺口环」同框，与官方母题一致。
+   位置：不再绝对定位到标题下方，而是作为标题行的 flex 项，与左侧图标（现为三日月）并排居中。
+   字阶沿用宿主标题行计算值 26px / 32px（颜色 inherit → 随主题），字重取官方标题的粗体 600。
+   P1 的 hero 25:00 数值随本条作废（design-facts §P5.2 记偏差）。 */
 body div:has(> span > [data-slot='conversation.hero.brand.mark']) {
   position: relative;
 }
 
 body div:has(> span > [data-slot='conversation.hero.brand.mark'])::after {
-  content: '25:00';
-  position: absolute;
-  top: calc(100% + 8px); /* §P1.8 / P1-12 写法：标题底缘 + 8px（P1-11 档） */
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-tertiary); /* 双值，§P1.7 P1-13 */
+  content: '25時、ナイトコードで';
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600; /* 官方标题为粗体（视觉系统 §3：15px/600） */
+  color: inherit; /* 跟随宿主标题色（dark #FFFFFF / light 墨紫） */
   white-space: nowrap;
   pointer-events: none;
 }
@@ -675,4 +671,39 @@ body [data-slot='sidebar.brand.name']::after {
   line-height: 24px;
   color: inherit; /* 跟随宿主主题：dark #FFFFFF / light #2A2440 */
   font-family: var(--dsw-font-family);
+}
+
+/* ── 32. P5-1 三日月图标：把两处宿主鲸鱼标换成自绘三日月
+   落点（live 实测，DSH 0.2.2-rc.5）：
+   ① 侧栏品牌标 data-slot='sidebar.brand.mark' → <svg> 24×17.66（鲸鱼 path）；
+   ② hero 标题标 data-slot='conversation.hero.brand.mark' → <svg class="…fish"> 34×25（同一份鲸鱼 artwork）。
+   两者都是**矢量图**而非文本 → 做法是「path 置空 + 让原 svg 元素当 mask 容器」：
+   · svg path { fill:none; stroke:none } → 鲸鱼不可见（作者 CSS 规则优先于 path 的呈现属性）；
+   · svg 元素自身 background-color: currentColor + mask: url(assets/nightcord-moon.svg)
+     → 用自绘三日月做遮罩，颜色取 currentColor（dark #FFFFFF / light 墨紫 → 自动跟随主题）。
+   资产 assets/nightcord-moon.svg：**自绘**（本项目，几何见 design-facts §P5.1）：
+   viewBox 0 0 24 18，两段 r=8 圆弧相减得蛾眉月，开口朝右（与官方频道行月牙图标同向，
+   承接视觉系统 §1「月牙 / 缺口」母题）。不改宿主 svg 的尺寸盒 → 布局零位移。 */
+body [data-slot='sidebar.brand.mark'] > svg,
+body [data-slot='conversation.hero.brand.mark'] > svg {
+  background-color: currentColor;
+  -webkit-mask: url(assets/nightcord-moon.svg) center / contain no-repeat;
+  mask: url(assets/nightcord-moon.svg) center / contain no-repeat;
+}
+
+body [data-slot='sidebar.brand.mark'] > svg path,
+body [data-slot='conversation.hero.brand.mark'] > svg path {
+  fill: none;
+  stroke: none;
+}
+
+/* ── 33. P5-2 hero 标题文案替换（探索未至之境 / 预览版 → 25時、ナイトコードで）
+   宿主 hero 标题行结构（live 实测）：div.WOwLGG_headline（display:flex, gap 12px 10px）
+   = [span.fishHitbox（内含 brand.mark 槽位 → 鱼标）] + [span.titleGroup（文本「探索未至之境」+「预览版」徽章）]。
+   做法：把**不含** brand.mark 槽位的那个子元素整块隐藏（文本与徽章一起消失），
+        标题文字由 §19 的 ::after 生成（官方标题原文「25時、ナイトコードで」）。
+   选择器只认官方语义槽位，不写哈希类名：
+   「有 brand.mark 的 span 留下、其余隐藏」→ 宿主若换结构，最多退回原标题，不会错位。 */
+body div:has(> span > [data-slot='conversation.hero.brand.mark']) > span:not(:has([data-slot='conversation.hero.brand.mark'])) {
+  display: none;
 }

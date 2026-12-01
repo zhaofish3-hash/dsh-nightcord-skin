@@ -125,7 +125,7 @@ def check_declared_tokens() -> None:
 
 def check_forbidden() -> None:
     # P1-5 起 patches 允许唯一一个本地资产（相对路径、自绘）；skin.css 仍不许任何 url()
-    allowed_urls = {"patches.css": {"assets/empty-sekai.svg"}, "skin.css": set()}
+    allowed_urls = {"patches.css": {"assets/empty-sekai.svg", "assets/nightcord-moon.svg"}, "skin.css": set()}
     url_re = re.compile(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", re.IGNORECASE)
     for name in ("skin.css", "patches.css"):
         text = read_css(name)
@@ -171,10 +171,10 @@ def check_patches_scale() -> None:
     #      + P2.1 修正 2（代码块 banner 语言标签/图标按钮，light 对比度必修）
     #      + P3 母题层新增 13（三色点 3 + hover/press 4 + 分组标题 2 + 字体 1 + 缺口环 1
     #      + 用户轮信号条 dark 1 + 逃逸舱 dark 1）
-    if rule_count <= 64:
-        ok(f"patches.css 规则数 {rule_count} ≤ 64（P2 双主题 + P3 Nightcord 母题层）")
+    if rule_count <= 70:
+        ok(f"patches.css 规则数 {rule_count} ≤ 70（P2 双主题 + P3 母题层 + P5 图标/标题）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 64")
+        fail(f"patches.css 规则数 {rule_count} > 70")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4（color-scheme 已去 !important，详情兜底 ×2 抵）")
     else:
@@ -223,8 +223,8 @@ def check_skin_dir() -> None:
     empty_sekai = assets / "empty-sekai.svg"
     if assets.is_dir():
         files = sorted(p.relative_to(assets).as_posix() for p in assets.rglob("*") if p.is_file())
-        if files == ["empty-sekai.svg"]:
-            ok("skin/assets/ 只含 empty-sekai.svg（P1-5 空态母题，自绘可分发）")
+        if files == ["empty-sekai.svg", "nightcord-moon.svg"]:
+            ok("skin/assets/ 只含 empty-sekai.svg + nightcord-moon.svg（P1-5 空态母题 / P5 三日月，均自绘可分发）")
         else:
             fail(f"skin/assets/ 文件超出白名单：{files}")
         if empty_sekai.is_file():
