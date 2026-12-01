@@ -511,17 +511,33 @@ body [data-code-wrap='true'] [data-code-block-banner='true'] button {
    [data-content-phase='hero']、[data-slot='conversation.hero.brand.mark']。
    双主题写法同前：基础块 = light，紧随其后 body[data-ds-dark-theme] 覆盖块 = dark。 */
 
-/* ── 26. P3-1 标题栏三色圆点（Nightcord 的招牌母题）
+/* ── 26. P3-1 标题栏三色圆点（Nightcord 的招牌母题）→ P9 升级为可点击按钮
    实测（A-01 / D-04，官方画面像素采样）：窗口标题栏右上角三颗实心点，
    青 #47ECFF（x940–944）、黄 #FFDD55（x954–959）、品红 #FF54A9（x969–973），y8–14
    → 直径 ≈6–7px、间距 ≈15px、右缘留白 ≈15px。
-   语义（视觉系统 §1.3）：三色点是「夜的标记」装饰件 —— 不可点、不可变、不可闪、
-   不承担连接/未读/录音等状态语义 → pointer-events:none、无过渡、无 role。
-   落位理由：本机顶栏被宿主按钮占满（对话头部右侧按钮 1400–1428；hero 页另有 1364–1392 的
-   dockFallback 浮层按钮，实测 rect），放不下三颗点；侧栏 logoRow（app 标题所在行）是本机
-   唯一的「窗口标题栏」，右端在品牌名与折叠按钮之间有空位 → 落此，与官方「标题在左、点在右」
-   的构图等价。
-   画法：一个伪元素 + 三层 radial-gradient（不引 asset、不引 JS、不占 DOM）。 */
+   构图（官方）：标题在左、点在右 —— 本机落位在侧栏 logoRow（app 标题所在行），
+   右端在品牌名与折叠按钮之间，与官方构图等价（§P3.1 理由）。
+
+   ── P9 变更：三色点从「纯装饰」升级为「一键切换宿主明暗主题」的按钮
+   为什么必须用 JS 而不是纯 CSS（2026-12-01 live 实测，§P9.1）：
+     · 宿主明暗是**服务端持久化状态**（`ui-theme` 设置命名空间），宿主渲染成
+       `html[data-ds-theme-source]` + `body[data-ds-dark-theme]`；CSS 改不了属性。
+     · 宿主自带的外观开关在设置模态里（`button.Iwzhua_themeCube`，文案「浅色/深色」），
+       但模态关闭时那两个按钮**被卸载**（实测：关闭后匹配按钮数 = 0）→ CSS 无法搬用。
+     · 壳层里也没有可复用的持久状态载体（实测 0 details / 0 dialog / 0 popover /
+       0 radio / 0 anchor[href^="#"]）→ 没有纯 CSS 开关可挂。
+     → 按钮的行为必须由 JS 承担，走皮肤契约的受信逃逸舱 hooks.mjs（skin/hooks.mjs）。
+
+   画法分工（保持视觉零改动）：
+     · 三颗点的**像素仍由 CSS 画**（radial-gradient 三层），不引 asset、不改尺寸盒；
+     · hooks.mjs 只注入一个**透明的真实 <button>** 作为可聚焦/可点击/可朗读的载体，
+       覆盖在三色点同一几何位置（right:36px / top:50% / 27×7）；
+     · hooks 未就绪（hooks 被门禁拒绝 / 皮肤未激活）时，::after 伪元素继续担任装饰，
+       视觉与 P3 完全一致 → 纯 CSS 降级路径不丢母题。
+
+   色彩：dark = 官方原值（这三颗点本来就长在深紫底上）；
+         light = 官方原值在浅底上黄点仅 1.21:1（等于看不见）→ 同色相压深三档，
+         保持 ≥3:1（§P3.1.3）：青 #0090A8 / 黄 #A87A00 / 品红 #C4307C。 */
 body [data-dsh-surface='sidebar'] [data-window-drag='true'] {
   position: relative;
 }
@@ -534,7 +550,7 @@ body [data-dsh-surface='sidebar'] [data-window-drag='true']::after {
   transform: translateY(-50%);
   width: 27px;
   height: 7px;
-  pointer-events: none;
+  pointer-events: none; /* 装饰件：点击穿透（P9 之前纯装饰，见 §P9.1） */
   /* light = 「房间开了灯」：官方原值在浅底上黄点仅 1.21:1（等于看不见）
      → 同色相压深三档，保持 ≥3:1（§P3.1.3）：青 #0090A8 / 黄 #A87A00 / 品红 #C4307C */
   background-image:
@@ -549,6 +565,63 @@ body[data-ds-dark-theme] [data-dsh-surface='sidebar'] [data-window-drag='true']:
     radial-gradient(circle 3.5px at 3.5px 50%, #47ecff 0 3.5px, transparent 3.6px),
     radial-gradient(circle 3.5px at 13.5px 50%, #ffdd55 0 3.5px, transparent 3.6px),
     radial-gradient(circle 3.5px at 23.5px 50%, #ff54a9 0 3.5px, transparent 3.6px);
+}
+
+/* ── 26b. P9 三色点按钮载体（hooks.mjs 注入的真实 <button>）
+   hooks 就绪时：按钮接管三色点（自身画点、吃掉点击、承担焦点与朗读）；
+   宿主的 ::after 装饰同步隐藏，避免两层点重叠。
+   几何与 §26 的 ::after 完全一致（right:36px / top:50% / 27×7）→ 零位移。
+   命中区：按钮盒只有 7px 高（就是三颗点），点不准 → 用 ::before 向外扩到 39×21，
+   伪元素上的点击仍派发给按钮本体（浏览器行为），视觉盒完全不变。
+   焦点环：走 token --dsw-focus-ring-color（§P2.5 #15 口径：焦点只给 #9B6BFF）。 */
+body [data-nightcord-theme-toggle] {
+  position: absolute;
+  right: 36px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 27px;
+  height: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle 3.5px at 3.5px 50%, #0090a8 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 13.5px 50%, #a87a00 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 23.5px 50%, #c4307c 0 3.5px, transparent 3.6px);
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: filter 80ms ease-out; /* 官方 hover 档 80ms（视觉系统 §5） */
+}
+
+/* 命中区扩展：向外 6px（左右）/ 7px（上下）→ 39×21 的可点范围，视觉不变 */
+body [data-nightcord-theme-toggle]::before {
+  content: '';
+  position: absolute;
+  inset: -7px -6px;
+}
+
+body[data-ds-dark-theme] [data-nightcord-theme-toggle] {
+  background-image:
+    radial-gradient(circle 3.5px at 3.5px 50%, #47ecff 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 13.5px 50%, #ffdd55 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 23.5px 50%, #ff54a9 0 3.5px, transparent 3.6px);
+}
+
+/* 宿主装饰让位给按钮（hooks 就绪时） */
+body [data-dsh-surface='sidebar'] [data-window-drag='true']:has([data-nightcord-theme-toggle])::after {
+  content: none;
+}
+
+/* hover：点微微发亮（官方母题保持静止，这里只给交互反馈，不改形状） */
+body [data-nightcord-theme-toggle]:hover {
+  filter: brightness(1.18);
+}
+
+/* 焦点环：走 token，深浅主题同值 #9B6BFF（light 3.05–3.37:1，过 3:1） */
+body [data-nightcord-theme-toggle]:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
 }
 
 /* ── 27. P3-2 侧栏行交互语法：hover 给「框」、选中给「面」

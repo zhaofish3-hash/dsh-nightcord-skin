@@ -266,6 +266,14 @@
   `docs/reviews/verifier-p2-final.md`，commit `14a19fc`。
 - 2026-11-27 23:5x **P2 收尾定稿**：`docs/p2-acceptance.md`、PROGRESS 定稿、README P2=PASS、部署/active/bloom 复核
   （nightcord-at-25；bloom `enabled:false`）。**P0/P1/P2 全部收口**；`skin.json` v0.2.0。
+- 2026-12-01 **P9 三色点升级为一键换肤按钮**：先做机制调查（live 实测：宿主明暗是服务端持久化状态，
+  切换 = 写 `ui-theme` 设置命名空间；宿主自带的外观开关在设置模态内、模态关闭即被卸载；壳层无可复用
+  状态载体 → **纯 CSS 做不到**，证据见 `docs/design-facts.md §P9.1`）→ 走皮肤契约受信通道 `hooks.mjs`；
+  实测用户目录皮肤需 `dsh-market.provenance.json` 钉住可执行身份才放行 hooks（否则 403，静态部分照常加载）；
+  三色点像素仍由 CSS 画、按钮盒与原装饰同位零位移、命中区伪元素外扩；实机点击 dark↔light 双向可切、
+  可访问名同步、console 0 错误。**纪律变更：项目由「纯 CSS」改为「CSS + 一份受信 hooks.mjs」**
+  （原「不写 hooks.mjs」禁令被本轮用户诉求推翻；其余禁令不动）。文档：design-facts v3.3 §P9、
+  HANDOFF §6.5、NOTICE（provenance 为本项目自签，如实登记）、README×4。
 - 2026-12-01 交接：新增 **`HANDOFF.md`**（全量项目交接：环境事实 / 加载机制 / 冻结口径 / 修改 recipes /
   验证验收 / 风险坑 / 换 harness 自检 / 速查），供另一 harness 直接接手；未改 `skin/`。
 - 2026-12-01 21:5x **P3 调研（只读）**：读 `Nightcord界面考古清单.md`（38 条实测）与 11-28 的

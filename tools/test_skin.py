@@ -9,7 +9,8 @@
   5. 禁用写法：rgba()/color-mix()/url()/@import 在 skin/ 里 0 命中；
   6. legacy 19 名不回流（skin/ 里 0 命中）；
   7. patches 规模：规则 ≤48、!important ≤4、[class*=] = 0、dark 覆盖规则 10 条；
-  8. skin/ 无 hooks.mjs；assets/ 只允 empty-sekai.svg；preview/ 只允 4 张商店图（可缺省）；
+  8. skin/ 的 hooks.mjs 契约合规（默认导出 defineSkinHooks、声明 facets.client、
+     provenance 哈希与磁盘一致）；assets/ 只允自绘 SVG；preview/ 只允 4 张商店图（可缺省）；
      skin.json 的 preview 可选，出现必须 light+dark 成对；
   9. UTF-8 无 BOM、LF 换行；
  10. 不引用 refs/（内部分析素材不进皮肤）。
@@ -20,6 +21,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -171,10 +173,12 @@ def check_patches_scale() -> None:
     #      + P2.1 修正 2（代码块 banner 语言标签/图标按钮，light 对比度必修）
     #      + P3 母题层新增 13（三色点 3 + hover/press 4 + 分组标题 2 + 字体 1 + 缺口环 1
     #      + 用户轮信号条 dark 1 + 逃逸舱 dark 1）
-    if rule_count <= 70:
-        ok(f"patches.css 规则数 {rule_count} ≤ 70（P2 双主题 + P3 母题层 + P5 图标/标题）")
+    #      + P9 三色点按钮化新增 6（按钮本体 1 + dark 1 + :has 让位 1 + hover 1 + focus 1
+    #      + 保留的 ::after 装饰 2）
+    if rule_count <= 78:
+        ok(f"patches.css 规则数 {rule_count} ≤ 78（P2 双主题 + P3 母题层 + P5 图标 + P9 按钮）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 70")
+        fail(f"patches.css 规则数 {rule_count} > 78")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4（color-scheme 已去 !important，详情兜底 ×2 抵）")
     else:
@@ -183,10 +187,10 @@ def check_patches_scale() -> None:
         ok("patches.css [class*=] 数 0")
     else:
         fail(f"patches.css 含 {class_star} 个 [class*=] 哈希选择器")
-    if dark_rules == 15:
-        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5 10 + §P3 5：三色点/hover/press/逃逸舱/信号条）")
+    if dark_rules == 16:
+        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5 10 + §P3 5 + §P9 1：按钮本体 dark）")
     else:
-        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 15")
+        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 16")
 
 
 def check_skin_dir() -> None:
@@ -215,9 +219,56 @@ def check_skin_dir() -> None:
     else:
         fail(f"skin.json preview 必须是含 light+dark 相对路径的对象，实际 {preview!r}")
     if not (SKIN / "hooks.mjs").exists():
-        ok("skin/ 无 hooks.mjs（css-only）")
+        fail("skin/ 缺 hooks.mjs（P9：三色点按钮的受信通道）")
     else:
-        fail("skin/ 出现 hooks.mjs")
+        ok("skin/ 有 hooks.mjs（P9：三色点按钮）")
+        hooks = (SKIN / "hooks.mjs").read_text(encoding="utf-8")
+        if "export default function defineSkinHooks" in hooks:
+            ok("hooks.mjs 默认导出 defineSkinHooks()")
+        else:
+            fail("hooks.mjs 未默认导出 defineSkinHooks()")
+        if "apply(ctx)" in hooks and "ctx.onCleanup" in hooks:
+            ok("hooks.mjs 实现 apply(ctx) 且注册 ctx.onCleanup 回收")
+        else:
+            fail("hooks.mjs 缺 apply(ctx) 或 ctx.onCleanup")
+        # manifest 必须声明 facets.client，且 entry 与磁盘一致
+        manifest_obj = json.loads((SKIN / "skin.json").read_text(encoding="utf-8"))
+        facet = (manifest_obj.get("facets") or {}).get("client") or {}
+        entry = facet.get("entry")
+        api = facet.get("apiVersion")
+        if entry == "hooks.mjs":
+            ok("skin.json 声明 facets.client.entry = hooks.mjs")
+        else:
+            fail(f"skin.json facets.client.entry 应为 hooks.mjs，实际 {entry!r}")
+        if isinstance(api, str) and re.match(r"^x-org\.linxin666\.skin-center/[a-z0-9]+$", api):
+            ok(f"skin.json facets.client.apiVersion 合规（{api}）")
+        else:
+            fail(f"skin.json facets.client.apiVersion 不合规：{api!r}")
+        # provenance（宿主 hooks 信任门禁）里的哈希必须与磁盘一致
+        prov_path = SKIN / "dsh-market.provenance.json"
+        if not prov_path.is_file():
+            fail("skin/ 缺 dsh-market.provenance.json（宿主 hooks 信任门禁需要）")
+        else:
+            prov = json.loads(prov_path.read_text(encoding="utf-8"))
+            files = prov.get("files") or {}
+            need = {"skin.json", "hooks.mjs"}
+            if need <= set(files):
+                ok("provenance 钉住 skin.json + hooks.mjs")
+            else:
+                fail(f"provenance.files 缺 {sorted(need - set(files))}")
+            bad = []
+            for rel, want in files.items():
+                target = SKIN / rel
+                if not target.is_file():
+                    bad.append(f"{rel}(缺文件)")
+                    continue
+                got = hashlib.sha256(target.read_bytes()).hexdigest()
+                if got != want:
+                    bad.append(f"{rel}(哈希不符)")
+            if bad:
+                fail(f"provenance 哈希与磁盘不一致：{bad}")
+            else:
+                ok("provenance 哈希与磁盘一致")
     # P1-5：assets/ 只允许自绘空态 SVG（原样拷贝自 ppt-25ji，可分发）
     assets = SKIN / "assets"
     empty_sekai = assets / "empty-sekai.svg"

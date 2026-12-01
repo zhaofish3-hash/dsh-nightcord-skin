@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,6 +82,7 @@ def check() -> bool:
     rel = [p.relative_to(SKIN).as_posix() for p in files]
     expected = {
         "skin.json", "skin.css", "patches.css", "README.md", "README.zh.md",
+        "hooks.mjs", "dsh-market.provenance.json",
         "assets/empty-sekai.svg", "assets/nightcord-moon.svg",
         "preview/light-empty.jpg", "preview/dark-empty.jpg",
         "preview/light-long.jpg", "preview/dark-long.jpg",
@@ -89,6 +91,7 @@ def check() -> bool:
          ("" if set(rel) == expected else f"，差异 {set(rel) ^ expected}"))
 
     # 3) 仓库里不得混入非分发物
+    # P9 起 skin/hooks.mjs 是合法分发物（受信主题切换通道），但仓库根/其它目录不得有 hooks.mjs
     leak = [p for p in REPO.rglob("*") if p.is_file() and ".git" not in p.parts
             and (p.name in ("hooks.mjs", "package.json") or p.suffix in (".jpg", ".png"))
             and p.relative_to(REPO).parts[0] not in ("skin", "shots", "refs", "docs")]
@@ -96,7 +99,8 @@ def check() -> bool:
 
     # 4) manifest
     m = manifest()
-    item("manifest 版本", m.get("version") == "0.4.0", str(m.get("version")))
+    item("manifest 版本", bool(re.fullmatch(r"\d+\.\d+\.\d+", str(m.get("version")))),
+         str(m.get("version")))
     item("manifest schema", m.get("skinManifestVersion") == 2 and m.get("id") == SKIN_ID)
     pv = m.get("preview", {})
     item("manifest preview 成对", set(pv) == {"light", "dark"} and
@@ -141,8 +145,10 @@ def check() -> bool:
     item("token-map 双主题 139×2", len(tm["tokens"]) == 139 and
          sum(1 for t in tm["tokens"].values() if t["light"].upper() != t["dark"].upper()) > 0,
          f"{len(tm['tokens'])} 条")
-    item("design-facts 含 §P5", "§P5" in facts and "月牙" in facts)
-    item("HANDOFF 版本同步", "v0.4.0" in handoff and "0.4.0" in handoff)
+    item("design-facts 含 §P5 与 §P9", "§P5" in facts and "月牙" in facts
+         and "§P9" in facts and "hooks.mjs" in facts)
+    item("HANDOFF 版本同步", f"v{m.get('version')}" in handoff and str(m.get("version")) in handoff,
+         f"需要 v{m.get('version')}")
 
     # 9) git 状态
     r = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True, text=True)

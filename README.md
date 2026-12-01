@@ -12,7 +12,7 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## What this is
 
-A **pure-asset skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no JS, no hooks,
+A **pure-asset (CSS + one trusted `hooks.mjs`) skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no JS, no hooks,
 no remote resources. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
 generous whitespace. The daytime variant is the same room with the lights on — pale `#F5F5F9` lavender-grey
 ground with deep ink-purple text, **not an inverted dark theme**.
@@ -26,7 +26,7 @@ ground with deep ink-purple text, **not an inverted dark theme**.
   (tabular numerals, no jitter).
 - **Empty SEKAI wash**: a self-drawn line-art SVG behind the hero (α .12 dark / α .30 light, `cover`,
   never blocks interaction).
-- **Nightcord motifs (P3)**: the title bar's three dots (cyan / yellow / magenta, decorative), `>` group
+- **Nightcord motifs (P3)**: the title bar's three dots (cyan / yellow / magenta), `>` group
   prefixes, a static gap ring in the empty state, selected = whole-row fill (no left colour bar).
 - **Sidebar wordmark (P4)**: the top bar reads `nightcord` — the host's own wordmark is a vector graphic, so
   the skin hides it and generates plain text **in the same slot** (same type size, same start position x=45);
@@ -125,6 +125,7 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
 | P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 32/32, live-verified in both themes (`docs/design-facts.md §P3`) |
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
+| P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
 
-`skin.json` version `0.4.0` (P5 crescent + official title). Code and palette are this project's own; BSD-3 base portion
+`skin.json` version `0.5.0` (P9 three-dot theme toggle). Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.

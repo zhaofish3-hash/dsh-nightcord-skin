@@ -2,14 +2,15 @@
 
 > 写于 **2026-12-01** · 交接对象：**任何能读写本机文件、执行 Python / PowerShell 的 agent 或 harness**
 > 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 写作时 HEAD **`75eae03`**（最新以 `git log -1` 为准） · tag **`p0-v0.1.0`** / **`p2-v0.2.0`**
-> 状态：**P0 / P1 / P2 全部完成并验收 PASS**；**P3（官方色板 + Nightcord 母题层）与 P4（侧栏字标替换为 nightcord）已实现**，静态 32/32 + 双主题 live 核对 + 两轮验收通过，尚未做独立 reviewer/verifier 复审；皮肤 **v0.4.0**，现役 active，暗色显示中。
+> 状态：**P0 / P1 / P2 全部完成并验收 PASS**；**P3（官方色板 + Nightcord 母题层）与 P4（侧栏字标替换为 nightcord）已实现**，静态 32/32 + 双主题 live 核对 + 两轮验收通过，尚未做独立 reviewer/verifier 复审；皮肤 **v0.5.0**，现役 active，暗色显示中。
 > 本文是唯一「怎么改这个项目」的入口文档；`PROGRESS.md` 是决策/历史，`docs/design-facts.md` 是数值唯一事实源。
 
 ---
 
 ## 0. English TL;DR（给非中文 harness 的 30 秒版）
 
-This is a **pure-asset skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no build, no JS.
+This is a **pure-asset skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS plus one trusted
+`hooks.mjs` (P9: the title-bar three-dot theme toggle; see §6.5), no build.
 Repo `D:\remove\dsh-nightcord-skin` (independent git; HEAD at writing: `75eae03`; tags `p0-v0.1.0`/`p2-v0.2.0`).
 Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps1`; the skin-center plugin
 (`@linxin666/dsh-client-ui-skin-center@0.4.22`, DSH `0.2.2-rc.5`) loads it and force-scopes all CSS.
@@ -19,7 +20,9 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 - Numbers live in `docs/design-facts.md` (v2.5.3); machine-readable source is `docs/token-map.{md,json}` (v2.0).
 - Verify: `python tools/check_skin.py --skin skin` (PASS + 4 known WARN), `python tools/test_skin.py` (32/32), `python tools/gen_skin_css.py --check` (byte-identical), token dumps in both themes (body 335 / missing 0 / colour-semantic residue 0).
 - GUI is a moving target: the DSH Web GUI URL/port **changes on every launch** (this run: `http://127.0.0.1:60323`). Set `$env:DSH_GUI_URL='http://127.0.0.1:<port>'` in the *same* shell command; playwright is Python-only.
-- Do not touch: DSH app files, `node_modules`, profile `cordis.patch.yml`, `refs/`, credentials; do not add new `--dsw-*` names; do not add `hooks.mjs`/TS.
+- Do not touch: DSH app files, `node_modules`, profile `cordis.patch.yml`, `refs/`, credentials; do not add new `--dsw-*` names.
+  **P9 变更**：允许（且仅允许）`skin/hooks.mjs` 这一个受信文件 —— 宿主架构下纯 CSS 无法实现主题切换（证据见 `docs/design-facts.md` §P9.1）；
+  hooks 只做「切明暗主题」一件事，不夹带别的行为；仍不写 TS 插件、不改宿主任何文件。
 - Current acceptance record: `docs/p0-acceptance.md`, `docs/p1-acceptance-batch{1,2}.md`, `docs/p2-acceptance.md`; reviews in `docs/reviews/`.
 
 ---
@@ -28,7 +31,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 
 ### 1.1 一句话
 
-给 **DeepSeek Harness（DSH）Web GUI / 桌面端**用的「25時、ナイトコードで。」同人皮肤：**纯资产目录**（`skin.json` + CSS + 自绘 SVG + preview），id `nightcord-at-25`，**零构建、无 JS、无 hooks、无远程资源**。
+给 **DeepSeek Harness（DSH）Web GUI / 桌面端**用的「25時、ナイトコードで。」同人皮肤：**纯资产目录**（`skin.json` + CSS + 自绘 SVG + preview + 一份受信 `hooks.mjs`），id `nightcord-at-25`，**零构建、无远程资源**。
 
 两个主题（同一皮肤、同一 stylesheet）：
 
@@ -49,7 +52,9 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 `skin/` 目录（10 个文件，可直接分发）：
 
 ```
-skin/skin.json                 manifest v2，version 0.4.0，preview 空态一对，attribution
+skin/skin.json                 manifest v2，version 0.5.0，preview 空态一对，attribution
+skin/hooks.mjs                 P9 受信脚本：三色点一键切换宿主明暗（唯一 JS 通道）
+skin/dsh-market.provenance.json 本项目自签的可执行身份锁（宿主 hooks 信任门禁需要）
 skin/skin.css                  生成物：278 条声明 = :root(light 139) + body[data-ds-dark-theme](dark 139)，13,919 B
 skin/patches.css               L3 结构补丁：63 条规则 / 31 个编号节 / !important 4 / [class*=] 0
 skin/assets/empty-sekai.svg    自绘空态线稿，17,316 B（SHA256 67682FE8…E745D）
@@ -177,7 +182,8 @@ D:\remove\dsh-nightcord-skin\
 - `additionalProperties: false`：未知字段会导致**整份被排除**（不是忽略）；v1 旧字段 `package`/`wiring`/`bodyAttr` 只警告。
 - 文件引用必须是皮肤目录内相对路径：不以 `/` 开头、不含 `..`、不含 `://`。
 - `preview` 可选，但一旦出现**必须同时给 `light` + `dark`** 两条相对路径（文件必须存在）。
-- 本项目：`version 0.4.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
+- 本项目：`version 0.5.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
+- P9 起 manifest 另有 `facets.client = { entry: "hooks.mjs", apiVersion: "x-org.linxin666.skin-center/v1alpha1" }`。
 - 校验：`tools/check_skin.py --skin skin`（schema/白名单/preview/双主题块）。
 
 ### 4.3 L1 / L2 / L3 分层
@@ -277,6 +283,21 @@ D:\remove\dsh-nightcord-skin\
 - 明暗两套都要跑；部署副本与仓库逐字节一致；皮肤归属的 console error **0**。
 
 ---
+
+### 6.5 P9 受信通道（hooks.mjs）
+
+- **为什么需要**：宿主明暗是**服务端持久化状态**（`ui-theme` 设置命名空间 → `html[data-ds-theme-source]` + `body[data-ds-dark-theme]`）；
+  宿主自带的外观开关在设置模态里且**模态关闭即被卸载**；壳层无可复用的持久状态载体（实测 details/dialog/popover/radio/锚点 全为 0）。
+  → 纯 CSS 既改不了属性、也没有开关可挂，做不到一键切换。证据：`docs/design-facts.md` §P9.1。
+- **通道**：皮肤契约 v2 唯一受信 JS 通道 `hooks.mjs`（`facets.client`），契约见
+  `contracts/hooks-api.d.ts`（默认导出 `defineSkinHooks()`、无模块级副作用、`ctx.onCleanup` 幂等回收）。
+- **信任门禁（实测）**：用户目录皮肤的 hooks 需 `dsh-market.provenance.json` 的 sha256 钉住可执行身份，
+  否则 `GET /skins/<id>/hooks.mjs` → **403 `hooks-require-review`**（静态部分照常加载 → 降级安全）。
+  本项目用 `tools/sign_provenance.py` 按宿主 `repairSkinFromMarket` 的**同款格式**自签该文件；
+  改动 `skin.json` / `hooks.mjs` / `patches.css` 后**必须重新生成**（否则宿主判 tampered → 拒绝）。
+- **改 hooks 时的检查清单**：① 默认导出 `defineSkinHooks()`；② 加载模块不执行任何东西；③ 无模块级可变状态；
+  ④ 所有 DOM 写都经 `ctx.onCleanup()` 回收且幂等；⑤ 只用官方 `data-*` 锚点，不写哈希类名；
+  ⑥ 跑 `python tools/sign_provenance.py` 重签；⑦ 跑 `python tools/test_skin.py`（含 hooks 契约与 provenance 哈希校验）。
 
 ## 7. 常见修改任务（recipes）
 
@@ -534,6 +555,7 @@ foreach ($f in $filesA) {
   皮肤用 `body [data-slot='sidebar.brand.name'] > svg{display:none}` + `::after{content:'nightcord'}` 在原位生成纯文本；
   依赖槽位 `data-slot='sidebar.brand.name'`（官方语义槽，非哈希类名），宿主若改槽位名则字标会退回宿主原字标（无报错）。
 - **P5 三日月图标与官方标题（已实现，v0.4.0）**：自绘资产 `skin/assets/nightcord-moon.svg`；patches §32 把两处鲸鱼标（`data-slot='sidebar.brand.mark'` / `data-slot='conversation.hero.brand.mark'`）用 mask 换成三日月（颜色 currentColor 随主题）；§33 隐藏原标题组；§19 的 hero 文案改为官方标题原文「25時、ナイトコードで」（P1 的 hero 25:00 作废）。依赖槽位同上，宿主改名则退回原图标/原标题（无报错）。
+- **P9 三色点一键换肤（已实现，v0.5.0）**：标题栏三色点升级为真按钮，点击在宿主暗/亮之间切换（`hooks.mjs` → describe 取 `ui-theme` revision → mutate 写 `preference`；宿主自动重绘）。像素仍由 CSS 画、几何与原装饰同位（零位移），命中区外扩到 39×21，可访问名随当前外观更新。宿主架构下纯 CSS 做不到（证据 `docs/design-facts.md §P9.1`）。改动 `skin.json`/`hooks.mjs`/`patches.css` 后必须跑 `python tools/sign_provenance.py` 重签，否则宿主判 tampered → hooks 被拒（静态部分照常加载）。
 - **P3 做不了的官方特征**（已登记 `design-facts §P3.8`）：标题栏斜切标志、「昨日 15:51」相对时间戳、
   40px 圆头像 + 青色在线点、行尾线框麦克风、六边形通话浮层、官方日文文案——均为宿主结构/文案决定，纯 CSS 不可达。
 - **P4（可选，未启动）**：让 light 主题连代码块/浮层也变浅——需要重开 P1「语法色不映射」的决定，自造 9 色 light 语法盘，且会改 token-map 例外清单；属设计级变更，需用户拍板。（原写作时记作「P3（可选）」，因 P3 已被本次「官方色板 + 母题层」占用而改名为 P4。）

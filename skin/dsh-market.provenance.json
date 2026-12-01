@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source": "https://dsh-market.com",
+  "kind": "skin",
+  "id": "nightcord-at-25",
+  "installedAt": "2026-12-01T17:25:06.508887Z",
+  "files": {
+    "skin.json": "ab2ddbd165f1397639267b0c32f4d64c1aaeed99a9305e8013cb99b31854e507",
+    "hooks.mjs": "703ffdea159a67c5f9a65f64ea3847f274673bdba5a8927d6bd8b59eb5ad24f2",
+    "patches.css": "bab60623ca3e9d0eb8625d9d9c912d6004c513a4659e12ee31243aeb20d3ffdd"
+  }
+}

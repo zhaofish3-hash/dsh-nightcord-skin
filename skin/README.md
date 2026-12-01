@@ -1,7 +1,7 @@
 # Nightcord at 25:00
 
 > "1 a.m. — an empty room with only four people in it."
-> A dual light/dark skin · v0.3.0 · pure CSS (no JS / no hooks / no remote resources)
+> A dual light/dark skin · v0.3.0 · CSS + one trusted `hooks.mjs`)
 
 **Unofficial fan work.** Not affiliated with SEGA, Colorful Palette, Crypton Future Media, or DeepSeek.
 Contains no official artwork, logos, game screenshots, or brand assets. *Project SEKAI COLORFUL STAGE!
@@ -28,6 +28,8 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
   self-drawn crescent-with-face (`assets/nightcord-moon.svg` — one big white disc bitten by a smaller circle almost
   tangent to it, a small break at the right, two round eyes sitting at the smaller circle's centre) that follows the
   theme colour; the empty-state headline now reads 「25時、ナイトコードで」.
+- **Three dots = one-click theme toggle (P9)**: the same three dots are a real button — click to switch the
+  host between dark and light (same pixels and position as before; hit area widened to 39×21).
 - **Three dots in the title bar**: the official window's cyan `#47ECFF` / yellow `#FFDD55` /
   magenta `#FF54A9` ornament (decorative only — never a status light).
 - **Selected = whole-row fill** (official grammar, no left colour bar); hover = hairline + 3% lift;
