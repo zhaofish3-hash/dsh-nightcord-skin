@@ -602,7 +602,7 @@ foreach ($p in $ports) {
 | patches.css | 67 规则 / 33 节 / dark 覆盖 15 / `!important` 4 / `[class*=]` 0 / 3 逃逸舱 token（新增 `--dsw-font-family`） |
 | token 回归 | dark & light 均 body 335 / 官方缺失 0 / 颜色语义残留 0 |
 | WCAG | dark required 38/38；light 校正后 required fail 0；hero 25:00 light 5.23 |
-| preview | 4 张 1440×900 RGB，210.3–395.3 KB（P6 重拍，四张互不相同）；manifest 只引用空态一对 |
+| preview | 4 张 1440×900 RGB，210.2–395.3 KB（P8 重拍，四张互不相同）；manifest 只引用空态一对 |
 | 部署 | repo ↔ `~/.dsh/skins/nightcord-at-25` 10 文件 SHA256 全同 |
 | console | 皮肤归属 error 0（宿主 present.open 500 是环境噪声） |
 | test | check_skin PASS（4 WARN）；test_skin 32/32；gen --check PASS |

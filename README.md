@@ -31,9 +31,10 @@ ground with deep ink-purple text, **not an inverted dark theme**.
 - **Sidebar wordmark (P4)**: the top bar reads `nightcord` — the host's own wordmark is a vector graphic, so
   the skin hides it and generates plain text **in the same slot** (same type size, same start position x=45);
   no host file is modified.
-- **Crescent moon with a face + official title (P5/P6)**: the whale marks (sidebar brand + empty-state headline)
-  become a self-drawn crescent-with-face (redrawn after the official channel moon's structure: thick body + thin rim
-  + two round eyes) that follows the theme colour, and the empty-state headline now reads 「25時、ナイトコードで」.
+- **Crescent moon with a face + official title (P5/P6/P8)**: the whale marks (sidebar brand + empty-state headline)
+  become a self-drawn crescent-with-face (a big white disc bitten by a nearly tangent smaller circle, a small break at
+  the right, two round eyes at the smaller circle's centre) that follows the theme colour, and the empty-state headline
+  now reads 「25時、ナイトコードで」.
 - **Details**: 1px composer bottom hairline that lights up on focus, 12px composer radius; 2px signal bar
   on user turns; 4px member dots in the sidebar (stable per-session UUID hash; **decorative mapping, not
   character identity**).
