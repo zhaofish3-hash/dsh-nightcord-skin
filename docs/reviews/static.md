@@ -1,0 +1,60 @@
+# 静态验收报告 20261127-045802
+
+- 目录：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（已安装）
+- 汇总：pass=38 fail=0 warn=2 info=11
+
+- [WARN] `S1.preview` preview/ 不存在（P0 可占位，但试穿卡片会没图）
+- [WARN] `S10.hex` CSS 中 3 个基色 hex 未在 design-facts.md 出现：#182b22, #2b181d, #b49fd0
+
+## 全部结果
+- [INFO] `S0.path` 检查目录：%USERPROFILE%\.dsh\skins\nightcord-at-25（已安装）
+- [PASS] `S1.required.skin.json` 存在
+- [PASS] `S1.required.skin.css` 存在
+- [PASS] `S1.forbidden.hooks.mjs` 未出现
+- [PASS] `S1.forbidden.package.json` 未出现
+- [PASS] `S1.forbidden.tsconfig.json` 未出现
+- [PASS] `S1.forbidden.node_modules` 未出现
+- [INFO] `S1.assets` assets/ 不存在（可选）
+- [WARN] `S1.preview` preview/ 不存在（P0 可占位，但试穿卡片会没图）
+- [PASS] `S2.bom` 文本文件均无 BOM
+- [PASS] `S2.utf8` 文本文件均可 UTF-8 解码
+- [PASS] `S3.json.parse` skin.json 合法 JSON
+- [PASS] `S3.id` id=nightcord-at-25
+- [PASS] `S3.accent` accent=#884499
+- [INFO] `S3.fields` skin.json 顶层字段：$schema, accent, author, contributes, description, id, name, nameEn, skinManifestVersion, tagline, tags, version
+- [PASS] `S3.manifest` manifest v2 结构校验通过
+- [PASS] `S4.import` 无 @import
+- [PASS] `S4.remote` 无远程资源引用（$schema 元数据除外）
+- [PASS] `S4.abspath` 无绝对/越界 url()
+- [INFO] `S5.whitelist` 白名单来源=contracts:%USERPROFILE%\.dsh\profiles\desktop\node_modules\@linxin666\dsh-client-ui-skin-center\contracts\official-tokens-v1.json，共 335 条
+- [INFO] `S5.exempt` token-map §E 豁免（白名单外、官方现行、走 patches.css）4 条：--dsw-alias-hovercard-bg, --dsw-alias-hovercard-label-, --dsw-alias-toast-action, --dsw-alias-tooltip-label
+- [INFO] `S5.patches.css.declared` 声明 --dsw-* 2 个，非 --dsw 自定义变量 0 个
+- [INFO] `S5.patches.css.exempt` 其中 2 个属 token-map §E 豁免：--dsw-alias-hovercard-bg, --dsw-alias-toast-action
+- [PASS] `S5.patches.css.unknown` 无越界 token 名（2 个豁免项除外）
+- [PASS] `S5.patches.override` patches.css 的 --dsw-* 定义 2 个均属 token-map §E 豁免（--dsw-alias-hovercard-bg, --dsw-alias-toast-action）
+- [INFO] `S5.skin.css.declared` 声明 --dsw-* 139 个，非 --dsw 自定义变量 0 个
+- [PASS] `S5.skin.css.unknown` 无越界 token 名
+- [PASS] `S6.baseplate` 未发现底座私有变量/母题残留（非注释）
+- [INFO] `S6.baseplate.comment` 注释中提到底座名（不算残留）：{"observatory": ["patches.css", "skin.css"]}
+- [PASS] `S6.discord` 未出现 Discord 品牌色/标识
+- [PASS] `S7.refs_leak` 皮肤内无 refs 素材（hash 比对 30 张参考图）
+- [PASS] `S8.size` 皮肤目录 0.01 MB
+- [INFO] `S9.tokenmap` token-map 目标 139 条；skin.css 覆盖 139 条；缺 0 条
+- [PASS] `S9.coverage` token-map 目标全部被 skin.css 覆盖
+- [INFO] `S9.noncolor` 6 条非颜色目标（shadow/radius/字体等）需人工比对：--dsw-linear-gradient-think, --dsw-mask-blur, --dsw-shadow-lv1, --dsw-shadow-lv1-blur, --dsw-shadow-lv2, --dsw-shadow-lv3
+- [PASS] `S9.value` skin.css 与 token-map 的 hex 目标值全部一致
+- [PASS] `S10.facts` 所有 px 数值均能在 design-facts.md 找到
+- [WARN] `S10.hex` CSS 中 3 个基色 hex 未在 design-facts.md 出现：#182b22, #2b181d, #b49fd0
+- [PASS] `S11.repo.skin` 存在
+- [PASS] `S11.repo.refs` 存在
+- [PASS] `S11.repo.docs` 存在
+- [PASS] `S11.repo.shots` 存在
+- [PASS] `S11.repo.tools` 存在
+- [PASS] `S11.repo.PROGRESS.md` 存在
+- [PASS] `S11.repo.NOTICE` 存在
+- [PASS] `S11.repo.sync.ps1` 存在
+- [PASS] `S11.notice.bsd` NOTICE 含 BSD 许可署名
+- [PASS] `S11.notice.observatory` NOTICE 含 底座来源
+- [PASS] `S11.notice.非官方` NOTICE 含 非官方声明
+- [PASS] `S11.notice.nightcord` NOTICE 含 项目名
+- [PASS] `S12.deploy_sync` 部署副本与仓库 skin/ 逐字节一致（3 个文件）

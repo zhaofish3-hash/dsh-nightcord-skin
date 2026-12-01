@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+*.pyo
+.tmp/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# refs/ 只做内部分析：不随皮肤分发、不进仓库历史
+refs/
+
+# shots/ 全目录留在本机：截图里有真实会话标题与工作区名，不对外
+shots/
+
+# 过程/临时探针产物：不入库（最终证据用 capture_screens.py 的 p0-<n>-dark-<iter>）
+shots/_*
+shots/tokens-*
+shots/*-probe.png
+tools/_*.py
+dist/
+tools/_*.txt
+
+# 研究过程草稿：只留本机
+docs/research-prompts.md

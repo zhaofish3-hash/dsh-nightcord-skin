@@ -1,0 +1,2640 @@
+{
+  "schema": "nightcord-at-25/token-map/v2",
+  "generatedBy": ".team/architect/token_map_gen_v2.py",
+  "policy": "B+ dual-theme: :root=light, body[data-ds-dark-theme]=dark; whitelist-only; 139 token 名冻结",
+  "version": "3.0",
+  "themeOrder": [
+    "light",
+    "dark"
+  ],
+  "whitelistCount": 335,
+  "declaredCount": 139,
+  "baseWhitelistedCount": 97,
+  "baseRetainedCount": 96,
+  "supplementCount": 43,
+  "omitted": {
+    "--dsw-font-family": "官方在 :root 声明；皮肤同挂 :root 会被 scope 成 html[data-dsh-skin]（特异度更高），`inherit` 在根元素上没有父可继承 → guaranteed-invalid，连带 55 个 --dsw-font-* 简写 token 全空。正确做法是不声明，字体 token 随宿主恢复。"
+  },
+  "legacyDeleted": [
+    "--dsw-alias-specific-bubble",
+    "--dsw-alias-specific-bubble-highlight",
+    "--dsw-alias-specific-input-major",
+    "--dsw-alias-specific-login-input",
+    "--dsw-alias-specific-menu",
+    "--dsw-alias-specific-selector",
+    "--dsw-alias-specific-sidebar-fill",
+    "--dsw-alias-specific-sidebar-nav-item-active",
+    "--dsw-alias-specific-sidebar-nav-item-active-accent",
+    "--dsw-alias-specific-sidebar-nav-item-hover",
+    "--dsw-alias-specific-tip",
+    "--dsw-alias-shadow-lv1",
+    "--dsw-alias-shadow-lv2",
+    "--dsw-alias-shadow-lv3",
+    "--dsw-alias-state-danger-primary",
+    "--dsw-alias-state-danger-tertiary",
+    "--dsw-alias-toast-fg",
+    "--dsw-alias-tooltip-fg",
+    "--dsw-specific-sidebar-nav-item-hover"
+  ],
+  "schemaShape": {
+    "tokens": "{ '<--dsw-token>': { light: '#rrggbb|#rrggbbaa|non-color', dark: '…', role: '<语义角色>', source: '<分级/出处>', section: '<A1..C>' } }",
+    "patchesExtraTokens": "{ '<--dsw-token>': { light, dark, note } }",
+    "render": "skin.css 由 tools/gen_skin_css.py 按 themeOrder 生成两块：:root { light… } + body[data-ds-dark-theme] { dark… }",
+    "invariants": [
+      "declaredCount = tokens 条数 = 139，两主题同名同序",
+      "每个名字在 335 白名单内；不新增 --dsw-*",
+      "颜色 #rrggbb/#rrggbbaa；非颜色 token 白名单见 NON_COLOR"
+    ]
+  },
+  "exceptions": {
+    "code-block": {
+      "tokens": [
+        "--dsw-alias-markdown-code-block",
+        "--dsw-alias-markdown-code-block-banner",
+        "--dsw-alias-markdown-code-segment-selected",
+        "--dsw-alias-markdown-code-segment-unselected"
+      ],
+      "rule": "两主题同深值",
+      "why": "代码块 = 房间里仍亮着的「屏幕/深洞」；官方 shiki 暗色 9 色在 #0D0817 上 7.97–13.38:1 全部达标（P1 实测），改成浅底需自造 9 色语法盘（P1 已决定不映射）且官方 light 语法色 7/9 不到 4.5:1（实测见 §G.5）。代价：light 下需 1 条 patches 把代码块文字色钉成 #EDEAF7（见 docs/p2-delivery-spec.md §1）。"
+    },
+    "dark-overlays": {
+      "tokens": [
+        "--dsw-alias-toast-bg",
+        "--dsw-alias-tooltip-bg",
+        "--dsw-alias-toast-label",
+        "--dsw-hovercard-bg"
+      ],
+      "rule": "两主题保持深底 + 浅字",
+      "why": "toast/tooltip/hovercard 的正文/标签是官方静态浅色（不随主题变），host 浅色主题下这些字仍是浅色 → 只能配深底。light 值 = dark 值（`--dsw-alias-tooltip-key-bg` 例外：light 下略提一档到 #3B3352，保证在 #241838 深底上可见）。"
+    },
+    "same-as-dark": {
+      "tokens": [
+        "--dsw-alias-bg-multi-select",
+        "--dsw-alias-markdown-inline-code",
+        "--dsw-alias-markdown-tag",
+        "--dsw-alias-markdown-code-segment-unselected",
+        "--dsw-alias-button-primary-fill",
+        "--dsw-alias-button-primary-hover",
+        "--dsw-alias-button-primary-dimmed",
+        "--dsw-alias-button-ghost-active-border",
+        "--dsw-alias-button-ghost-active-fill",
+        "--dsw-alias-button-ghost-active-hover",
+        "--dsw-alias-button-info-fill",
+        "--dsw-alias-button-info-hover",
+        "--dsw-alias-interactive-bg-hover",
+        "--dsw-alias-interactive-bg-active",
+        "--dsw-alias-interactive-bg-hover-accent",
+        "--dsw-alias-turn-trigger-bg-hover",
+        "--dsw-alias-brand-primary",
+        "--dsw-alias-brand-primary-new-colorprimary-new-color",
+        "--dsw-alias-specific-sidebar-nav-item-active",
+        "--dsw-alias-specific-sidebar-nav-item-active-accent",
+        "--dsw-alias-specific-tip",
+        "--dsw-alias-state-business-primary",
+        "--dsw-alias-state-business-tertiary",
+        "--dsw-alias-bg-document-selection",
+        "--dsw-alias-onboarding-accent",
+        "--dsw-alias-onboarding-checkbox-border",
+        "--dsw-linear-gradient-think",
+        "--dsw-linear-think-select",
+        "--dsw-mask-blur",
+        "--dsw-shadow-lv1-blur"
+      ],
+      "rule": "light 值与 dark 同",
+      "why": "强调色透明族 / 品牌填充 / 非颜色值：角色是「同一个强调色 + 同一档 alpha」，light 下叠在浅底上仍然可见；不为 dual-theme 而硬造第二套值（保持角色不变、最少偏差）。"
+    }
+  },
+  "decisions": [
+    {
+      "id": "member-light",
+      "item": "成员色 light 变体（4 值）",
+      "status": "decided-by-lead",
+      "date": "2026-11-27",
+      "decided": "A",
+      "values": [
+        "#B14A70",
+        "#6B6BB8",
+        "#A67A3F",
+        "#B26B9B"
+      ],
+      "rationale": "4 色均过非文本 3:1（对 bg-1 4.91/4.53/3.66/3.66），且与原色偏差最小；B 更重、与原色偏差大，不取。",
+      "affects": "token-map 4 个 light 值 + patches 成员点 4 色"
+    },
+    {
+      "id": "focus",
+      "item": "focus-ring-color light 值",
+      "status": "decided-by-lead",
+      "date": "2026-11-27",
+      "decided": "保留 #9B6BFF（值不变）",
+      "values": [
+        "#9B6BFF"
+      ],
+      "rationale": "3.05–3.37 过 WCAG 1.4.11 的 3:1；维持「焦点只给 #9B6BFF」的已定口径，不为余量改值。",
+      "affects": "无改动（token 值 = dark 值）"
+    },
+    {
+      "id": "hero-alpha",
+      "item": "hero 底纹 light opacity",
+      "status": "decided-by-lead",
+      "date": "2026-11-27",
+      "decided": "0.30",
+      "values": [
+        "0.30"
+      ],
+      "rationale": "对比 a030/a045 截图：.30 是「铅笔稿、空而不空」；.45 开始像贴图。线稿对底 1.50、25:00 4.98。",
+      "affects": "patches hero ::before 一个值"
+    },
+    {
+      "id": "code-block",
+      "item": "代码块 light 方案",
+      "status": "decided-by-lead",
+      "date": "2026-11-27",
+      "decided": "B（两主题同深底 + patches 钉官方 dark shiki 9 色）",
+      "values": [
+        "#0D0817"
+      ],
+      "rationale": "沿用 P1「语法色不映射」，官方 dark 语法色 9/9 ≥7.97 达标；light 下代码块读作「房间里仍亮着的屏幕」。",
+      "affects": "code 4 token 的 light 值（= dark 值）+ patches 第 22/23/24 条"
+    }
+  ],
+  "pendingDecisions": [],
+  "tokens": {
+    "--dsw-alias-bg-base": {
+      "light": "#F5F5F9",
+      "dark": "#4F4869",
+      "role": "bg-canvas",
+      "source": "【有据】用户拍板 light 基调 #F5F5F9",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-layer-1": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-layer-2": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】light bg-2 浮起面",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-layer-3": {
+      "light": "#FFFFFF",
+      "dark": "#6B6680",
+      "role": "bg-3",
+      "source": "【自定】light bg-3 最高浮起面（与 bg-2 同白；靠 1px 线 + 柔影分层）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-module-platform": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-overlay": {
+      "light": "#EFEDF5F2",
+      "dark": "#6B6680F2",
+      "role": "bg-wall / α 95%",
+      "source": "【自定】墙色 α95%（dark = bg-wall α95%，角色一致）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-mask-1": {
+      "light": "#2A2440CC",
+      "dark": "#4F4869CC",
+      "role": "bg-canvas / α 80%",
+      "source": "【自定】墨色 α80%（遮罩=压暗媒体；dark 用画布色，light 画布已是浅色 → 换墨色）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-mask-2": {
+      "light": "#2A244099",
+      "dark": "#4F486999",
+      "role": "bg-canvas / α 60%",
+      "source": "【自定】墨色 α60%（同上）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-mask-3": {
+      "light": "#2A244066",
+      "dark": "#4F486966",
+      "role": "bg-canvas / α 40%",
+      "source": "【自定】墨色 α40%（同上）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-mask-drop": {
+      "light": "#2A244080",
+      "dark": "#4F486980",
+      "role": "bg-canvas / α 50%",
+      "source": "【自定】墨色 α50%（同上）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-mask-photo": {
+      "light": "#2A2440A6",
+      "dark": "#4F4869A6",
+      "role": "bg-canvas / α 65%",
+      "source": "【自定】墨色 α65%（照片遮罩；深底才压得住亮图）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-multi-select": {
+      "light": "#8844994D",
+      "dark": "#8844994D",
+      "role": "accent / α 30%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A1"
+    },
+    "--dsw-alias-bg-skeleton": {
+      "light": "#2A24401F",
+      "dark": "#D7D4E21F",
+      "role": "ink-3 / α 12%",
+      "source": "【自定】墨色 α12%（dark 用 ink-3 α12%；浅底上墨色才显形）",
+      "section": "A1"
+    },
+    "--dsw-alias-label-primary": {
+      "light": "#2A2440",
+      "dark": "#FFFFFF",
+      "role": "ink-1",
+      "source": "【有据】用户拍板「深墨紫 #2A2440 系」",
+      "section": "A2"
+    },
+    "--dsw-alias-label-secondary": {
+      "light": "#4A4362",
+      "dark": "#E4E1EE",
+      "role": "ink-2",
+      "source": "【自定】ink-2 次级文字",
+      "section": "A2"
+    },
+    "--dsw-alias-label-tertiary": {
+      "light": "#6A6284",
+      "dark": "#D7D4E2",
+      "role": "ink-3",
+      "source": "【自定】ink-3 三级文字",
+      "section": "A2"
+    },
+    "--dsw-alias-label-caption": {
+      "light": "#6F6787",
+      "dark": "#C1BDD0",
+      "role": "ink-caption",
+      "source": "【自定】ink-caption 注脚/时间戳",
+      "section": "A2"
+    },
+    "--dsw-alias-label-dimmed": {
+      "light": "#857E9B",
+      "dark": "#9C96B2",
+      "role": "ink-4",
+      "source": "【自定】ink-4 禁用/闲置",
+      "section": "A2"
+    },
+    "--dsw-alias-label-primary-dimmed": {
+      "light": "#3D3556",
+      "dark": "#C9C4D8",
+      "role": "ink-mid",
+      "source": "【自定】ink-mid 主文字暗态",
+      "section": "A2"
+    },
+    "--dsw-alias-label-primary-foreground": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "role": "ink-1 on accent（light: #FFFFFF）",
+      "source": "【自定】accent 填充上的白字（dark 用 #EDEAF7；light 白字在 #9A55B0 hover 上 4.88:1）",
+      "section": "A2"
+    },
+    "--dsw-alias-label-primary-inverted": {
+      "light": "#F5F5F9",
+      "dark": "#3E365A",
+      "role": "inverted 面上的文字",
+      "source": "【自定】inverted 面（light 下变深色）上的浅字",
+      "section": "A2"
+    },
+    "--dsw-alias-label-primary-bluish": {
+      "light": "#5B4A80",
+      "dark": "#CBB4E4",
+      "role": "ink-bluish",
+      "source": "【自定】ink-bluish 带色主文字",
+      "section": "A2"
+    },
+    "--dsw-alias-brand-text": {
+      "light": "#7E3F91",
+      "dark": "#D9B0E6",
+      "role": "accent-ink",
+      "source": "【自定】accent-ink 强调文字 light 对位（dark 用 #B98BC9）",
+      "section": "A2"
+    },
+    "--dsw-alias-markdown-placeholder": {
+      "light": "#6F6787",
+      "dark": "#A9A3BE",
+      "role": "ink-4",
+      "source": "【自定】占位文字（沿用 ink-caption 档，light 5.05:1）",
+      "section": "A2"
+    },
+    "--dsw-alias-border-l1": {
+      "light": "#2A24404D",
+      "dark": "#BCB8CC4D",
+      "role": "line / α 30%",
+      "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%）",
+      "section": "A3"
+    },
+    "--dsw-alias-border-l2": {
+      "light": "#2A244073",
+      "dark": "#BCB8CC73",
+      "role": "line / α 45%",
+      "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 45%）",
+      "section": "A3"
+    },
+    "--dsw-alias-border-l2-darkmode-thin": {
+      "light": "#2A24404D",
+      "dark": "#BCB8CC4D",
+      "role": "line / α 30%",
+      "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%）",
+      "section": "A3"
+    },
+    "--dsw-alias-border-l3": {
+      "light": "#2A244099",
+      "dark": "#BCB8CC99",
+      "role": "line / α 60%",
+      "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 60%）",
+      "section": "A3"
+    },
+    "--dsw-alias-border-l4": {
+      "light": "#2A2440CC",
+      "dark": "#BCB8CCA6",
+      "role": "line / α 80%",
+      "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 80%）",
+      "section": "A3"
+    },
+    "--dsw-alias-border-inverted": {
+      "light": "#FFFFFF",
+      "dark": "#3E365A",
+      "role": "inverted 面上的线",
+      "source": "【自定】inverted 面（深色）上的白线",
+      "section": "A3"
+    },
+    "--dsw-alias-border-inverted2": {
+      "light": "#F5F5F9",
+      "dark": "#4F4869",
+      "role": "inverted 面上的线 2",
+      "source": "【自定】inverted 面（深色）上的浅线",
+      "section": "A3"
+    },
+    "--dsw-alias-button-primary-fill": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-primary-hover": {
+      "light": "#9A55B0",
+      "dark": "#9A55B0",
+      "role": "accent-hover",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-primary-dimmed": {
+      "light": "#88449959",
+      "dark": "#88449959",
+      "role": "accent / α 35%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-ghost-active-border": {
+      "light": "#8844994D",
+      "dark": "#8844994D",
+      "role": "accent / α 30%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-ghost-active-fill": {
+      "light": "#8844991F",
+      "dark": "#8844991F",
+      "role": "accent / α 12%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-ghost-active-hover": {
+      "light": "#8844992E",
+      "dark": "#8844992E",
+      "role": "accent / α 18%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-info-fill": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-info-hover": {
+      "light": "#9A55B0",
+      "dark": "#9A55B0",
+      "role": "accent-hover",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-contrast-fill": {
+      "light": "#2A2440",
+      "dark": "#FFFFFF",
+      "role": "ink-1",
+      "source": "【自定】反色按钮填充=墨色（light 下「反色面」是深色）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-elevated-fill": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】浮起按钮=白（light bg-2）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-floating-fill": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】浮动按钮=白（light bg-2）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-floating-hover": {
+      "light": "#F1EFF6",
+      "dark": "#6B6680",
+      "role": "bg-3",
+      "source": "【自定】浮动按钮 hover=浅灰紫面",
+      "section": "A4"
+    },
+    "--dsw-alias-button-tool-bar-fill": {
+      "light": "#FFFFFF",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】工具条按钮=白（light bg-2）",
+      "section": "A4"
+    },
+    "--dsw-alias-button-tool-bar-fill-invisible": {
+      "light": "#FFFFFF00",
+      "dark": "#3E365A00",
+      "role": "bg-1 / α 0%",
+      "source": "【自定】工具条透明填充=白 0α",
+      "section": "A4"
+    },
+    "--dsw-alias-button-tool-bar-hover": {
+      "light": "#F1EFF6",
+      "dark": "#6B6680",
+      "role": "bg-3",
+      "source": "【自定】工具条 hover=浅灰紫面",
+      "section": "A4"
+    },
+    "--dsw-specific-bubble": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "A5"
+    },
+    "--dsw-specific-bubble-highlight": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】气泡高亮面=白（light bg-2）",
+      "section": "A5"
+    },
+    "--dsw-specific-input-major": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "A5"
+    },
+    "--dsw-specific-login-input": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "A5"
+    },
+    "--dsw-specific-menu": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "A5"
+    },
+    "--dsw-specific-selector": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】选择器底=白（light bg-2）",
+      "section": "A5"
+    },
+    "--dsw-specific-sidebar-fill": {
+      "light": "#EFEDF5",
+      "dark": "#3E365A",
+      "role": "bg-wall",
+      "source": "【自定】侧栏墙（比画布深半档，同 dark bg-wall 的角色）",
+      "section": "A5"
+    },
+    "--dsw-specific-sidebar-nav-item-active": {
+      "light": "#E0D9F0",
+      "dark": "#4F4869",
+      "role": "accent / α 14%",
+      "source": "【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）（α 14%）",
+      "section": "A5"
+    },
+    "--dsw-specific-sidebar-nav-item-active-accent": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）",
+      "section": "A5"
+    },
+    "--dsw-specific-tip": {
+      "light": "#8844991F",
+      "dark": "#8844991F",
+      "role": "accent / α 12%",
+      "source": "【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）（α 12%）",
+      "section": "A5"
+    },
+    "--dsw-hovercard-bg": {
+      "light": "#1B1030",
+      "dark": "#191528",
+      "role": "hovercard 底（两主题同深，例外）",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A5"
+    },
+    "--dsw-alias-markdown-code-block": {
+      "light": "#0D0817",
+      "dark": "#0D0817",
+      "role": "代码块底（两主题同深，例外）",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A6"
+    },
+    "--dsw-alias-markdown-code-block-banner": {
+      "light": "#170E28",
+      "dark": "#170E28",
+      "role": "自定 #170e28",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A6"
+    },
+    "--dsw-alias-markdown-code-segment-selected": {
+      "light": "#1B1030",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A6"
+    },
+    "--dsw-alias-markdown-code-segment-unselected": {
+      "light": "#9C93B82E",
+      "dark": "#D7D4E22E",
+      "role": "ink-3 / α 18%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A6"
+    },
+    "--dsw-alias-markdown-inline-code": {
+      "light": "#88449929",
+      "dark": "#88449929",
+      "role": "accent / α 16%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A6"
+    },
+    "--dsw-alias-markdown-tag": {
+      "light": "#88449933",
+      "dark": "#88449933",
+      "role": "accent / α 20%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A6"
+    },
+    "--dsw-alias-markdown-citation": {
+      "light": "#7E3F91",
+      "dark": "#D9B0E6",
+      "role": "accent-ink",
+      "source": "【自定】引用文字=light accent-ink（dark #B98BC9）",
+      "section": "A6"
+    },
+    "--dsw-alias-state-business-primary": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-business-tertiary": {
+      "light": "#88449929",
+      "dark": "#88449929",
+      "role": "accent / α 16%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-error-primary": {
+      "light": "#B04A3E",
+      "dark": "#F5AFA3",
+      "role": "error",
+      "source": "【自定】错误 light 对位（dark #C4665A）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-error-secondary": {
+      "light": "#B04A3E2E",
+      "dark": "#F5AFA32E",
+      "role": "error / α 18%",
+      "source": "【自定】错误 light 对位（dark #C4665A）（α 18%）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-success-primary": {
+      "light": "#4E7D52",
+      "dark": "#9BCF9E",
+      "role": "success",
+      "source": "【自定】成功 light 对位（dark #6F9E72）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-success-secondary": {
+      "light": "#4E7D5233",
+      "dark": "#9BCF9E33",
+      "role": "success / α 20%",
+      "source": "【自定】成功 light 对位（dark #6F9E72）（α 20%）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-success-tertiary": {
+      "light": "#4E7D5224",
+      "dark": "#9BCF9E24",
+      "role": "success / α 14%",
+      "source": "【自定】成功 light 对位（dark #6F9E72）（α 14%）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-warn-primary": {
+      "light": "#8A6E2F",
+      "dark": "#E2C87E",
+      "role": "warn",
+      "source": "【自定】警告 light 对位（dark #C2A55A）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-warn-secondary": {
+      "light": "#8A6E2F33",
+      "dark": "#E2C87E33",
+      "role": "warn / α 20%",
+      "source": "【自定】警告 light 对位（dark #C2A55A）（α 20%）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-warn-tertiary": {
+      "light": "#8A6E2F24",
+      "dark": "#E2C87E24",
+      "role": "warn / α 14%",
+      "source": "【自定】警告 light 对位（dark #C2A55A）（α 14%）",
+      "section": "A7"
+    },
+    "--dsw-alias-state-warn-label": {
+      "light": "#7A611F",
+      "dark": "#E8D49E",
+      "role": "warn-label",
+      "source": "【自定】警告文字 light 对位（dark #CDB986）",
+      "section": "A7"
+    },
+    "--dsw-alias-toast-bg": {
+      "light": "#241838",
+      "dark": "#6B6680",
+      "role": "toast 底（两主题同深，例外）",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A8"
+    },
+    "--dsw-alias-tooltip-bg": {
+      "light": "#241838",
+      "dark": "#191528",
+      "role": "tooltip 底（两主题同深，例外）",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A8"
+    },
+    "--dsw-alias-interactive-bg-hover": {
+      "light": "#E0D9F0",
+      "dark": "#4F4869",
+      "role": "accent / α 8%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A9"
+    },
+    "--dsw-alias-interactive-bg-active": {
+      "light": "#88449924",
+      "dark": "#383151",
+      "role": "accent / α 14%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A9"
+    },
+    "--dsw-alias-interactive-bg-hover-accent": {
+      "light": "#88449924",
+      "dark": "#88449924",
+      "role": "accent / α 14%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A9"
+    },
+    "--dsw-alias-interactive-bg-hover-danger": {
+      "light": "#B04A3E29",
+      "dark": "#F5AFA329",
+      "role": "error / α 16%",
+      "source": "【自定】错误 light 对位（dark #C4665A）（α 16%）",
+      "section": "A9"
+    },
+    "--dsw-alias-interactive-bg-hover-solid": {
+      "light": "#F1EFF6",
+      "dark": "#6B6680",
+      "role": "bg-3",
+      "source": "【自定】实心 hover=浅灰紫（dark 用 bg-3；light 白面上要「按下去」读成浅灰）",
+      "section": "A9"
+    },
+    "--dsw-alias-scrollbar-bg-l1": {
+      "light": "#2A24401A",
+      "dark": "#D7D4E21A",
+      "role": "ink-3 / α 1a",
+      "source": "【自定】墨色 α10%（dark 用 ink-3；浅底换墨色，同 alpha 档）",
+      "section": "A10"
+    },
+    "--dsw-alias-scrollbar-bg-l2": {
+      "light": "#2A244024",
+      "dark": "#D7D4E224",
+      "role": "ink-3 / α 14%",
+      "source": "【自定】墨色 α14%（同上）",
+      "section": "A10"
+    },
+    "--dsw-alias-scrollbar-hover-l1": {
+      "light": "#2A24403D",
+      "dark": "#D7D4E23D",
+      "role": "ink-3 / α 3d",
+      "source": "【自定】墨色 α24%（同上）",
+      "section": "A10"
+    },
+    "--dsw-alias-scrollbar-hover-l2": {
+      "light": "#2A24404D",
+      "dark": "#D7D4E24D",
+      "role": "ink-3 / α 30%",
+      "source": "【自定】墨色 α30%（同上）",
+      "section": "A10"
+    },
+    "--dsw-alias-brand-primary": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A11"
+    },
+    "--dsw-alias-brand-primary-invert": {
+      "light": "#F5F5F9",
+      "dark": "#4F4869",
+      "role": "bg-canvas",
+      "source": "【有据】用户拍板 light 基调 #F5F5F9",
+      "section": "A11"
+    },
+    "--dsw-alias-brand-primary-new-colorprimary-new-color": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "A11"
+    },
+    "--dsw-menu-surface-fill": {
+      "light": "#FFFFFFE6",
+      "dark": "#6B6680E6",
+      "role": "bg-3 / α 90%",
+      "source": "【自定】菜单实底=白 α90%（dark = bg-3 α90%，角色一致）",
+      "section": "A12"
+    },
+    "--dsw-gradient-onboarding-blue-stops": {
+      "light": "#C3A6D8 18.75%, #B98BC9 51.78%, #E4D0EC 86.252%, #C3A6D8",
+      "dark": "#6B3E7E 18.75%, #884499 51.78%, #B98BC9 86.252%, #6B3E7E",
+      "role": "渐变色标（位置沿用官方，仅换色；角色见说明）",
+      "source": "【自定】light 紫阶渐变（位置沿用官方；dark 用 accent-dark→accent→accent-ink）",
+      "section": "A12"
+    },
+    "--dsw-gradient-onboarding-cyan-stops": {
+      "light": "#D6C1E4 21.154%, #C3A6D8 50.954%, #B49FD0 85.326%, #D6C1E4",
+      "dark": "#4A2C5A 21.154%, #6B3E7E 50.954%, #9C93B8 85.326%, #4A2C5A",
+      "role": "渐变色标（位置沿用官方，仅换色；角色见说明）",
+      "source": "【自定】light 紫灰阶渐变（位置沿用官方；去掉默认青）",
+      "section": "A12"
+    },
+    "--dsw-gradient-onboarding-violet-stops": {
+      "light": "#DCC9E8 33.102%, #C3A6D8 50.954%, #B49FD0 85.326%, #DCC9E8",
+      "dark": "#3B2350 33.102%, #6B3E7E 50.954%, #B49FD0 85.326%, #3B2350",
+      "role": "渐变色标（位置沿用官方，仅换色；角色见说明）",
+      "source": "【自定】light 紫阶渐变（位置沿用官方）",
+      "section": "A12"
+    },
+    "--dsw-alias-code-diff-added": {
+      "light": "#4E7D5224",
+      "dark": "#9BCF9E24",
+      "role": "success / α 14%",
+      "source": "【自定】成功 light 对位（dark #6F9E72）（α 14%）",
+      "section": "B1"
+    },
+    "--dsw-alias-code-diff-deleted": {
+      "light": "#B04A3E24",
+      "dark": "#F5AFA324",
+      "role": "error / α 14%",
+      "source": "【自定】错误 light 对位（dark #C4665A）（α 14%）",
+      "section": "B1"
+    },
+    "--dsw-alias-file-diff-added-bg": {
+      "light": "#EAF4EC",
+      "dark": "#13241C",
+      "role": "自定 #13241c",
+      "source": "【自定】added 行底浅绿（dark 绿墨 #13241C 的 light 对位）",
+      "section": "B1"
+    },
+    "--dsw-alias-file-diff-added-gutter": {
+      "light": "#E3F0E6",
+      "dark": "#182B22",
+      "role": "自定 #182b22",
+      "source": "【自定】added 行号槽浅绿",
+      "section": "B1"
+    },
+    "--dsw-alias-file-diff-added-marker": {
+      "light": "#4E7D52",
+      "dark": "#9BCF9E",
+      "role": "success",
+      "source": "【自定】成功 light 对位（dark #6F9E72）",
+      "section": "B1"
+    },
+    "--dsw-alias-file-diff-deleted-bg": {
+      "light": "#FBEAEA",
+      "dark": "#241419",
+      "role": "自定 #241419",
+      "source": "【自定】deleted 行底浅红（dark 红墨 #241419 的 light 对位）",
+      "section": "B1"
+    },
+    "--dsw-alias-file-diff-deleted-gutter": {
+      "light": "#F7E0DE",
+      "dark": "#2B181D",
+      "role": "自定 #2b181d",
+      "source": "【自定】deleted 行号槽浅红",
+      "section": "B1"
+    },
+    "--dsw-alias-file-diff-deleted-marker": {
+      "light": "#B04A3E",
+      "dark": "#F5AFA3",
+      "role": "error",
+      "source": "【自定】错误 light 对位（dark #C4665A）",
+      "section": "B1"
+    },
+    "--dsw-alias-illustration-background": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】插画底=白（light bg-2）",
+      "section": "B2"
+    },
+    "--dsw-alias-illustration-backing": {
+      "light": "#F1EFF6",
+      "dark": "#6B6680",
+      "role": "bg-3",
+      "source": "【自定】light 值（见 design-facts §P2）",
+      "section": "B2"
+    },
+    "--dsw-alias-illustration-detail": {
+      "light": "#6A6284",
+      "dark": "#D7D4E2",
+      "role": "ink-3",
+      "source": "【自定】三级文字",
+      "section": "B2"
+    },
+    "--dsw-alias-illustration-inset": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "B2"
+    },
+    "--dsw-alias-illustration-shadow": {
+      "light": "#2A244026",
+      "dark": "#4F486966",
+      "role": "bg-canvas / α 40%",
+      "source": "【自定】插画阴影=墨色 α15%（dark = 画布色 40%；浅底阴影才显形）",
+      "section": "B2"
+    },
+    "--dsw-alias-illustration-surface": {
+      "light": "#F1EFF6",
+      "dark": "#6B6680",
+      "role": "bg-3",
+      "source": "【自定】light 值（见 design-facts §P2）",
+      "section": "B2"
+    },
+    "--dsw-alias-bg-document-preview": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】文档预览底=白（light bg-2）",
+      "section": "B2"
+    },
+    "--dsw-alias-bg-document-selection": {
+      "light": "#88449933",
+      "dark": "#88449933",
+      "role": "accent / α 20%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "B2"
+    },
+    "--dsw-alias-label-document-preview": {
+      "light": "#4A4362",
+      "dark": "#E4E1EE",
+      "role": "ink-2",
+      "source": "【自定】次级文字",
+      "section": "B2"
+    },
+    "--dsw-alias-menu-group-header-fill": {
+      "light": "#FAF9FDE6",
+      "dark": "#3E365AE6",
+      "role": "bg-1 / α 90%",
+      "source": "【自定】菜单组头底=浅灰紫 α90%（dark = bg-1 α90% 的角色对位）",
+      "section": "B3"
+    },
+    "--dsw-alias-menu-icon": {
+      "light": "#4A4362",
+      "dark": "#E4E1EE",
+      "role": "ink-2",
+      "source": "【自定】次级文字",
+      "section": "B3"
+    },
+    "--dsw-alias-settings-card-fill": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "B3"
+    },
+    "--dsw-alias-settings-card-stroke": {
+      "light": "#2A244029",
+      "dark": "#BCB8CC",
+      "role": "line",
+      "source": "【自定】墨色 α16%（dark 为实色 #2A2440；浅底实色会过重，降到 16%）",
+      "section": "B3"
+    },
+    "--dsw-alias-switch-thumb": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "role": "ink-1",
+      "source": "【自定】开关滑块=白（配 accent 轨道）",
+      "section": "B3"
+    },
+    "--dsw-alias-onboarding-accent": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "B3"
+    },
+    "--dsw-alias-onboarding-card-fill": {
+      "light": "#FFFFFF",
+      "dark": "#575170",
+      "role": "bg-2",
+      "source": "【自定】引导卡底=白（light bg-2）",
+      "section": "B3"
+    },
+    "--dsw-alias-onboarding-checkbox-border": {
+      "light": "#884499",
+      "dark": "#884499",
+      "role": "accent",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "B3"
+    },
+    "--dsw-alias-onboarding-secondary-fill": {
+      "light": "#FAF9FD",
+      "dark": "#3E365A",
+      "role": "bg-1",
+      "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
+      "section": "B3"
+    },
+    "--dsw-alias-label-error": {
+      "light": "#B04A3E",
+      "dark": "#F5AFA3",
+      "role": "error",
+      "source": "【自定】错误 light 对位（dark #C4665A）",
+      "section": "B4"
+    },
+    "--dsw-alias-label-deep-diving": {
+      "light": "#7E3F91",
+      "dark": "#D9B0E6",
+      "role": "accent-ink",
+      "source": "【自定】强调文字 light 对位（dark 用 #B98BC9）",
+      "section": "B4"
+    },
+    "--dsw-alias-label-deep-diving-shimmer": {
+      "light": "#7E3F91",
+      "dark": "#D9B0E6",
+      "role": "accent-ink",
+      "source": "【自定】强调文字 light 对位（dark 用 #B98BC9）",
+      "section": "B4"
+    },
+    "--dsw-alias-label-shimmer": {
+      "light": "#4A4362",
+      "dark": "#E4E1EE",
+      "role": "ink-2",
+      "source": "【自定】次级文字",
+      "section": "B4"
+    },
+    "--dsw-alias-link": {
+      "light": "#6B4FB8",
+      "dark": "#D2B4F5",
+      "role": "link",
+      "source": "【自定】链接 light 对位（dark 用 #A98BE0）",
+      "section": "B4"
+    },
+    "--dsw-alias-bg-layer-4": {
+      "light": "#FFFFFF",
+      "dark": "#6B6680",
+      "role": "bg-4",
+      "source": "【自定】light bg-4 第四层（兜底）",
+      "section": "B5"
+    },
+    "--dsw-alias-state-done-primary": {
+      "light": "#4E7D52",
+      "dark": "#9BCF9E",
+      "role": "success",
+      "source": "【自定】成功 light 对位（dark #6F9E72）",
+      "section": "B5"
+    },
+    "--dsw-alias-state-idle-primary": {
+      "light": "#857E9B",
+      "dark": "#9C96B2",
+      "role": "ink-4",
+      "source": "【自定】空闲态=ink-4 light",
+      "section": "B5"
+    },
+    "--dsw-alias-toast-label": {
+      "light": "#EDEAF7",
+      "dark": "#FFFFFF",
+      "role": "toast 文字（深底上的浅字，两主题同值）",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "B5"
+    },
+    "--dsw-alias-tooltip-key-bg": {
+      "light": "#3B3352",
+      "dark": "#4F4869",
+      "role": "line",
+      "source": "【自定】tooltip 键帽=#3B3352（两主题 tooltip 都是深底；dark 原值 #2A2440 在 light 下仍可用，此处提一档更清楚）",
+      "section": "B5"
+    },
+    "--dsw-alias-turn-trigger-bg": {
+      "light": "#F1EEF7",
+      "dark": "#0D0817",
+      "role": "自定 #0d0817",
+      "source": "【自定】凹面：代码块之外的行/触发器/键帽（比主面深半档）",
+      "section": "B5"
+    },
+    "--dsw-alias-turn-trigger-bg-hover": {
+      "light": "#88449924",
+      "dark": "#88449924",
+      "role": "accent / α 14%",
+      "source": "【例外】同 dark 值（见 §0.4 例外清单）",
+      "section": "B5"
+    },
+    "--dsw-focus-ring-color": {
+      "light": "#9B6BFF",
+      "dark": "#9B6BFF",
+      "role": "键盘焦点环（light 值 = dark 值，Lead 已拍板保留）",
+      "source": "【有据】焦点辅助紫 #9B6BFF（Lead 拍板保留，值不变；light 3.05–3.37:1，§I）",
+      "section": "B5"
+    },
+    "--dsw-mask-blur": {
+      "light": "10px",
+      "dark": "10px",
+      "role": "—",
+      "source": "【有据】非颜色 token，两主题沿用同值（见 §C）",
+      "section": "C"
+    },
+    "--dsw-shadow-lv1": {
+      "light": "0 1px 2px #2A244014",
+      "dark": "0 1px 2px #00000059",
+      "role": "—",
+      "source": "【自定】light 柔影=墨色 α8%（dark 为 #00000059；浅底不能用纯黑重影）",
+      "section": "C"
+    },
+    "--dsw-shadow-lv2": {
+      "light": "0 4px 12px #2A24401A",
+      "dark": "0 4px 12px #00000066",
+      "role": "—",
+      "source": "【自定】light 浮层影=墨色 α10%",
+      "section": "C"
+    },
+    "--dsw-shadow-lv3": {
+      "light": "0 12px 32px #2A244024",
+      "dark": "0 12px 32px #00000080",
+      "role": "—",
+      "source": "【自定】light 高层影=墨色 α14%",
+      "section": "C"
+    },
+    "--dsw-shadow-lv1-blur": {
+      "light": "3px",
+      "dark": "3px",
+      "role": "—",
+      "source": "【有据】非颜色 token，两主题沿用同值（见 §C）",
+      "section": "C"
+    },
+    "--dsw-linear-gradient-think": {
+      "light": "linear-gradient(90deg, #8844994D 0%, #8844991F 100%)",
+      "dark": "linear-gradient(90deg, #8844994D 0%, #8844991F 100%)",
+      "role": "渐变色标（位置沿用官方，仅换色；角色见说明）",
+      "source": "【有据】非颜色 token，两主题沿用同值（见 §C）",
+      "section": "C"
+    },
+    "--dsw-linear-think-select": {
+      "light": "#88449947",
+      "dark": "#88449947",
+      "role": "accent / α 47",
+      "source": "【有据】非颜色 token，两主题沿用同值（见 §C）",
+      "section": "C"
+    }
+  },
+  "patchesExtraTokens": {
+    "--dsw-alias-hovercard-bg": {
+      "light": "#1B1030",
+      "dark": "#1B1030",
+      "note": "官方现行名（不在 335 快照）；hovercard 标签是静态浅色 → 两主题同深底"
+    },
+    "--dsw-alias-toast-action": {
+      "light": "#B98BC9",
+      "dark": "#B98BC9",
+      "note": "toast 两主题同深底 → 行动色两主题同值"
+    },
+    "--dsw-font-family": {
+      "light": "'Noto Sans SC', 'Noto Sans JP', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo UI', sans-serif",
+      "dark": "'Noto Sans SC', 'Noto Sans JP', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo UI', sans-serif",
+      "note": "官方 Noto Sans 栈（视觉系统 §3）；在 335 白名单内但不在 139 声明集内 → 走 patches.css 逃逸舱。两主题同值。"
+    }
+  },
+  "contrast": [
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary",
+      "fg": "#2A2440",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 14.06,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "正文/标题"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary",
+      "fg": "#2A2440",
+      "bg": "white #FFFFFF",
+      "ratio": 14.74,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "正文/标题"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary",
+      "fg": "#2A2440",
+      "bg": "canvas #F5F5F9",
+      "ratio": 13.55,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "正文/标题"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary",
+      "fg": "#2A2440",
+      "bg": "wall #EFEDF5",
+      "ratio": 12.7,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "正文/标题"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-secondary",
+      "fg": "#4A4362",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 8.82,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "次级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-secondary",
+      "fg": "#4A4362",
+      "bg": "white #FFFFFF",
+      "ratio": 9.25,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "次级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-secondary",
+      "fg": "#4A4362",
+      "bg": "canvas #F5F5F9",
+      "ratio": 8.51,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "次级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-secondary",
+      "fg": "#4A4362",
+      "bg": "wall #EFEDF5",
+      "ratio": 7.97,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "次级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-tertiary",
+      "fg": "#6A6284",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.42,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "三级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-tertiary",
+      "fg": "#6A6284",
+      "bg": "white #FFFFFF",
+      "ratio": 5.69,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "三级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-tertiary",
+      "fg": "#6A6284",
+      "bg": "canvas #F5F5F9",
+      "ratio": 5.23,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "三级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-tertiary",
+      "fg": "#6A6284",
+      "bg": "wall #EFEDF5",
+      "ratio": 4.9,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "三级文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-caption",
+      "fg": "#6F6787",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.05,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "注脚/时间戳"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-caption",
+      "fg": "#6F6787",
+      "bg": "white #FFFFFF",
+      "ratio": 5.3,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "注脚/时间戳"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-caption",
+      "fg": "#6F6787",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.87,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "注脚/时间戳"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-caption",
+      "fg": "#6F6787",
+      "bg": "wall #EFEDF5",
+      "ratio": 4.56,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "注脚/时间戳"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-dimmed",
+      "fg": "#857E9B",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 3.67,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "禁用（WCAG 禁用态豁免，仍按 3:1 自检）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-dimmed",
+      "fg": "#857E9B",
+      "bg": "white #FFFFFF",
+      "ratio": 3.85,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "禁用（WCAG 禁用态豁免，仍按 3:1 自检）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-dimmed",
+      "fg": "#857E9B",
+      "bg": "canvas #F5F5F9",
+      "ratio": 3.54,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "禁用（WCAG 禁用态豁免，仍按 3:1 自检）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-dimmed",
+      "fg": "#857E9B",
+      "bg": "wall #EFEDF5",
+      "ratio": 3.32,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "禁用（WCAG 禁用态豁免，仍按 3:1 自检）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-dimmed",
+      "fg": "#3D3556",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 10.88,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主文字暗态"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-dimmed",
+      "fg": "#3D3556",
+      "bg": "white #FFFFFF",
+      "ratio": 11.4,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主文字暗态"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-dimmed",
+      "fg": "#3D3556",
+      "bg": "canvas #F5F5F9",
+      "ratio": 10.48,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主文字暗态"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-dimmed",
+      "fg": "#3D3556",
+      "bg": "wall #EFEDF5",
+      "ratio": 9.83,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主文字暗态"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-bluish",
+      "fg": "#5B4A80",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 7.32,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "带色主文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-bluish",
+      "fg": "#5B4A80",
+      "bg": "white #FFFFFF",
+      "ratio": 7.68,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "带色主文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-bluish",
+      "fg": "#5B4A80",
+      "bg": "canvas #F5F5F9",
+      "ratio": 7.06,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "带色主文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-bluish",
+      "fg": "#5B4A80",
+      "bg": "wall #EFEDF5",
+      "ratio": 6.62,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "带色主文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-brand-text",
+      "fg": "#7E3F91",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 6.66,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "品牌文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-brand-text",
+      "fg": "#7E3F91",
+      "bg": "white #FFFFFF",
+      "ratio": 6.98,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "品牌文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-brand-text",
+      "fg": "#7E3F91",
+      "bg": "canvas #F5F5F9",
+      "ratio": 6.42,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "品牌文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-brand-text",
+      "fg": "#7E3F91",
+      "bg": "wall #EFEDF5",
+      "ratio": 6.02,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "品牌文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-placeholder",
+      "fg": "#6F6787",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.05,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "markdown 占位（v1.2 沿用 ink-4 3:1 口径；light 实际 5.05:1）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-placeholder",
+      "fg": "#6F6787",
+      "bg": "white #FFFFFF",
+      "ratio": 5.3,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "markdown 占位（v1.2 沿用 ink-4 3:1 口径；light 实际 5.05:1）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-placeholder",
+      "fg": "#6F6787",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.87,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "markdown 占位（v1.2 沿用 ink-4 3:1 口径；light 实际 5.05:1）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-placeholder",
+      "fg": "#6F6787",
+      "bg": "wall #EFEDF5",
+      "ratio": 4.56,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "markdown 占位（v1.2 沿用 ink-4 3:1 口径；light 实际 5.05:1）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-citation",
+      "fg": "#7E3F91",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 6.66,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "引用文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-citation",
+      "fg": "#7E3F91",
+      "bg": "white #FFFFFF",
+      "ratio": 6.98,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "引用文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-citation",
+      "fg": "#7E3F91",
+      "bg": "canvas #F5F5F9",
+      "ratio": 6.42,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "引用文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-markdown-citation",
+      "fg": "#7E3F91",
+      "bg": "wall #EFEDF5",
+      "ratio": 6.02,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "引用文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-error",
+      "fg": "#B04A3E",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.14,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "错误文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-error",
+      "fg": "#B04A3E",
+      "bg": "white #FFFFFF",
+      "ratio": 5.39,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "错误文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-error",
+      "fg": "#B04A3E",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.96,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "错误文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-error",
+      "fg": "#B04A3E",
+      "bg": "wall #EFEDF5",
+      "ratio": 4.65,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "错误文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving",
+      "fg": "#7E3F91",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 6.66,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving",
+      "fg": "#7E3F91",
+      "bg": "white #FFFFFF",
+      "ratio": 6.98,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving",
+      "fg": "#7E3F91",
+      "bg": "canvas #F5F5F9",
+      "ratio": 6.42,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving",
+      "fg": "#7E3F91",
+      "bg": "wall #EFEDF5",
+      "ratio": 6.02,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving-shimmer",
+      "fg": "#7E3F91",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 6.66,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving-shimmer",
+      "fg": "#7E3F91",
+      "bg": "white #FFFFFF",
+      "ratio": 6.98,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving-shimmer",
+      "fg": "#7E3F91",
+      "bg": "canvas #F5F5F9",
+      "ratio": 6.42,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-deep-diving-shimmer",
+      "fg": "#7E3F91",
+      "bg": "wall #EFEDF5",
+      "ratio": 6.02,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-shimmer",
+      "fg": "#4A4362",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 8.82,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-shimmer",
+      "fg": "#4A4362",
+      "bg": "white #FFFFFF",
+      "ratio": 9.25,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-shimmer",
+      "fg": "#4A4362",
+      "bg": "canvas #F5F5F9",
+      "ratio": 8.51,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-shimmer",
+      "fg": "#4A4362",
+      "bg": "wall #EFEDF5",
+      "ratio": 7.97,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "闪烁字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-link",
+      "fg": "#6B4FB8",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.83,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "链接"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-link",
+      "fg": "#6B4FB8",
+      "bg": "white #FFFFFF",
+      "ratio": 6.11,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "链接"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-link",
+      "fg": "#6B4FB8",
+      "bg": "canvas #F5F5F9",
+      "ratio": 5.62,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "链接"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-link",
+      "fg": "#6B4FB8",
+      "bg": "wall #EFEDF5",
+      "ratio": 5.27,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "链接"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-label",
+      "fg": "#7A611F",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.63,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "警告文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-label",
+      "fg": "#7A611F",
+      "bg": "white #FFFFFF",
+      "ratio": 5.9,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "警告文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-label",
+      "fg": "#7A611F",
+      "bg": "canvas #F5F5F9",
+      "ratio": 5.43,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "警告文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-label",
+      "fg": "#7A611F",
+      "bg": "wall #EFEDF5",
+      "ratio": 5.09,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "警告文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-document-preview",
+      "fg": "#4A4362",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 8.82,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "文档预览文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-document-preview",
+      "fg": "#4A4362",
+      "bg": "white #FFFFFF",
+      "ratio": 9.25,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "文档预览文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-document-preview",
+      "fg": "#4A4362",
+      "bg": "canvas #F5F5F9",
+      "ratio": 8.51,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "文档预览文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-document-preview",
+      "fg": "#4A4362",
+      "bg": "wall #EFEDF5",
+      "ratio": 7.97,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "文档预览文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-foreground",
+      "fg": "#FFFFFF",
+      "bg": "accent #884499",
+      "ratio": 6.3,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主按钮白字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-foreground",
+      "fg": "#FFFFFF",
+      "bg": "accent-hover #9A55B0",
+      "ratio": 4.88,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主按钮 hover 白字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-label-primary-inverted",
+      "fg": "#F5F5F9",
+      "bg": "contrast-fill #2A2440",
+      "ratio": 13.55,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "反色按钮文字"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-toast-label",
+      "fg": "#EDEAF7",
+      "bg": "toast #241838",
+      "ratio": 14.03,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "toast 文字（深底）"
+    },
+    {
+      "theme": "light",
+      "token": "patches --dsw-alias-toast-action",
+      "fg": "#B98BC9",
+      "bg": "toast #241838",
+      "ratio": 6.02,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "toast 行动色（patches）"
+    },
+    {
+      "theme": "light",
+      "token": "accent fill",
+      "fg": "#884499",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 6.01,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "选中/当前/徽标填充"
+    },
+    {
+      "theme": "light",
+      "token": "accent fill",
+      "fg": "#884499",
+      "bg": "canvas #F5F5F9",
+      "ratio": 5.79,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "同上"
+    },
+    {
+      "theme": "light",
+      "token": "accent fill",
+      "fg": "#884499",
+      "bg": "white #FFFFFF",
+      "ratio": 6.3,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "同上"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-focus-ring-color",
+      "fg": "#9B6BFF",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 3.37,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "焦点环（角色不变）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-focus-ring-color",
+      "fg": "#9B6BFF",
+      "bg": "canvas #F5F5F9",
+      "ratio": 3.25,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "焦点环"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-focus-ring-color",
+      "fg": "#9B6BFF",
+      "bg": "wall #EFEDF5",
+      "ratio": 3.05,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "焦点环"
+    },
+    {
+      "theme": "light",
+      "token": "member 奏（light 变体）",
+      "fg": "#B14A70",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 4.91,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 奏（light 变体）",
+      "fg": "#B14A70",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.73,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 奏（light 变体）",
+      "fg": "#B14A70",
+      "bg": "wall #EFEDF5",
+      "ratio": 4.43,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 真冬（light 变体）",
+      "fg": "#6B6BB8",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 4.53,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 真冬（light 变体）",
+      "fg": "#6B6BB8",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.37,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 真冬（light 变体）",
+      "fg": "#6B6BB8",
+      "bg": "wall #EFEDF5",
+      "ratio": 4.1,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 绘名（light 变体）",
+      "fg": "#A67A3F",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 3.66,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 绘名（light 变体）",
+      "fg": "#A67A3F",
+      "bg": "canvas #F5F5F9",
+      "ratio": 3.53,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 绘名（light 变体）",
+      "fg": "#A67A3F",
+      "bg": "wall #EFEDF5",
+      "ratio": 3.31,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 瑞希（light 变体）",
+      "fg": "#B26B9B",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 3.66,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 瑞希（light 变体）",
+      "fg": "#B26B9B",
+      "bg": "canvas #F5F5F9",
+      "ratio": 3.53,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "member 瑞希（light 变体）",
+      "fg": "#B26B9B",
+      "bg": "wall #EFEDF5",
+      "ratio": 3.31,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-error-primary",
+      "fg": "#B04A3E",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 5.14,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "错误状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-error-primary",
+      "fg": "#B04A3E",
+      "bg": "white #FFFFFF",
+      "ratio": 5.39,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "错误状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-error-primary",
+      "fg": "#B04A3E",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.96,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "错误状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-success-primary",
+      "fg": "#4E7D52",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 4.57,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "成功/完成状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-success-primary",
+      "fg": "#4E7D52",
+      "bg": "white #FFFFFF",
+      "ratio": 4.8,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "成功/完成状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-success-primary",
+      "fg": "#4E7D52",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.41,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "成功/完成状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-primary",
+      "fg": "#8A6E2F",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 4.6,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "警告状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-primary",
+      "fg": "#8A6E2F",
+      "bg": "white #FFFFFF",
+      "ratio": 4.83,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "警告状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-warn-primary",
+      "fg": "#8A6E2F",
+      "bg": "canvas #F5F5F9",
+      "ratio": 4.44,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "警告状态（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-idle-primary",
+      "fg": "#857E9B",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 3.67,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "空闲状态点"
+    },
+    {
+      "theme": "light",
+      "token": "--dsw-alias-state-business-primary",
+      "fg": "#884499",
+      "bg": "bg-1 #FAF9FD",
+      "ratio": 6.01,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "运行中状态点"
+    },
+    {
+      "theme": "light",
+      "token": "file-diff added marker",
+      "fg": "#4E7D52",
+      "bg": "added bg #EAF4EC",
+      "ratio": 4.26,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "diff 标记（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "file-diff deleted marker",
+      "fg": "#B04A3E",
+      "bg": "deleted bg #FBEAEA",
+      "ratio": 4.64,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "diff 标记（非文本）"
+    },
+    {
+      "theme": "light",
+      "token": "diff added text",
+      "fg": "#2A2440",
+      "bg": "added bg #EAF4EC",
+      "ratio": 13.09,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "diff 行文字"
+    },
+    {
+      "theme": "light",
+      "token": "diff deleted text",
+      "fg": "#2A2440",
+      "bg": "deleted bg #FBEAEA",
+      "ratio": 12.67,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "diff 行文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-primary",
+      "fg": "#EDEAF7",
+      "bg": "bg-1 #120B22",
+      "ratio": 16.15,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "正文/标题"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-secondary",
+      "fg": "#C9C2DC",
+      "bg": "bg-1 #120B22",
+      "ratio": 11.16,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "次级文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-tertiary",
+      "fg": "#9C93B8",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.64,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "三级文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-caption",
+      "fg": "#857BA0",
+      "bg": "bg-1 #120B22",
+      "ratio": 4.87,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "注脚/时间戳"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-dimmed",
+      "fg": "#6E6789",
+      "bg": "bg-1 #120B22",
+      "ratio": 3.61,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "禁用（WCAG 禁用态豁免，仍按 3:1 自检）"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-primary-dimmed",
+      "fg": "#A79FBE",
+      "bg": "bg-1 #120B22",
+      "ratio": 7.61,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主文字暗态"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-primary-bluish",
+      "fg": "#B49FD0",
+      "bg": "bg-1 #120B22",
+      "ratio": 8.03,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "带色主文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-brand-text",
+      "fg": "#B98BC9",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.93,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "品牌文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-markdown-placeholder",
+      "fg": "#6E6789",
+      "bg": "bg-1 #120B22",
+      "ratio": 3.61,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "markdown 占位（v1.2 沿用 ink-4 3:1 口径；light 实际 5.05:1）"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-markdown-citation",
+      "fg": "#B98BC9",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.93,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "引用文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-error",
+      "fg": "#C4665A",
+      "bg": "bg-1 #120B22",
+      "ratio": 4.92,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "错误文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-deep-diving",
+      "fg": "#B98BC9",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.93,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-deep-diving-shimmer",
+      "fg": "#B98BC9",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.93,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "深潜态闪烁字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-shimmer",
+      "fg": "#C9C2DC",
+      "bg": "bg-1 #120B22",
+      "ratio": 11.16,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "闪烁字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-link",
+      "fg": "#A98BE0",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.8,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "链接"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-state-warn-label",
+      "fg": "#CDB986",
+      "bg": "bg-1 #120B22",
+      "ratio": 9.92,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "警告文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-document-preview",
+      "fg": "#C9C2DC",
+      "bg": "bg-1 #120B22",
+      "ratio": 11.16,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "文档预览文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-primary-foreground",
+      "fg": "#EDEAF7",
+      "bg": "accent #884499",
+      "ratio": 5.31,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "主按钮文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-label-primary-inverted",
+      "fg": "#07050C",
+      "bg": "ink-1 #EDEAF7",
+      "ratio": 17.1,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "反色文字"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-focus-ring-color",
+      "fg": "#9B6BFF",
+      "bg": "bg-1 #120B22",
+      "ratio": 5.42,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "焦点环"
+    },
+    {
+      "theme": "dark",
+      "token": "accent fill",
+      "fg": "#884499",
+      "bg": "bg-1 #120B22",
+      "ratio": 3.04,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "选中/徽标填充"
+    },
+    {
+      "theme": "dark",
+      "token": "member 奏（原色）",
+      "fg": "#BB6688",
+      "bg": "canvas #07050C",
+      "ratio": 5.18,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "dark",
+      "token": "member 真冬（原色）",
+      "fg": "#8888CC",
+      "bg": "canvas #07050C",
+      "ratio": 6.22,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "dark",
+      "token": "member 绘名（原色）",
+      "fg": "#CCAA88",
+      "bg": "canvas #07050C",
+      "ratio": 9.34,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "dark",
+      "token": "member 瑞希（原色）",
+      "fg": "#DDAACC",
+      "bg": "canvas #07050C",
+      "ratio": 10.32,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "4px 成员点（非文本）"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-state-error-primary",
+      "fg": "#C4665A",
+      "bg": "bg-1 #120B22",
+      "ratio": 4.92,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "状态（非文本）"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-state-success-primary",
+      "fg": "#6F9E72",
+      "bg": "bg-1 #120B22",
+      "ratio": 6.21,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "状态（非文本）"
+    },
+    {
+      "theme": "dark",
+      "token": "--dsw-alias-state-warn-primary",
+      "fg": "#C2A55A",
+      "bg": "bg-1 #120B22",
+      "ratio": 8.05,
+      "floor": 3.0,
+      "result": "PASS",
+      "note": "状态（非文本）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-constant",
+      "fg": "#4dabf7",
+      "bg": "code block #0D0817",
+      "ratio": 7.97,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-string",
+      "fg": "#69db7c",
+      "bg": "code block #0D0817",
+      "ratio": 11.3,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-string-expression",
+      "fg": "#8ce99a",
+      "bg": "code block #0D0817",
+      "ratio": 13.38,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-comment",
+      "fg": "#adb5bd",
+      "bg": "code block #0D0817",
+      "ratio": 9.51,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-keyword",
+      "fg": "#faa2c1",
+      "bg": "code block #0D0817",
+      "ratio": 10.34,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-parameter",
+      "fg": "#ffa94d",
+      "bg": "code block #0D0817",
+      "ratio": 10.37,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-function",
+      "fg": "#b197fc",
+      "bg": "code block #0D0817",
+      "ratio": 8.18,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-punctuation",
+      "fg": "#ced4da",
+      "bg": "code block #0D0817",
+      "ratio": 13.21,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-token-link",
+      "fg": "#74c0fc",
+      "bg": "code block #0D0817",
+      "ratio": 10.04,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块语法色（patches 钉死官方暗色）"
+    },
+    {
+      "theme": "both",
+      "token": "--shiki-foreground",
+      "fg": "#EDEAF7",
+      "bg": "code block #0D0817",
+      "ratio": 16.64,
+      "floor": 4.5,
+      "result": "PASS",
+      "note": "代码块正文（patches 钉死）"
+    }
+  ],
+  "shikiLightOfficialContrast": {
+    "constant": 3.66,
+    "string": 3.0,
+    "string-expression": 3.81,
+    "comment": 2.9,
+    "keyword": 4.03,
+    "parameter": 3.12,
+    "function": 5.49,
+    "punctuation": 7.13,
+    "link": 4.38
+  },
+  "changelog": [
+    {
+      "version": "1.0",
+      "change": "初版 136 条（底座白名单 97 + 补齐 39），legacy 19 删除"
+    },
+    {
+      "version": "1.1",
+      "change": "+4 白名单内残留补色（menu-surface-fill / gradient-onboarding-{blue,cyan,violet}-stops），136→140"
+    },
+    {
+      "version": "1.2",
+      "change": "移除 --dsw-font-family: inherit（在 :root 上 guaranteed-invalid，导致 55 个 --dsw-font-* 全空），改为不声明；140→139"
+    },
+    {
+      "version": "2.0",
+      "change": "双主题：tokens 结构改为 {light,dark,role,source}（139 名不变、顺序不变）；:root 生成 light 块、body[data-ds-dark-theme] 生成 dark 块；新增 exceptions / decisions / contrast（light+dark 双表）；dark 值逐字节沿用 v1.2"
+    },
+    {
+      "version": "2.0",
+      "change": "（2026-11-27 修订，docs-only）Lead 拍板 P2 四项全部按推荐冻结：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；decisions 记录拍板结果，pendingDecisions 清空；token 值一个不改"
+    },
+    {
+      "version": "3.0",
+      "date": "2026-12-01",
+      "what": "P3 · dark 色板重铸为官方实测紫阶（P700/P600/P500/P400 + P300/P200/P100/P50）；dark 线色改用浅墨（原 #2A2440 在暗底上等于隐形）；选中态改整条填充；状态色整体提亮到正文级；light 仅改选中填充。",
+      "basis": "docs/design-facts.md §P3.1（官方画面像素采样），tools/gen_token_map_p3.py"
+    },
+    {
+      "version": "3.0",
+      "date": "2026-12-01",
+      "what": "P3 · dark 色板重铸为官方实测紫阶（P700/P600/P500/P400 + P300/P200/P100/P50）；dark 线色改用浅墨（原 #2A2440 在暗底上等于隐形）；选中态改整条填充；状态色整体提亮到正文级；light 仅改选中填充。",
+      "basis": "docs/design-facts.md §P3.1（官方画面像素采样），tools/gen_token_map_p3.py"
+    }
+  ]
+}

@@ -1,0 +1,782 @@
+/**
+ * 25时·Nightcord见。— L3 patches（明暗双主题）。
+ *
+ * 只放 L1 token 覆盖不到的东西。加载器会把每条选择器强制 scope 到
+ * html[data-dsh-skin="nightcord-at-25"]，所以这里一律写“未加 scope”的裸选择器。
+ *
+ * 双主题写法（docs/design-facts.md §P2.5；P2 live 实测）：
+ *   - 基础块 = light（裸选择器，加载器 clone 到 body）；
+ *   - 覆盖块 = dark（选择器前加 body[data-ds-dark-theme]，紧跟基础块之后；
+ *     经 loader scope 后只在暗色生效，特异度高于基础块）；
+ *   - `var(--dsw-…)` 的规则一行不用改（token 已双值，见 skin.css 两块）。
+ *
+ * 纪律（docs/design-facts.md §2.1 / §5；P1 起含 §P1 / §P1.7 P1-1..P1-15；P2 起含 §P2.5）：
+ *   - 不写 [class*=] 哈希类名，只用官方语义锚点（data-slot / data-pane /
+ *     data-dsh-surface / data-chat-flow-kind / data-composer-card / data-presented-file /
+ *     data-content-phase / data-message-bubble / data-row-key / data-code-wrap 等）；
+ *   - 不自造 px 几何，几何走 token（--dsw-radius-* / --dsw-elevation-*）；
+ *   - 颜色只用 #rrggbb/#rrggbbaa，不用 rgba()/color-mix()（P1-5 唯一例外 = 本地 SVG url）；
+ *   - 每个非 token 数值都必须能回指 docs/design-facts.md §5 / §P1.7 / §P2.5。
+ */
+
+/* ── 1. 原生控件配色：跟随宿主主题，不用 !important（§P2.1.4 / §P2.5 #1）
+   宿主每个主题都把 color-scheme 写进 <html> inline style（dark/light 实测），
+   作者样式表非 !important 的声明让位 inline → 实际值自然跟随主题；这两行只是
+   「宿主 inline 缺失」时的兜底。dark-only 版的 `dark !important` 会压过宿主浅色主题
+   （P0 基线实测），P2 已去掉。 */
+:root {
+  color-scheme: light;
+}
+
+body[data-ds-dark-theme] {
+  color-scheme: dark;
+}
+
+/* ── 2. 画布：light = 开灯的顶光；dark 覆盖块紧随其后（§P2.5 #2 / §P2.2）
+   body::after 固定层画底色 + 唯一一层顶光。light 底色 #F5F5F9 = 用户拍板 light 基调；
+   顶光更白（#FCFBFF→#F7F6FA→#F5F5F9），同 dark 的形状参数（120% 80% at 50% -8%）。
+   注意：必须写 body::after 而不是 html ... body::after —— scope 后 html 不是自己的后代。 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #f5f5f9;
+  background-image: radial-gradient(120% 80% at 50% -8%, #FCFBFF 0%, #F7F6FA 38%, #F5F5F9 72%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+body[data-ds-dark-theme]::after {
+  /* P3：暗色画布换成官方实测紫阶（§P3.1）。实测：消息区 #4F4869、侧栏/标题栏/输入条 #3E365A。
+     画布 = 主区（消息区色 P600），侧栏由 --dsw-specific-sidebar-fill 单独刷 P700。
+     顶光形状与 light 侧一致（120% 80% at 50% -8%），只换色。 */
+  background-color: #4f4869;
+  background-image: radial-gradient(120% 80% at 50% -8%, #544d70 0%, #4f4869 38%, #453e63 72%);
+}
+
+/* ── 3. 用户开壁纸时让出画布（加载器自己打 data-we-wallpaper / data-dsh-backdrop-active）
+   依据：design-facts §4.2「壁纸让路」，值 = transparent（0 alpha）。
+   两主题同构；放在 dark 覆盖块之后，同特异度下后写者胜 → 壁纸主题下画布不回头。 */
+body[data-we-wallpaper]::after,
+body[data-dsh-backdrop-active]::after {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* ── 4. 侧栏 = 墙，比主区暗半档
+   依据：token-map §A5 --dsw-specific-sidebar-fill 双值（light #EFEDF5 / dark #0B0814）；
+   1px 分隔线 = token-map §A3 border-l1（线宽 1px 见 design-facts §5 #10）。
+   token 已双值，本规则不改（§P2.5 #4）。
+   !important：与 observatory 一致的防御性写法（宿主引擎历史上会锁 background-color）。
+   data-pane 是旧 shell 方言：当前 0.2.2-rc.5 live DOM 无命中，保留作旧版兼容（规则惰性）。 */
+[data-slot='sidebar'] > *,
+[data-dsh-surface='sidebar'],
+[data-pane='sidebar'] {
+  background-color: var(--dsw-specific-sidebar-fill) !important;
+  box-shadow: inset -1px 0 0 var(--dsw-alias-border-l1);
+}
+
+/* ── 5. 右侧详情面：兜底铺画布 85%（仅当宿主掉默认色时生效）
+   依据：§P2.5 #5 —— light `#F5F5F9D9`（light canvas 85%）/ dark `#07050CD9`（dark canvas 85%）。
+   P3：dark canvas 已换成官方紫 #4F4869 → 同步换成 #4F4869D9（否则详情面会退回近黑，与新画布脱节）。
+   !important：与 observatory 一致的防御性写法；data-pane='details' 是旧 shell 方言，
+   当前 0.2.2-rc.5 live DOM 无命中，保留作旧版兼容（规则惰性）。 */
+body [data-slot='details'],
+body [data-slot='details'] > *,
+body [data-dsh-surface='details'],
+body [data-pane='details'] {
+  background-color: #f5f5f9d9 !important;
+}
+
+body[data-ds-dark-theme] [data-slot='details'],
+body[data-ds-dark-theme] [data-slot='details'] > *,
+body[data-ds-dark-theme] [data-dsh-surface='details'],
+body[data-ds-dark-theme] [data-pane='details'] {
+  background-color: #4f4869d9 !important;
+}
+
+/* ── 6. 已交付文件卡（presented-file）：组件 CSS 里两处字面量绕过了 token，必须用 patches 接：
+   · 卡片底 rgb(33,33,35) = 官方中性灰 #212123，在紫画布上像一块灰砖 → 浮起面；
+   · 文件类型图标 #4176E6 = P0 判据点名要清的「默认蓝」→ link 紫。
+   P3：官方文件卡底 = P400 #6B6680（实测 A-02：#6B6682 采样）→ 改走 --dsw-alias-bg-layer-3
+   （P3 已把 bg-layer-3 定为 P400；bg-layer-2 是 P500 卡片面）。图标仍走 --dsw-alias-link。
+   依据：Lead 实测（2026-11-27）+ design-facts §P3.1 色板 + §P3.4 文件卡条。
+   只用 data-* 语义锚点，不碰哈希类名；内联 svg 的 path 走 currentColor，只改 color。 */
+body [data-presented-file='true'] {
+  background-color: var(--dsw-alias-bg-layer-3);
+}
+body [data-presented-file='true'] svg {
+  color: var(--dsw-alias-link);
+}
+
+/* ── 7. tool / context 行：给一点底，但比正文低
+   依据：§P2.5 #7 —— 同角色「极淡一层」：light `#2A24400F`（墨 6%：浅底上白 50% 不可见）
+   / dark `#1B103080`（bg-2 50%）。
+   P3：dark 底色体系整体换成官方紫阶，原 #1B103080 在 P600 画布上是一条「黑带」，
+   与「凹面 = 比主面深半档」的规则相反 → 改用 P700 #3E365A 50%（凹面比画布深半档）。 */
+body [data-chat-flow-kind='tool-call'],
+body [data-chat-flow-kind='context'] {
+  background-color: #2a24400f;
+}
+
+body[data-ds-dark-theme] [data-chat-flow-kind='tool-call'],
+body[data-ds-dark-theme] [data-chat-flow-kind='context'] {
+  background-color: #3e365a80;
+}
+
+/* ── 8. 文本选区：强调色 30%
+   依据：design-facts §1.4 / §5 #5 `#8844994D`（30%）。两主题同值（§P2.5 #8：
+   同 alpha 档落在浅底上合成 #D8C2DF，ink-1 上 8.91:1，不用另造第二套）。 */
+body ::selection {
+  background-color: #8844994d;
+}
+
+/* ── 9. 滚动条：light 用墨 40%、dark 用 ink-3 40%（§P2.5 #9：浅底上浅灰看不见）
+   依据：design-facts §1.2 / §5 #6；light `#2A244066` / dark `#9C93B866`，同 alpha 档。
+   P3：dark 的 ink-3 换成官方 P100 #D7D4E2 → 滚动条跟着换 #D7D4E866（否则还是旧灰紫）。 */
+body * {
+  scrollbar-color: #2a244066 transparent;
+}
+
+body[data-ds-dark-theme] * {
+  scrollbar-color: #d7d4e866 transparent;
+}
+
+/* ── 10. 输入卡的可编辑面保持透明，整张卡读作一块
+   依据：design-facts §3.3 / §5 #8（透明，【自定，无像素依据】）。两主题同（§P2.5 #10）。 */
+body [data-input-scroll] {
+  background-color: transparent;
+}
+
+/* ── 11. 助手轮不加底色：这是“空房间”的关键
+   依据：design-facts §3.4 / §5 #8（底稿 §2.3-3：信息密度低于默认）。两主题同（§P2.5 #11）。 */
+body [data-chat-flow-kind='assistant-step'] {
+  background-color: transparent;
+}
+
+/* ── 12. Windows 桌面端画框兜底：官方外壳把 [data-dsh-frame] 刷成不透明侧栏色，
+   会盖住画布；只把底色置透明，不动任何几何。两主题同（§P2.5 #12）。
+   依据：design-facts §4.2（observatory 同款纯结构规则）；!important 为防御性写法
+   （宿主桌面端会强制刷不透明底）。data-dsh-frame 当前 shell live DOM 无命中，
+   保留给桌面端/旧 shell 兼容（规则惰性）。 */
+body [data-phase],
+body [data-dsh-frame] {
+  background-color: transparent !important;
+}
+
+/* ── 13. 白名单快照（335）外、rc.5 现行 shell 在用的 2 个名字。
+   依据：docs/token-map.md §E；architect 在 app.asar 实测现行 shell 消费。
+   skin.css 只许写 335 白名单内名字，所以这两个走 patches.css，避免残留官方默认蓝。
+   §P2.5 #13：两主题同值不改 —— hovercard/toast 两主题都是深底（官方标签/正文是静态浅色，
+   见 token-map §0.4 dark-overlays）。
+   P3：dark 主题下 toast 底改成官方 P400 #6B6680（§P3.1），于是 toast 上的「动作」文字
+   在 P400 上只有 1.84:1 → 必须提为纯白；tooltip / hovercard 仍是深底（官方 tooltip = P950）。 */
+body {
+  --dsw-alias-hovercard-bg: #1b1030;
+  --dsw-alias-toast-action: #b98bc9;
+}
+
+body[data-ds-dark-theme] {
+  --dsw-alias-hovercard-bg: #191528;
+  --dsw-alias-toast-action: #ffffff;
+}
+
+/* ══ P1 细节层（L3，只动 patches，不新增 token 名）══════════════════════════
+   数值依据：docs/design-facts.md **§P1（v2.1+）**。P1 设计数值全部有 §P1.7 出处
+   （P1-1..P1-11）；定位/形状常数（0/50%/100%/-50%/50% 圆角）属实现机制，
+   见 §P1.7 **P1-12 豁免行**。
+   DOM 锚点均为 live 实测（0.2.2-rc.5），不用哈希类名。
+   P2：以下 P1 规则里凡是 `var(--dsw-…)` 的一律不改（token 已双值，§P2.5 第 14/15/19 条）；
+   只有 18（hero 底纹 opacity）、17（成员点 4 色）、22（shiki 前景）三处直给值走双主题。 */
+
+/* ── 14. P1-1 25:00 时钟母题（§P1.1 / §P1.7 P1-1..P1-4、P1-11）
+   live DOM 实测：官方插槽 [data-slot='conversation.session.header.corner'] 是
+   display:contents（无盒，::before 不生成），真正有盒的是外层 flex 容器
+   [data-conversation-header-corner]（包着「展开右栏」按钮）→ 时钟挂这层。
+   绝对定位排在按钮左侧、不参与 flex 布局（否则会把按钮顶进负 margin 区）。
+   颜色走 token（§P2.5 #14 不改：light caption 5.05:1）。 */
+body [data-conversation-header-corner] {
+  position: relative;
+}
+
+body [data-conversation-header-corner]::before {
+  content: '25:00';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 8px; /* 与按钮间距 8px：§P1.7 P1-11【自定，宿主 8px 阶梯】 */
+  font-size: 12px; /* §P1.7 P1-1【有据】宿主 xxs-12 */
+  line-height: 16px; /* §P1.7 P1-2【自定候选】；有据替代 = 18px */
+  letter-spacing: 0.08em; /* §P1.7 P1-3【采样+自定】 */
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-caption); /* 双值：light #6F6787 / dark #857BA0，§P1.7 P1-4 / token-map §A2 */
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── 15. P1-2 输入卡底缘 1px 静默线（§P1.2 / §P1.7 P1-5..P1-6）
+   锚点 live 实测：卡片本体 [data-composer-card='true']（宿主 radius 28px = --dsw-radius-panel）。
+   只加 border-bottom、不整圈（28px 圆角是宿主的）；**不写 box-shadow**，
+   宿主原有的 --dsw-elevation-soft 三层柔影原样保留（实测 computed 不变）。
+   线/focus 都走 token（§P2.5 #15 不改：focus #9B6BFF 对 light 面 3.05–3.37，过 3:1）。
+   P3（§P3.3）：官方输入条圆角实测 10px（--nc-r-md），宿主 28px 太「胶囊」；
+   宿主圆角 token 阶梯里没有 10px，最近的是 --dsw-radius-md = 12px → 取它（几何走 token，不自造 px）。
+   柔影保留（宿主组件阴影，Nightcord 的扁平感来自「无投影的输入条」，但宿主卡片阴影是宿主组件样式，
+   §R2 纪律「不覆盖宿主 box-shadow，除非有实测依据」→ 保留；改由底色差承担层次：
+   P3 后输入卡底 = bg-layer-1 = P700 #3E365A，与主区 P600 有 1.31:1 的色差）。 */
+body [data-composer-card='true'] {
+  border-bottom: 1px solid var(--dsw-alias-border-l1); /* 双值，§P1.7 P1-5 */
+  border-radius: var(--dsw-radius-md); /* P3-3：12px（官方 10px 的 token 最近档） */
+}
+
+body [data-composer-card='true']:focus-within {
+  /* fix 轮（review M1）：底稿 §7.2 的 #884499 对卡片底只有 3.04:1，
+     贴 3:1 无余量 → 改用 token --dsw-focus-ring-color（dark 5.42:1 / light 3.05–3.37:1）；
+     §P1.7 P1-6（fix 轮）+ design-facts §P1.2 同步由 architect 更新。 */
+  border-bottom-color: var(--dsw-focus-ring-color);
+}
+
+/* ── 16. P1-3 用户轮左缘 2px 信号条（§P1.3 / §P1.7 P1-7）
+   锚点：用户轮内的消息气泡 [data-message-bubble]（live DOM 实测存在、稳定 data-* 锚点）。
+   取舍说明：直接挂在整轮 [data-chat-flow-kind='user'] 上时，实测该块含超长用户消息
+   （最高 9822px）、且用户气泡右对齐，2px 竖线会悬在左侧空白沟里、与气泡脱开
+   （对比图 shots/p1-user-turn-alt-flow.png）；改挂气泡左缘后线与内容贴合
+   （shots/p1-user-turn.png），Lead 拍板采用气泡版。
+   用 inset box-shadow 而不是 border-left：线画在气泡内、不占布局，避免宽度抖动（§P1.3）；
+   2px/#884499 来自底稿 §7.2 原文；§P2.5 #16：light 对 bg-1 6.01:1，两主题同值不改。
+   P3（§P3.4）：dark 画布换成官方紫后，#884499 对输入卡底 P700 只有 1.78:1（几乎看不见）
+   → dark 改用本皮肤自己的 accent-ink 档 #D9B0E6（对 P700 6.01:1，色相仍是强调紫，
+   不引入新色相，符合视觉系统 §1.1 的「不引入新色相」约束）。light 保持 #884499 不变。 */
+body [data-chat-flow-kind='user'] [data-message-bubble] {
+  box-shadow: inset 2px 0 0 #884499;
+}
+
+body[data-ds-dark-theme] [data-chat-flow-kind='user'] [data-message-bubble] {
+  box-shadow: inset 2px 0 0 #d9b0e6;
+}
+
+/* ── 17. P1-4 成员身份「点」（§P1.4 / §P1.7 P1-8）
+   锚点 live 实测：会话行 [data-row-key^='session:']（行高 32px，padding-left 9px），
+   圆点绝对定位在行内左缘、不占 flex 布局、不改行高。
+   分配口径 = 按会话 UUID 末位十六进制做「稳定哈希」分 4 组（不按模型/不按列表序，
+   同一会话颜色稳定；README 需注明这是装饰映射、非角色归属）。
+   **注意：这不是角色归属，只是把四个成员色当识别点用。**
+   P2（§P2.5 #17 / §P2.6-1，Lead 拍板 A）：light 基础块 = 同色相压深 variant
+   （原色在浅底 1.87–3.73:1，2 色不过非文本 3:1）；dark 覆盖块 = 原 4 色。
+   后缀分组 4-7 / 8-b / c-f 两主题都不变（否则同会话颜色会变）。 */
+body [data-row-key^='session:'] {
+  position: relative;
+}
+
+body [data-row-key^='session:']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px; /* §P1.7 P1-8 */
+  height: 4px;
+  border-radius: 50%;
+  background-color: #b14a70; /* light 奏，§P2.6-1 方案 A */
+  pointer-events: none;
+}
+
+/* light 稳定哈希：UUID 末位 0-3 / 4-7 / 8-b / c-f 四组各一色（组内均匀，不随渲染顺序变） */
+body [data-row-key^='session:'][data-row-key$='4']::before,
+body [data-row-key^='session:'][data-row-key$='5']::before,
+body [data-row-key^='session:'][data-row-key$='6']::before,
+body [data-row-key^='session:'][data-row-key$='7']::before {
+  background-color: #6b6bb8; /* light 真冬 */
+}
+
+body [data-row-key^='session:'][data-row-key$='8']::before,
+body [data-row-key^='session:'][data-row-key$='9']::before,
+body [data-row-key^='session:'][data-row-key$='a']::before,
+body [data-row-key^='session:'][data-row-key$='b']::before {
+  background-color: #a67a3f; /* light 绘名 */
+}
+
+body [data-row-key^='session:'][data-row-key$='c']::before,
+body [data-row-key^='session:'][data-row-key$='d']::before,
+body [data-row-key^='session:'][data-row-key$='e']::before,
+body [data-row-key^='session:'][data-row-key$='f']::before {
+  background-color: #b26b9b; /* light 瑞希 */
+}
+
+/* dark 覆盖：官方动画侧的成员描边色（A-08/A-09：ぷちセカ#05 的六边形头像框）
+   瑞希 #E58BAE（粉）／絵名 #C0A16B（土黄）／真冬 #B9A8D6（淡紫）／K #AB6B8E（玫瑰）。
+   K 的实测值 #AB6B8E 在 P700 侧栏上只有 2.78:1（看不清楚）→ 同色相提亮到 #DE95B4（4.82:1）。
+   四色对 P700 侧栏：4.82 / 5.12 / 4.55 / 4.59，均过非文本 3:1（§P3.5）。
+   后缀分组与 light 完全一致（否则同会话颜色会变）。 */
+body[data-ds-dark-theme] [data-row-key^='session:']::before {
+  background-color: #de95b4; /* dark 奏(K)，官方玫瑰提亮 */
+}
+
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='4']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='5']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='6']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='7']::before {
+  background-color: #b9a8d6; /* dark 真冬，官方淡紫 */
+}
+
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='8']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='9']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='a']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='b']::before {
+  background-color: #c0a16b; /* dark 绘名，官方土黄 */
+}
+
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='c']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='d']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='e']::before,
+body[data-ds-dark-theme] [data-row-key^='session:'][data-row-key$='f']::before {
+  background-color: #e58bae; /* dark 瑞希，官方粉 */
+}
+
+
+/* ══ P1 第二批（task-15，commit 50eee43）：空态母题 + hero 25:00 + 微动效 ══════
+   数值依据：design-facts v2.3（§P1.8/§P1.9/§P1.10、§P1.7 P1-13..15）；机制常数见 P1-12。
+   前置验证（live）：loader css-safety 允许 url(assets/empty-sekai.svg) 相对路径；
+   assets 端点 200 image/svg+xml；:has() 经 loader scope 后生效。 */
+
+/* ── 18. P1-5 空态母题底纹（hero 层）
+   素材：skin/assets/empty-sekai.svg（自绘可分发，原样拷贝，SHA256 67682FE8…E745D）
+   依据：design-facts §P1.8 / §P1.7 P1-14（dark opacity .08【自定】）。
+   P2（§P2.5 #18 / §P2.7-3，Lead 拍板 .30）：light 基础块 opacity .30 —— 浅色 SVG 在浅底
+   .08 对底 1.02 不可见；.30 线稿对底 1.50、hero 25:00 仍 4.98。dark 覆盖块回 .08。
+   铺法：center/cover（contain 缩放 .604 → 1160×652、上下各留 104px 空带，会读成贴图；
+   cover 缩放 .796 → 1529×860 满幅、横向裁 369px，见 §P1.8 换算）。
+   层级：hero 建独立 stacking context（isolation:isolate），::before z-index:-1 垫在内容之下
+   （符合 §P1.12 豁免：position/isolation/z-index/inset/background-* 均属实现机制）。 */
+body [data-content-phase='hero'] {
+  position: relative;
+  isolation: isolate;
+}
+
+body [data-content-phase='hero']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(assets/empty-sekai.svg) center/cover no-repeat;
+  opacity: .30; /* light（§P2.5 #18） */
+  pointer-events: none;
+}
+
+body[data-ds-dark-theme] [data-content-phase='hero']::before {
+  opacity: .12; /* dark（P3：画布由近黑换成官方紫 P600，原 .08 已读不出来；.12 保留「空 SEKAI」的雾感） */
+}
+
+/* ── 19. P1-5 hero 标题（§P1.8 / §P5.2）
+   锚点：标题容器 div:has(> span > [data-slot='conversation.hero.brand.mark'])
+   （live 实测 headline > span.fishHitbox > slot.brand.mark；:has() 经过 loader scope 后仍生效）。
+   **P5 变更**：这一行原本承载「25:00」时钟（P1-5），现改为**官方窗口标题原文**
+   「25時、ナイトコードで」——官方标题栏就是这行字，P1 的 25:00 本就是它的替身；
+   改后标题与 P3 的「静止缺口环」同框，与官方母题一致。
+   位置：不再绝对定位到标题下方，而是作为标题行的 flex 项，与左侧图标（现为三日月）并排居中。
+   字阶沿用宿主标题行计算值 26px / 32px（颜色 inherit → 随主题），字重取官方标题的粗体 600。
+   P1 的 hero 25:00 数值随本条作废（design-facts §P5.2 记偏差）。 */
+body div:has(> span > [data-slot='conversation.hero.brand.mark']) {
+  position: relative;
+}
+
+body div:has(> span > [data-slot='conversation.hero.brand.mark'])::after {
+  content: '25時、ナイトコードで';
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600; /* 官方标题为粗体（视觉系统 §3：15px/600） */
+  color: inherit; /* 跟随宿主标题色（dark #FFFFFF / light 墨紫） */
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── 20. hero 页隐藏会话头部的 25:00（避免与宿主「展开底部面板」浮层按钮重叠）
+   live 实测：hero 页 header 只有 [data-dsh-bottom-toggle] 的 dockFallback 浮层
+   （absolute top:11px left:1364px，28×28）刚好占住标题栏右侧空位，与头部时钟重叠；
+   hero 自己的 25:00 已放标题下方（§19），所以 hero 页头部时钟隐藏。两主题同（§P2.5 #20）。 */
+body:has([data-content-phase='hero']) [data-conversation-header-corner]::before {
+  display: none;
+}
+
+/* ── 21. P1-8 微动效：hover 只做颜色渐隐，不缩放/不发光/不位移
+   P3：时长档改成官方四档里的 hover 档 80ms + 官方缓动 cubic-bezier(.2,0,0,1)
+   （视觉系统 §5：四档 = 40 按下 / 80 hover / 160 状态 / 240 位移；进入用快起稳停）。
+   原 120ms ease-out 是 P1 自定值（§P1.9 / §P1.7 P1-15），P3 按官方档位替换。
+   只动 background-color / background-image / box-shadow / color；数值回指 §P1.9 / §P1.7 P1-15。
+   N9 实测（P1 第二批尾巴）：transition 是「整体替换」而非叠加，全局 `body button` 会盖掉
+   宿主按钮自己的动效——[data-dsh-bottom-toggle] 的 `background/color .3s cubic-bezier(.4,0,.2,1)`
+   被压成 120ms ease-out（按压反馈曲线被换）。故作用范围收窄为「会话行 + composer 按钮」：
+   · 侧栏会话行（含行内 slot/title 文本）：宿主无过渡 → 皮肤补 80ms（行过渡保留）；
+   · composer 输入卡内按钮（[data-composer-card='true']，官方 data-* 锚点，live 实测 4 个：
+     加文件/访问模式/选模型/发送）：其中 3 个宿主无过渡（`all 0s`）→ 皮肤补 120ms；
+     发送按钮宿主的 `background-color .1s ease` 会被统一为 `120ms ease-out`（同为颜色渐隐，
+     100→120ms 差异小，属皮肤动效口径；若不接受此替换，只能整体去掉 button 规则）；
+   · composer 之外一律不碰：bottom-toggle（宿主 `.3s cubic-bezier(.4,0,.2,1)`）、
+     侧栏/头部/右栏（宿主 `all 0s`）、turn-process（宿主 `color .1s`）等按钮回到各自宿主默认。
+   菜单项不做：[role='menuitem'] 规则已回退（design-facts v2.4「菜单项动效未做」；菜单项本身
+   也是 <button>，实测宿主 menu item 无 transition = `all 0s`，归宿主默认）。
+   矩阵证据（有/无规则两列 computed + CSSOM deleteRule）：.team/builder/p1b-n9.md、n9-matrix.json。 */
+body [data-row-key^='session:'],
+body [data-row-key^='session:'] span {
+  transition:
+    background-color 80ms cubic-bezier(.2,0,0,1),
+    background-image 80ms cubic-bezier(.2,0,0,1),
+    box-shadow 80ms cubic-bezier(.2,0,0,1),
+    color 80ms cubic-bezier(.2,0,0,1);
+}
+
+body [data-composer-card='true'] button {
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+/* 无障碍：系统要求减少动态时直接关掉过渡（architect §P1.9 建议） */
+@media (prefers-reduced-motion: reduce) {
+  body [data-row-key^='session:'],
+  body [data-row-key^='session:'] span,
+  body [data-composer-card='true'] button {
+    transition: none;
+  }
+}
+
+/* ══ P2 代码块层（L3；§P2.2.7 方案 B / §P2.5 #22–24）══════════════════════════
+   口径：代码块两主题同深底 #0D0817（token 双值同 dark），读作「房间里的屏幕」。
+   于是 light 主题下：代码块文字/语法色不能继承 body 的墨紫字与官方 light 语法盘，
+   必须在 patches 里钉成官方 dark 值（数值依据 token-map §G.4，7.97–13.38:1 全达标）。 */
+
+/* ── 22. P1-6 shiki 前景补值（审计发现：皮肤态 --shiki-foreground 为空）
+   根因同 font-family：官方把它声明在 :root，皮肤根 token reset 后变 invalid（live 实测 ""）。
+   P2（§P2.5 #22）改为钉死 #EDEAF7：代码块两主题同深底，light 的 label-primary 是墨紫，
+   放暗代码块上不可读；两主题同值。 */
+body {
+  --shiki-foreground: #EDEAF7;
+}
+
+/* ── 23. 官方 dark shiki 语法 9 色钉死（§P2.5 #23；两主题同值）
+   方案 B：两主题统一用官方 dark 语法色 —— 官方 light 语法色在浅底上 7/9 <4.5:1，
+   自造 9 色违背 P1「语法色不映射」决定（§P1.10）。值 = token-map §G.4 官方 dark 9 色，
+   在 #0D0817 上 7.97–13.38:1 全达标。语法语义仍归第三方 shiki，皮肤只提供变量值。 */
+body {
+  --shiki-token-constant: #4dabf7;
+  --shiki-token-string: #69db7c;
+  --shiki-token-string-expression: #8ce99a;
+  --shiki-token-comment: #adb5bd;
+  --shiki-token-keyword: #faa2c1;
+  --shiki-token-parameter: #ffa94d;
+  --shiki-token-function: #b197fc;
+  --shiki-token-punctuation: #ced4da;
+  --shiki-token-link: #74c0fc;
+}
+
+/* ── 24. 代码块文字色钉死 #EDEAF7（§P2.5 #24；live 实测 plain pre 会继承 body 色）
+   light 主题下若不钉，代码块会变「墨紫字 + 深底」不可读（p2-light-code-crop.png 前/后）。
+   锚点 [data-code-wrap='true'] live 实测存在；下面 pre/code 两层兜住 shiki 直接渲染的节点。
+   两主题同值。 */
+body [data-code-wrap='true'],
+body [data-code-wrap='true'] pre,
+body [data-code-wrap='true'] code {
+  color: #EDEAF7;
+}
+
+/* ── 25. P2 修正：代码块 banner（语言标签 + 换行/复制按钮）—— light 对比度必修
+   问题（P2 验收实测）：banner 底与代码块同为深色（wrap #0D0817 / banner token #170E28），
+   但 light 下宿主的 label-tertiary / label-secondary 是墨紫（#6A6284 / #4A4362），
+   语言标签对底仅 3.47:1、按钮图标 2.13:1 → 11px 文字/图标不可读（dark 下宿主给浅色 6.84/11.5 无此问题）。
+   锚点：`[data-code-block-banner='true']`（0.2.2-rc.5 live 实测语义属性，非哈希类名）；
+   只改 banner 内文字/图标颜色，**不进入 [data-code-block-content]**，shiki 9 色（inline style）不受影响。
+   两主题同值：标签 #EDEAF7（对 #0D0817 = 16.64:1）、图标按钮 #C9C2DC（11.5:1）；dark 下标签较原
+   #9C93B8（6.84）更亮，属本次修正的既定偏差（记入 .team/builder/p2.md）。
+   退化安全：宿主若改结构/去掉该属性，规则不命中 → 回退宿主色，仅对比度回落，不影响布局与语法色。 */
+body [data-code-wrap='true'] [data-code-block-banner='true'],
+body [data-code-wrap='true'] [data-code-block-banner='true'] span {
+  color: #EDEAF7;
+}
+
+body [data-code-wrap='true'] [data-code-block-banner='true'] button {
+  color: #C9C2DC;
+}
+
+
+/* ══ P3 Nightcord 视觉母题层（L3；§P3.2–§P3.6）════════════════════════════
+   上游事实源：Nightcord界面考古清单.md（A-01/A-02/A-03/A-05/A-07、B-04/B-05、D-02/D-04/E-01）
+   + 2026-11-28 视觉系统规范 §1.2（hover/选中语法）、§1.3（三色点）、§2（几何）、§3（字体）、
+   §4.2/§4.7（侧栏分组 / 空态）、§5（动效四档）。
+   宿主依赖（0.2.2-rc.5 live 实测，§P3.7）：[data-dsh-surface='sidebar']、[data-window-drag='true']、
+   [data-sidebar-workspace-header]、[data-row-key^='session:']、[data-composer-card='true']、
+   [data-content-phase='hero']、[data-slot='conversation.hero.brand.mark']。
+   双主题写法同前：基础块 = light，紧随其后 body[data-ds-dark-theme] 覆盖块 = dark。 */
+
+/* ── 26. P3-1 标题栏三色圆点（Nightcord 的招牌母题）→ P9 升级为可点击按钮
+   实测（A-01 / D-04，官方画面像素采样）：窗口标题栏右上角三颗实心点，
+   青 #47ECFF（x940–944）、黄 #FFDD55（x954–959）、品红 #FF54A9（x969–973），y8–14
+   → 直径 ≈6–7px、间距 ≈15px、右缘留白 ≈15px。
+   构图（官方）：标题在左、点在右 —— 本机落位在侧栏 logoRow（app 标题所在行），
+   右端在品牌名与折叠按钮之间，与官方构图等价（§P3.1 理由）。
+
+   ── P9 变更：三色点从「纯装饰」升级为「一键切换宿主明暗主题」的按钮
+   为什么必须用 JS 而不是纯 CSS（2026-12-01 live 实测，§P9.1）：
+     · 宿主明暗是**服务端持久化状态**（`ui-theme` 设置命名空间），宿主渲染成
+       `html[data-ds-theme-source]` + `body[data-ds-dark-theme]`；CSS 改不了属性。
+     · 宿主自带的外观开关在设置模态里（`button.Iwzhua_themeCube`，文案「浅色/深色」），
+       但模态关闭时那两个按钮**被卸载**（实测：关闭后匹配按钮数 = 0）→ CSS 无法搬用。
+     · 壳层里也没有可复用的持久状态载体（实测 0 details / 0 dialog / 0 popover /
+       0 radio / 0 anchor[href^="#"]）→ 没有纯 CSS 开关可挂。
+     → 按钮的行为必须由 JS 承担，走皮肤契约的受信逃逸舱 hooks.mjs（skin/hooks.mjs）。
+
+   画法分工（保持视觉零改动）：
+     · 三颗点的**像素仍由 CSS 画**（radial-gradient 三层），不引 asset、不改尺寸盒；
+     · hooks.mjs 只注入一个**透明的真实 <button>** 作为可聚焦/可点击/可朗读的载体，
+       覆盖在三色点同一几何位置（right:36px / top:50% / 27×7）；
+     · hooks 未就绪（hooks 被门禁拒绝 / 皮肤未激活）时，::after 伪元素继续担任装饰，
+       视觉与 P3 完全一致 → 纯 CSS 降级路径不丢母题。
+
+   色彩：dark = 官方原值（这三颗点本来就长在深紫底上）；
+         light = 官方原值在浅底上黄点仅 1.21:1（等于看不见）→ 同色相压深三档，
+         保持 ≥3:1（§P3.1.3）：青 #0090A8 / 黄 #A87A00 / 品红 #C4307C。 */
+body [data-dsh-surface='sidebar'] [data-window-drag='true'] {
+  position: relative;
+}
+
+body [data-dsh-surface='sidebar'] [data-window-drag='true']::after {
+  content: '';
+  position: absolute;
+  right: 36px; /* 距侧栏折叠按钮 8px（按钮占 x244–272） */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 27px;
+  height: 7px;
+  pointer-events: none; /* 装饰件：点击穿透（P9 之前纯装饰，见 §P9.1） */
+  /* light = 「房间开了灯」：官方原值在浅底上黄点仅 1.21:1（等于看不见）
+     → 同色相压深三档，保持 ≥3:1（§P3.1.3）：青 #0090A8 / 黄 #A87A00 / 品红 #C4307C */
+  background-image:
+    radial-gradient(circle 3.5px at 3.5px 50%, #0090a8 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 13.5px 50%, #a87a00 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 23.5px 50%, #c4307c 0 3.5px, transparent 3.6px);
+}
+
+body[data-ds-dark-theme] [data-dsh-surface='sidebar'] [data-window-drag='true']::after {
+  /* dark = 官方原值（这三颗点本来就长在深紫底上） */
+  background-image:
+    radial-gradient(circle 3.5px at 3.5px 50%, #47ecff 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 13.5px 50%, #ffdd55 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 23.5px 50%, #ff54a9 0 3.5px, transparent 3.6px);
+}
+
+/* ── 26b. P9 三色点按钮载体（hooks.mjs 注入的真实 <button>）
+   hooks 就绪时：按钮接管三色点（自身画点、吃掉点击、承担焦点与朗读）；
+   宿主的 ::after 装饰同步隐藏，避免两层点重叠。
+   几何与 §26 的 ::after 完全一致（right:36px / top:50% / 27×7）→ 零位移。
+   命中区：按钮盒只有 7px 高（就是三颗点），点不准 → 用 ::before 向外扩到 39×21，
+   伪元素上的点击仍派发给按钮本体（浏览器行为），视觉盒完全不变。
+   焦点环：走 token --dsw-focus-ring-color（§P2.5 #15 口径：焦点只给 #9B6BFF）。 */
+body [data-nightcord-theme-toggle] {
+  position: absolute;
+  right: 36px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 27px;
+  height: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle 3.5px at 3.5px 50%, #0090a8 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 13.5px 50%, #a87a00 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 23.5px 50%, #c4307c 0 3.5px, transparent 3.6px);
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: filter 80ms ease-out; /* 官方 hover 档 80ms（视觉系统 §5） */
+}
+
+/* 命中区扩展：向外 6px（左右）/ 7px（上下）→ 39×21 的可点范围，视觉不变 */
+body [data-nightcord-theme-toggle]::before {
+  content: '';
+  position: absolute;
+  inset: -7px -6px;
+}
+
+body[data-ds-dark-theme] [data-nightcord-theme-toggle] {
+  background-image:
+    radial-gradient(circle 3.5px at 3.5px 50%, #47ecff 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 13.5px 50%, #ffdd55 0 3.5px, transparent 3.6px),
+    radial-gradient(circle 3.5px at 23.5px 50%, #ff54a9 0 3.5px, transparent 3.6px);
+}
+
+/* 宿主装饰让位给按钮（hooks 就绪时） */
+body [data-dsh-surface='sidebar'] [data-window-drag='true']:has([data-nightcord-theme-toggle])::after {
+  content: none;
+}
+
+/* hover：点微微发亮（官方母题保持静止，这里只给交互反馈，不改形状） */
+body [data-nightcord-theme-toggle]:hover {
+  filter: brightness(1.18);
+}
+
+/* 焦点环：走 token，深浅主题同值 #9B6BFF（light 3.05–3.37:1，过 3:1） */
+body [data-nightcord-theme-toggle]:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* ── 27. P3-2 侧栏行交互语法：hover 给「框」、选中给「面」
+   官方（视觉系统 §1.2 + A-03/E-01）：hover = 底 #443C5F（白 3% 叠 P700）+ 1px 内描边白 20%；
+   press = 底 #383151（黑 12% 叠 P700）+ 描边白 30%；选中 = **整条填充** #4F4869，**不做左侧色条**。
+   「选中=填充」由 token --dsw-alias-interactive-bg-hover 承担（P3 已改为 #4F4869；宿主
+   .sessionRow._selectedFill 用的就是它，见 §P3.7）。
+   hover/press 一律用 background-image（渐变）而不是 background-color：渐变叠在 background-color
+   之上 → 选中行的填充不会被 hover 覆盖（官方：选中行 hover 仍保持填充），也不与宿主抢
+   background-color。宿主对会话行**没有**任何 hover 规则（live 实测）→ 这套语法完全由皮肤提供。 */
+body [data-row-key^='session:']:hover,
+body [data-row-key^='workspace:']:hover {
+  background-image: linear-gradient(#2a24400a, #2a24400a); /* light：墨 4% */
+  box-shadow: inset 0 0 0 1px #2a244014; /* light：墨 8% 内描边 */
+}
+
+body[data-ds-dark-theme] [data-row-key^='session:']:hover,
+body[data-ds-dark-theme] [data-row-key^='workspace:']:hover {
+  background-image: linear-gradient(#edeaf708, #edeaf708); /* 白 3% 叠 P700 = 官方 #443C5F */
+  box-shadow: inset 0 0 0 1px #edeaf733; /* 白 20% 内描边 */
+}
+
+body [data-row-key^='session:']:active,
+body [data-row-key^='workspace:']:active {
+  background-image: linear-gradient(#2a244014, #2a244014); /* light：墨 8% */
+  box-shadow: inset 0 0 0 1px #2a24402e; /* light：墨 18% */
+  transition-duration: 40ms; /* 官方按下档 40ms（视觉系统 §5） */
+}
+
+body[data-ds-dark-theme] [data-row-key^='session:']:active,
+body[data-ds-dark-theme] [data-row-key^='workspace:']:active {
+  background-image: linear-gradient(#0000001f, #0000001f); /* 黑 12% 叠 P700 = 官方 #383151 */
+  box-shadow: inset 0 0 0 1px #edeaf74d; /* 白 30% */
+  transition-duration: 40ms;
+}
+
+/* ── 28. P3-3 分组标题语法：半角「>」前缀 + 字距 .10em
+   实测（B-04 / A-03）：官方分组标题原样是「> ボイスチャット」「> オフライン」——
+   前缀是**半角 > 字符**，不是旋转三角（视觉系统 §4.2 明确「不换旋转三角」）；
+   字距 .10em（§3：全站唯一允许拉开字距之处）。
+   落位：宿主侧栏唯一的分组标题锚点 [data-sidebar-workspace-header]（live 实测：其第一个
+   子元素就是标题 span）。前缀用 ::before 纯文本注入，不改宿主 DOM、不改宿主文案。 */
+body [data-sidebar-workspace-header] > span:first-child {
+  font-size: 12px; /* 官方 11px / 600；本机侧栏 280px，取同档可读的 12px（§P3.4） */
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  color: var(--dsw-alias-label-caption); /* 双值；官方分组标题是灰紫调 */
+}
+
+body [data-sidebar-workspace-header] > span:first-child::before {
+  content: '> '; /* 半角 > + 空格，与官方同构 */
+}
+
+/* ── 29. P3-4 字体与排版：官方 Noto Sans 系 + 0.02em 字距 + tabular-nums
+   实测（视觉系统 §3）：官方字体栈 "Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif；
+   正文 14/24、字距 .02em；时间戳/文件副行必须 tabular-nums（否则「昨日 6:18」在列表里抖动）；
+   禁止把 -apple-system 放首位（会抢先命中拉丁字形、破坏日文节奏）。
+   本机字体实测（PowerShell InstalledFontCollection）：Noto Sans JP / Noto Sans SC / Yu Gothic UI /
+   Meiryo UI / Microsoft YaHei UI 均已安装 → 官方栈可原样落地，无需外部字体文件（皮肤零远程资源）。
+   中文优先 Noto Sans SC（本机 UI 是中文；JP 字形与简体混排会花），日文回落 Noto Sans JP。
+   宿主全站字体由 --dsw-font-family 驱动（live 实测 body 的 font-family 即其取值）→ 改变量即可。 */
+body {
+  --dsw-font-family: 'Noto Sans SC', 'Noto Sans JP', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo UI', sans-serif;
+  --dsh-font-family-text-default: 'Noto Sans SC', 'Noto Sans JP', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo UI', sans-serif;
+  font-family: var(--dsw-font-family);
+  letter-spacing: 0.02em; /* 官方正文档 */
+  font-variant-numeric: tabular-nums; /* 官方：时间戳/副行必须等宽数字 */
+}
+
+/* ── 30. P3-5 空态母题：静止的「缺口环」
+   实测（A-07 / 视觉系统 §4.7）：官方空状态用一枚**静止不转**的缺口环（直径 60px、线宽 4px、
+   两道弧、opacity .20）。本机 hero 有宿主自己的标题与占位文案，只补几何母题：
+   环浮在标题上方 24px（官方空态里环就在文字上方）。
+   画法：圆形 + 上/下描边着色、左右透明 → 恰好是「双弧缺口环」，与官方加载环同一几何；
+   静止不转、无动画（官方画像是静态循环，D-05）。 */
+body div:has(> span > [data-slot='conversation.hero.brand.mark'])::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 24px); /* 官方：环与文字之间 24px */
+  transform: translateX(-50%);
+  width: 60px; /* 官方实测 60px */
+  height: 60px;
+  border: 4px solid transparent; /* 官方线宽 4px */
+  border-top-color: var(--dsw-alias-label-caption);
+  border-bottom-color: var(--dsw-alias-label-caption);
+  border-radius: 50%;
+  opacity: .20; /* 官方：静止、极淡 */
+  pointer-events: none;
+}
+
+/* ── 31. P4-1 侧栏字标：把宿主的品牌字标换成「nightcord」（原位替换）
+   来源判定（live 实测，DSH 0.2.2-rc.5，tools/_p4_brand_recon.py）：
+   · 侧栏顶栏 logoRow = div[data-dsh-surface='sidebar'] [data-window-drag='true']（官方锚点），
+     其第一个 <button> 是「品牌 / 新建会话」按钮：aria-label="新建会话"、aria-keyshortcuts="Control+Alt+N"；
+   · 可见的「DeepSeek HARNESS」**不是文本节点**（brandTextNodes = []），而是 <svg> 矢量字标
+     （span[data-slot='sidebar.brand.name'] 内 <svg width="156" height="24">）→ CSS 无法「改字」，
+     只能「藏图 + 生成字」；
+   · 官方语义槽位可用，无需哈希类名：data-slot='sidebar.brand.name'（字标）/ 'sidebar.brand.mark'（鲸鱼标）。
+   做法与还原度：
+   · 字标槽在宿主里是 inline style `display: contents`（内联样式，作者表压不过 → 不改它的 display，
+     保持宿主布局模型；display:contents 元素的 ::after 由父级 flex 行承载，位置与原 svg 完全一致）；
+   · 槽内 <svg> display:none（隐藏矢量字标；原字标 156px 的占位随之消失，
+     故字标行整体宽度由 185px 收为 121px——字变短的自然结果，行内其余元素位置不变）；
+   · ::after 生成 'nightcord'，字阶沿用原字标槽的计算值：18px / line-height 24px / 600 /
+     letter-spacing 0.72px / color:inherit（dark = #FFFFFF，light = #2A2440，随宿主主题自动切换）；
+   · 位置：字标槽原本位于 x=45（鲸鱼标 24px + 间距之后），::after 从同一位置起排 → 起始位置不变；
+   · 鲸鱼标（data-slot='sidebar.brand.mark'）按需求**不动**。
+   可访问性：整个字标在 aria-hidden="true" 的 brandIdentity 内 → 生成文本同样不进无障碍树；
+   按钮的 aria-label / 快捷键不变 → 无功能回归。 */
+body [data-slot='sidebar.brand.name'] > svg {
+  display: none;
+}
+
+body [data-slot='sidebar.brand.name']::after {
+  content: 'nightcord';
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.72px;
+  line-height: 24px;
+  color: inherit; /* 跟随宿主主题：dark #FFFFFF / light #2A2440 */
+  font-family: var(--dsw-font-family);
+}
+
+/* ── 32. P5-1 三日月图标：把两处宿主鲸鱼标换成自绘三日月
+   落点（live 实测，DSH 0.2.2-rc.5）：
+   ① 侧栏品牌标 data-slot='sidebar.brand.mark' → <svg> 24×17.66（鲸鱼 path）；
+   ② hero 标题标 data-slot='conversation.hero.brand.mark' → <svg class="…fish"> 34×25（同一份鲸鱼 artwork）。
+   两者都是**矢量图**而非文本 → 做法是「path 置空 + 让原 svg 元素当 mask 容器」：
+   · svg path { fill:none; stroke:none } → 鲸鱼不可见（作者 CSS 规则优先于 path 的呈现属性）；
+   · svg 元素自身 background-color: currentColor + mask: url(assets/nightcord-moon.svg)
+     → 用自绘三日月做遮罩，颜色取 currentColor（dark #FFFFFF / light 墨紫 → 自动跟随主题）。
+   资产 assets/nightcord-moon.svg：**自绘**（本项目，几何见 design-facts §P5.1）：
+   viewBox 0 0 24 18，两段 r=8 圆弧相减得蛾眉月，开口朝右（与官方频道行月牙图标同向，
+   承接视觉系统 §1「月牙 / 缺口」母题）。不改宿主 svg 的尺寸盒 → 布局零位移。 */
+body [data-slot='sidebar.brand.mark'] > svg,
+body [data-slot='conversation.hero.brand.mark'] > svg {
+  background-color: currentColor;
+  -webkit-mask: url(assets/nightcord-moon.svg) center / contain no-repeat;
+  mask: url(assets/nightcord-moon.svg) center / contain no-repeat;
+}
+
+body [data-slot='sidebar.brand.mark'] > svg path,
+body [data-slot='conversation.hero.brand.mark'] > svg path {
+  fill: none;
+  stroke: none;
+}
+
+/* ── 33. P5-2 hero 标题文案替换（探索未至之境 / 预览版 → 25時、ナイトコードで）
+   宿主 hero 标题行结构（live 实测）：div.WOwLGG_headline（display:flex, gap 12px 10px）
+   = [span.fishHitbox（内含 brand.mark 槽位 → 鱼标）] + [span.titleGroup（文本「探索未至之境」+「预览版」徽章）]。
+   做法：把**不含** brand.mark 槽位的那个子元素整块隐藏（文本与徽章一起消失），
+        标题文字由 §19 的 ::after 生成（官方标题原文「25時、ナイトコードで」）。
+   选择器只认官方语义槽位，不写哈希类名：
+   「有 brand.mark 的 span 留下、其余隐藏」→ 宿主若换结构，最多退回原标题，不会错位。 */
+body div:has(> span > [data-slot='conversation.hero.brand.mark']) > span:not(:has([data-slot='conversation.hero.brand.mark'])) {
+  display: none;
+}

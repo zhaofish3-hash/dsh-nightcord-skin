@@ -1,0 +1,174 @@
+# Nightcord at 25:00 · DeepSeek Harness Skin
+
+> "1 a.m. — an empty room with only four people in it."
+> Dual light/dark theme: the same room at night (only the screens are lit) and with the lights on.
+
+**Unofficial fan work.** Not affiliated with SEGA, Colorful Palette, Crypton Future Media, or DeepSeek.
+Contains no official artwork, logos, game screenshots, or brand assets. *Project SEKAI COLORFUL STAGE!
+feat. Hatsune Miku* and its characters, names, settings and in-game visuals belong to their respective owners.
+
+![Dark · long conversation](skin/preview/dark-long.jpg)
+![Light · long conversation](skin/preview/light-long.jpg)
+
+## What this is
+
+A **pure-asset (CSS + one trusted `hooks.mjs`) skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no JS, no hooks,
+no remote resources. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
+generous whitespace. The daytime variant is the same room with the lights on — pale `#F5F5F9` lavender-grey
+ground with deep ink-purple text, **not an inverted dark theme**.
+
+- **Dual theme**: one stylesheet, `:root` light base + `body[data-ds-dark-theme]` dark override; follows the
+  DSH appearance setting.
+- **Official purple ramp (P3)**: the dark sidebar / title bar / composer `#3E365A`, message area `#4F4869`,
+  floating layers `#6B6680`, pure-white body — all **pixel-sampled from the official in-game window**
+  (`docs/design-facts.md §P3.1`).
+- **25:00 motif**: a small `25:00` in the session header corner and under the empty-state headline
+  (tabular numerals, no jitter).
+- **Empty SEKAI wash**: a self-drawn line-art SVG behind the hero (α .12 dark / α .30 light, `cover`,
+  never blocks interaction).
+- **Nightcord motifs (P3)**: the title bar's three dots (cyan / yellow / magenta), `>` group
+  prefixes, a static gap ring in the empty state, selected = whole-row fill (no left colour bar).
+- **Sidebar wordmark (P4)**: the top bar reads `nightcord` — the host's own wordmark is a vector graphic, so
+  the skin hides it and generates plain text **in the same slot** (same type size, same start position x=45);
+  no host file is modified.
+- **Crescent moon with a face + official title (P5/P6/P8)**: the whale marks (sidebar brand + empty-state headline)
+  become a self-drawn crescent-with-face (a big white disc bitten by a nearly tangent smaller circle, a small break at
+  the right, two round eyes at the smaller circle's centre) that follows the theme colour, and the empty-state headline
+  now reads 「25時、ナイトコードで」.
+- **Details**: 1px composer bottom hairline that lights up on focus, 12px composer radius; 2px signal bar
+  on user turns; 4px member dots in the sidebar (stable per-session UUID hash; **decorative mapping, not
+  character identity**).
+- **Type**: the official Noto Sans stack (SC / JP) + 0.02em tracking + tabular numerals.
+- **Restrained motion**: hover 80ms / press 40ms (official cadence), colour and hairline only, disabled under
+  `prefers-reduced-motion`.
+- **Token discipline**: `skin.css` declares only 139 names from the official 335-token allowlist; no new
+  `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the secondary
+  violet `#9B6BFF` is for focus only.
+
+## Install
+
+Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
+[`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`.
+
+1. Copy the `skin/` directory to `%USERPROFILE%\.dsh\skins\nightcord-at-25` (or run the repo's `sync.ps1`);
+2. GUI → Settings → Web Extensions → Skin Center → select "25时·Nightcord见" → Apply;
+3. Switch light/dark: Settings → General → Appearance → Light / Dark / Follow system (the skin follows the host).
+
+## Layout
+
+```
+skin/               The skin itself (distributable as-is)
+  skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution, facets.client (P9)
+  skin.css          Generated: :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 decls)
+  patches.css       L3 structural patches (light base + dark override, no [class*=] hash classes)
+  hooks.mjs         P9 trusted script: one-click dark/light toggle on the three dots (the only JS channel)
+  dsh-market.provenance.json  Executable-identity lock (host hooks trust gate; self-signed)
+  assets/           Self-drawn empty-sekai.svg (17,316 B) + nightcord-moon.svg (crescent face)
+  preview/          4 previews at 1440×900: light/dark × empty/long conversation
+docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
+                    git-push (push guide), task-report (task report), delivery spec, reports
+tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
+dist/               Packaged artifacts (not tracked): v0.4.0 distributable / v0.5.0 local build
+shots/              Acceptance screenshots (kept local, not committed)
+refs/               Internal reference images (.gitignore; never distributed)
+```
+
+## Develop & validate
+
+```powershell
+python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
+python tools\test_skin.py                       # local assertions (32)
+python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
+python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0
+python tools\dump_tokens.py --theme dark|light  # token snapshot (missing official tokens / colour-semantic residue)
+python tools\capture_screens.py                 # 8-screen acceptance screenshots
+python tools\capture_preview.py                 # 4 previews (light/dark × empty/long, 1440×900)
+pwsh -File sync.ps1                             # sync to the local skin dir
+```
+
+Docs: [`HANDOFF.md`](HANDOFF.md) (full project handoff, read first) ·
+[`docs/design-facts.md`](docs/design-facts.md) (v2.5.3, the single source of numeric truth) ·
+[`docs/token-map.md`](docs/token-map.md) (v2.0, 139 tokens × light/dark) ·
+[`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
+[`PROGRESS.md`](PROGRESS.md) ·
+acceptance reports in [`docs/`](docs/) and [`docs/reviews/`](docs/reviews/).
+
+Discipline: every non-token value traces back to `design-facts`; colours are `#rrggbb` / `#rrggbbaa` only
+(no `rgba()` / `color-mix()`); official allowlist tokens only; no `[class*=]` hash selectors; acceptance
+requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
+
+## Compatibility & known limits
+
+- Tested with DSH `0.2.2-rc.5` + Skin Center `0.4.22`; light/dark follows the host's `data-ds-dark-theme`.
+- `:has()` requires Chromium **105+**; on older engines the hero `25:00` disappears and the header clock may
+  overlap on the hero screen.
+- Relies on host-internal anchors (`data-content-phase`, `data-conversation-header-corner`,
+  `data-composer-card`, `data-message-bubble`, `data-row-key`). After a DSH upgrade, run the seven-item
+  regression list in `docs/design-facts.md §P1.12`.
+- Code blocks / toasts / tooltips / hovercards keep a **dark ground in both themes** — a consequence of the
+  official dark shiki palette and static light overlay labels. In light mode the code block reads as
+  "a screen still lit in the room".
+- Content-layer colours of third-party plugins (file-type icons, avatar identity colours, mermaid, editor
+  themes) are outside the skin's scope.
+
+## Assets & credits
+
+- `skin/assets/empty-sekai.svg`: **self-drawn**, from this project's ppt-25ji, distributable with the skin.
+- Base skin: observatory (BSD 3-Clause, by stushansusu / zhu1090093659) — full text in [`NOTICE`](NOTICE).
+- Skin loader: `@linxin666/dsh-client-ui-skin-center` (Apache-2.0); only its `contracts/` are used, the
+  plugin is not modified.
+- `refs/` and `shots/` are not distributed; `skin/` contains no official assets.
+
+## Packaging & install
+
+```powershell
+python tools/release.py all     # integrity check → pack → install → verify
+```
+
+Artifacts land in `dist/nightcord-at-25-v<version>.zip` (only `skin/`, byte-reproducible);
+installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightcord-at-25\`
+(the official shape of a DSH community skin — the previous version is backed up to
+`%USERPROFILE%\.dsh\backups\`).
+
+### Two versions: distributable vs local-only
+
+| | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
+|---|---|---|
+| Tag | `p4-v0.4.0` | `p9-v0.5.0` |
+| Files | **11** (pure CSS) | **13** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
+| Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
+| Best for | **sharing / distribution** | **this machine** |
+
+```powershell
+# Pack the v0.4.0 distributable (reproduced from the git tag; leaves the worktree and the
+# installed build untouched)
+python tools/release.py pack --ref p4-v0.4.0
+
+# Install a specific build
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+```
+
+> v0.4.0 is pure CSS (no JS) and is safe to hand to others. v0.5.0's `hooks.mjs` depends on a
+> **self-signed** executable-identity lock (the host gates hooks from user-directory skins);
+> for public distribution the provenance should be minted by the official marketplace, so
+> v0.5.0 stays local.
+
+### Pushing to a remote
+
+See **`docs/git-push.md`** (remote setup / what to push / version split / pre-push checklist /
+FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
+
+## Acceptance status
+
+| Phase | Scope | Status |
+|---|---|---|
+| P0 | Dark palette skin (139 tokens / zero colour-semantic residue) | **PASS**, tag `p0-v0.1.0` |
+| P1 | 25:00 / composer hairline / user-turn bar / member dots / empty-state motif / micro-motion / shiki foreground | **PASS** (batch 1: 22/22; batch 2: A–J all pass) |
+| P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **PASS** (A–J all pass; `docs/p2-acceptance.md`) |
+| P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 32/32, live-verified in both themes (`docs/design-facts.md §P3`) |
+| P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
+| P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
+| P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
+
+`skin.json` version `0.5.0` (P9 three-dot theme toggle). Code and palette are this project's own; BSD-3 base portion
+is covered by `NOTICE`.

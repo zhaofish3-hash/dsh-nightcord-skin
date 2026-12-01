@@ -1,0 +1,21 @@
+# 加载器层验收报告 20261127-045803
+- base_url: http://127.0.0.1:55626  skin: nightcord-at-25
+- 汇总：pass=14 fail=0 warn=0 info=3
+
+- [PASS] `L1.catalog` GET /catalog 200，皮肤数 3
+- [PASS] `L1.entry` catalog 收录 nightcord-at-25，origin=user
+- [PASS] `L1.warnings` catalog warnings 为空
+- [PASS] `L1.manifest` catalog manifest 与仓库 skin/skin.json 的 id/version 一致
+- [PASS] `L2.stylesheet` GET stylesheet 200，19009 字节（transform 通过，无 whitelist violation）
+- [PASS] `L2.scope` 所有选择器均 scope 到 html[data-dsh-skin="nightcord-at-25"]（共 5 块）
+- [PASS] `L2.import` transform 输出无 @import
+- [PASS] `L2.remote` transform 输出无远程 url()
+- [INFO] `L2.vars` transform 后声明 140 个变量；磁盘 skin.css 声明 139 个
+- [PASS] `L2.vars.missing` 磁盘 skin.css 的声明全部保留
+- [INFO] `L2.vars.extra` transform 新增 1 个派生/辅助声明：--shiki-background
+- [PASS] `L3.patches` GET patches 200，5360 字节
+- [PASS] `L3.scope` patches 所有选择器均 scope（共 16 块）
+- [PASS] `L5.hooks` hooks.mjs 404（符合零插件代码）
+- [INFO] `L6.whitelist` 白名单 335 条（<upstream>\dsh-skins\contracts\official-tokens-v1.json）
+- [PASS] `L6.unknown` transform 输出无白名单外 --dsw-*（139 个 --dsw 声明）
+- [PASS] `L6.core` 核心 alias 全部有显式重映射

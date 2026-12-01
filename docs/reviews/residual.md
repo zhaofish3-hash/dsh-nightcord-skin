@@ -1,0 +1,206 @@
+# 默认色残留报告 20261127-045814
+- 皮肤：'nightcord-at-25'   快照：`<team>\verifier\reports\round-final/tokens-final.json`   基线：`<team>\verifier\tools\..\data\tokens-default-dark.json`
+- R1 token 值仍等于默认主题（颜色类）：**0** 条
+- R1 token 值仍等于默认主题（字体/圆角等元数据类型）：191 条（允许）
+
+
+## R1 元数据类（允许不变）
+- `--dsw-corner-shape`: superellipse(1.5)
+- `--dsw-focus-ring-width`: 2px
+- `--dsw-font-base-16`: 16px/24px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragin
+- `--dsw-font-base-16-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-base-16-font-size`: 16px
+- `--dsw-font-base-16-font-style`: normal
+- `--dsw-font-base-16-font-weight`: 400
+- `--dsw-font-base-16-line-height`: 24px
+- `--dsw-font-base-strong-16`: 500 16px/24px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-base-strong-16-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-base-strong-16-font-size`: 16px
+- `--dsw-font-base-strong-16-font-style`: normal
+- `--dsw-font-base-strong-16-font-weight`: 500
+- `--dsw-font-base-strong-16-line-height`: 24px
+- `--dsw-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-family-brand`: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-l-20`: 500 20px/28px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-l-20-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-l-20-font-size`: 20px
+- `--dsw-font-l-20-font-style`: normal
+- `--dsw-font-l-20-font-weight`: 500
+- `--dsw-font-l-20-line-height`: 28px
+- `--dsw-font-m-18`: 500 16px/28px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-m-18-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-m-18-font-size`: 16px
+- `--dsw-font-m-18-font-style`: normal
+- `--dsw-font-m-18-font-weight`: 500
+- `--dsw-font-m-18-line-height`: 28px
+- `--dsw-font-markdown-base`: 14px / calc(24px + calc(14px - 14px)) -apple-system, BlinkMacSystemFont, "Segoe 
+- `--dsw-font-markdown-base-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-base-font-size`: 14px
+- `--dsw-font-markdown-base-font-style`: normal
+- `--dsw-font-markdown-base-font-weight`: 400
+- `--dsw-font-markdown-base-italic`: italic 14px / calc(24px + calc(14px - 14px)) -apple-system, BlinkMacSystemFont, 
+- `--dsw-font-markdown-base-italic-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-base-italic-font-size`: 14px
+- `--dsw-font-markdown-base-italic-font-style`: italic
+- `--dsw-font-markdown-base-italic-font-weight`: 400
+- `--dsw-font-markdown-base-italic-line-height`: calc(24px + calc(14px - 14px))
+- `--dsw-font-markdown-base-line-height`: calc(24px + calc(14px - 14px))
+- `--dsw-font-markdown-base-strong`: 600 14px / calc(24px + calc(14px - 14px)) -apple-system, BlinkMacSystemFont, "Se
+- `--dsw-font-markdown-base-strong-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-base-strong-font-size`: 14px
+- `--dsw-font-markdown-base-strong-font-style`: normal
+- `--dsw-font-markdown-base-strong-font-weight`: 600
+- `--dsw-font-markdown-base-strong-italic`: italic 600 14px / calc(24px + calc(14px - 14px)) -apple-system, BlinkMacSystemFo
+- `--dsw-font-markdown-base-strong-italic-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-base-strong-italic-font-size`: 14px
+- `--dsw-font-markdown-base-strong-italic-font-style`: italic
+- `--dsw-font-markdown-base-strong-italic-font-weight`: 600
+- `--dsw-font-markdown-base-strong-italic-line-height`: calc(24px + calc(14px - 14px))
+- `--dsw-font-markdown-base-strong-line-height`: calc(24px + calc(14px - 14px))
+- `--dsw-font-markdown-code`: calc(12px + calc(11px - 11px)) / calc(19px + calc(11px - 11px)) "SF Mono", "JetB
+- `--dsw-font-markdown-code-block`: 11px / calc(19px + calc(11px - 11px)) "SF Mono", "JetBrains Mono", "Fira Code", 
+- `--dsw-font-markdown-code-block-font-family`: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Co
+- `--dsw-font-markdown-code-block-font-size`: 11px
+- `--dsw-font-markdown-code-block-font-style`: normal
+- `--dsw-font-markdown-code-block-font-weight`: 400
+- `--dsw-font-markdown-code-block-line-height`: calc(19px + calc(11px - 11px))
+- `--dsw-font-markdown-code-block-small`: 11px / calc(16px + calc(11px - 11px)) "SF Mono", "JetBrains Mono", "Fira Code", 
+- `--dsw-font-markdown-code-block-small-font-family`: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Co
+- `--dsw-font-markdown-code-block-small-font-size`: 11px
+- `--dsw-font-markdown-code-block-small-font-style`: normal
+- `--dsw-font-markdown-code-block-small-font-weight`: 400
+- `--dsw-font-markdown-code-block-small-line-height`: calc(16px + calc(11px - 11px))
+- `--dsw-font-markdown-code-font-family`: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Co
+- `--dsw-font-markdown-code-font-size`: calc(12px + calc(11px - 11px))
+- `--dsw-font-markdown-code-font-style`: normal
+- `--dsw-font-markdown-code-font-weight`: 400
+- `--dsw-font-markdown-code-line-height`: calc(19px + calc(11px - 11px))
+- `--dsw-font-markdown-h1`: 700 calc(21px + calc(14px - 14px)) / calc(30px + calc(14px - 14px)) -apple-syste
+- `--dsw-font-markdown-h1-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-h1-font-size`: calc(21px + calc(14px - 14px))
+- `--dsw-font-markdown-h1-font-style`: normal
+- `--dsw-font-markdown-h1-font-weight`: 700
+- `--dsw-font-markdown-h1-line-height`: calc(30px + calc(14px - 14px))
+- `--dsw-font-markdown-h2`: 700 calc(19px + calc(14px - 14px)) / calc(28px + calc(14px - 14px)) -apple-syste
+- `--dsw-font-markdown-h2-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-h2-font-size`: calc(19px + calc(14px - 14px))
+- `--dsw-font-markdown-h2-font-style`: normal
+- `--dsw-font-markdown-h2-font-weight`: 700
+- `--dsw-font-markdown-h2-line-height`: calc(28px + calc(14px - 14px))
+- `--dsw-font-markdown-h3`: 700 calc(18px + calc(14px - 14px)) / calc(26px + calc(14px - 14px)) -apple-syste
+- `--dsw-font-markdown-h3-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-h3-font-size`: calc(18px + calc(14px - 14px))
+- `--dsw-font-markdown-h3-font-style`: normal
+- `--dsw-font-markdown-h3-font-weight`: 700
+- `--dsw-font-markdown-h3-line-height`: calc(26px + calc(14px - 14px))
+- `--dsw-font-markdown-h4`: 600 14px / calc(24px + calc(14px - 14px)) -apple-system, BlinkMacSystemFont, "Se
+- `--dsw-font-markdown-h4-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-h4-font-size`: 14px
+- `--dsw-font-markdown-h4-font-style`: normal
+- `--dsw-font-markdown-h4-font-weight`: 600
+- `--dsw-font-markdown-h4-line-height`: calc(24px + calc(14px - 14px))
+- `--dsw-font-markdown-small`: 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragin
+- `--dsw-font-markdown-small-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-small-font-size`: 12px
+- `--dsw-font-markdown-small-font-style`: normal
+- `--dsw-font-markdown-small-font-weight`: 400
+- `--dsw-font-markdown-small-italic`: italic 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "
+- `--dsw-font-markdown-small-italic-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-small-italic-font-size`: 12px
+- `--dsw-font-markdown-small-italic-font-style`: italic
+- `--dsw-font-markdown-small-italic-font-weight`: 400
+- `--dsw-font-markdown-small-italic-line-height`: 20px
+- `--dsw-font-markdown-small-line-height`: 20px
+- `--dsw-font-markdown-small-strong`: 600 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-markdown-small-strong-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-small-strong-font-size`: 12px
+- `--dsw-font-markdown-small-strong-font-style`: normal
+- `--dsw-font-markdown-small-strong-font-weight`: 600
+- `--dsw-font-markdown-small-strong-italic`: italic 600 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC
+- `--dsw-font-markdown-small-strong-italic-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-small-strong-italic-font-size`: 12px
+- `--dsw-font-markdown-small-strong-italic-font-style`: italic
+- `--dsw-font-markdown-small-strong-italic-font-weight`: 600
+- `--dsw-font-markdown-small-strong-italic-line-height`: 20px
+- `--dsw-font-markdown-small-strong-line-height`: 20px
+- `--dsw-font-markdown-table`: min(calc(14px - 1px), max(13px, calc(14px - 2px)))/calc(22px + calc(min(calc(14p
+- `--dsw-font-markdown-table-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-table-font-size`: min(calc(14px - 1px), max(13px, calc(14px - 2px)))
+- `--dsw-font-markdown-table-font-style`: normal
+- `--dsw-font-markdown-table-font-weight`: 400
+- `--dsw-font-markdown-table-head`: 500 min(calc(14px - 1px), max(13px, calc(14px - 2px)))/calc(22px + calc(min(calc
+- `--dsw-font-markdown-table-head-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-markdown-table-head-font-size`: min(calc(14px - 1px), max(13px, calc(14px - 2px)))
+- `--dsw-font-markdown-table-head-font-style`: normal
+- `--dsw-font-markdown-table-head-font-weight`: 500
+- `--dsw-font-markdown-table-head-line-height`: calc(22px + calc(min(calc(14px - 1px), max(13px, calc(14px - 2px))) - 13px))
+- `--dsw-font-markdown-table-line-height`: calc(22px + calc(min(calc(14px - 1px), max(13px, calc(14px - 2px))) - 13px))
+- `--dsw-font-s-14`: 14px/22px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragin
+- `--dsw-font-s-14-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-s-14-font-size`: 14px
+- `--dsw-font-s-14-font-style`: normal
+- `--dsw-font-s-14-font-weight`: 400
+- `--dsw-font-s-14-line-height`: 22px
+- `--dsw-font-s-strong-14`: 500 14px/22px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-s-strong-14-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-s-strong-14-font-size`: 14px
+- `--dsw-font-s-strong-14-font-style`: normal
+- `--dsw-font-s-strong-14-font-weight`: 500
+- `--dsw-font-s-strong-14-line-height`: 22px
+- `--dsw-font-xl-24`: 600 24px/32px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-xl-24-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xl-24-font-size`: 24px
+- `--dsw-font-xl-24-font-style`: normal
+- `--dsw-font-xl-24-font-weight`: 600
+- `--dsw-font-xl-24-line-height`: 32px
+- `--dsw-font-xs-13`: 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragin
+- `--dsw-font-xs-13-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xs-13-font-size`: 13px
+- `--dsw-font-xs-13-font-style`: normal
+- `--dsw-font-xs-13-font-weight`: 400
+- `--dsw-font-xs-13-line-height`: 20px
+- `--dsw-font-xs-strong-13`: 500 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-xs-strong-13-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xs-strong-13-font-size`: 13px
+- `--dsw-font-xs-strong-13-font-style`: normal
+- `--dsw-font-xs-strong-13-font-weight`: 500
+- `--dsw-font-xs-strong-13-line-height`: 20px
+- `--dsw-font-xxs-12`: 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragin
+- `--dsw-font-xxs-12-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xxs-12-font-size`: 12px
+- `--dsw-font-xxs-12-font-style`: normal
+- `--dsw-font-xxs-12-font-weight`: 400
+- `--dsw-font-xxs-12-line-height`: 18px
+- `--dsw-font-xxs-strong-12`: 500 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-xxs-strong-12-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xxs-strong-12-font-size`: 12px
+- `--dsw-font-xxs-strong-12-font-style`: normal
+- `--dsw-font-xxs-strong-12-font-weight`: 500
+- `--dsw-font-xxs-strong-12-line-height`: 18px
+- `--dsw-font-xxxs-11`: 11px/14px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragin
+- `--dsw-font-xxxs-11-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xxxs-11-font-size`: 11px
+- `--dsw-font-xxxs-11-font-style`: normal
+- `--dsw-font-xxxs-11-font-weight`: 400
+- `--dsw-font-xxxs-11-line-height`: 14px
+- `--dsw-font-xxxs-strong-11`: 500 11px/14px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hir
+- `--dsw-font-xxxs-strong-11-font-family`: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB"
+- `--dsw-font-xxxs-strong-11-font-size`: 11px
+- `--dsw-font-xxxs-strong-11-font-style`: normal
+- `--dsw-font-xxxs-strong-11-font-weight`: 500
+- `--dsw-font-xxxs-strong-11-line-height`: 14px
+- `--dsw-menu-backdrop-filter`: blur(40px) saturate(150%)
+- `--dsw-radius-lg`: 16px
+- `--dsw-radius-md`: 12px
+- `--dsw-radius-panel`: 28px
+- `--dsw-radius-sm`: 8px
+- `--dsw-radius-xl`: 20px
+- `--dsw-radius-xs`: 4px
+
+## R2 元素层默认蓝残留：0 处
+- 场景 1.hero：扫 290 个可见元素，默认蓝命中 0
+- 场景 2a.session_top：扫 6001 个可见元素，默认蓝命中 0
+- 场景 2b.session_mid：扫 6001 个可见元素，默认蓝命中 0
+- 场景 2c.session_bottom：扫 6001 个可见元素，默认蓝命中 0
+- 场景 3.rightbar：扫 6001 个可见元素，默认蓝命中 0
+- 场景 4.settings：扫 6001 个可见元素，默认蓝命中 0
