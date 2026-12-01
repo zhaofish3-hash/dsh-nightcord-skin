@@ -258,6 +258,8 @@
   `docs/reviews/verifier-p2-final.md`，commit `14a19fc`。
 - 2026-11-27 23:5x **P2 收尾定稿**：`docs/p2-acceptance.md`、PROGRESS 定稿、README P2=PASS、部署/active/bloom 复核
   （nightcord-at-25；bloom `enabled:false`）。**P0/P1/P2 全部收口**；`skin.json` v0.2.0。
+- 2026-12-01 交接：新增 **`HANDOFF.md`**（全量项目交接：环境事实 / 加载机制 / 冻结口径 / 修改 recipes /
+  验证验收 / 风险坑 / 换 harness 自检 / 速查），供另一 harness 直接接手；未改 `skin/`。
 
 ## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）—— **已于 2026-11-27 20:3x 解除**
 

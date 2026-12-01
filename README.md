@@ -67,7 +67,8 @@ python tools\capture_preview.py                 # 4 previews (light/dark × empt
 pwsh -File sync.ps1                             # sync to the local skin dir
 ```
 
-Docs: [`docs/design-facts.md`](docs/design-facts.md) (v2.5.3, the single source of numeric truth) ·
+Docs: [`HANDOFF.md`](HANDOFF.md) (full project handoff, read first) ·
+[`docs/design-facts.md`](docs/design-facts.md) (v2.5.3, the single source of numeric truth) ·
 [`docs/token-map.md`](docs/token-map.md) (v2.0, 139 tokens × light/dark) ·
 [`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
 [`PROGRESS.md`](PROGRESS.md) ·

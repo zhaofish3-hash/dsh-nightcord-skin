@@ -62,6 +62,7 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 ```
 
 设计文档索引：
+[`HANDOFF.md`](HANDOFF.md)（全量交接，换 harness/换人先读）·
 [`docs/design-facts.md`](docs/design-facts.md)（v2.5.3，唯一数值依据）·
 [`docs/token-map.md`](docs/token-map.md)（v2.0，139 token 明暗双值）·
 [`docs/p2-delivery-spec.md`](docs/p2-delivery-spec.md) ·
