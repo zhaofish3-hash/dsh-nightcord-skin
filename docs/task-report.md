@@ -170,11 +170,13 @@ python tools/release.py check    → 21 项完整性巡检全过
 
 | 包 | 大小 | SHA256 | 内容 |
 |---|---|---|---|
-| `dist/nightcord-at-25-v0.4.0.zip` | 1143.0 KB | `3c34d1dfa35ea0280a12fb2be5847c92fd97e06549c8a2abb7c43aed36bcab55` | 11 文件，纯 CSS，**对外分发** |
-| `dist/nightcord-at-25-v0.5.0.zip` | 1148.4 KB | `867839ed4ad138f132d6244bab09590a4535fbe0426fc0f91abf8157b2f95cd3` | 13 文件，含 hooks，**本机自用** |
+| `dist/nightcord-at-25-v0.4.0.zip` | 726.5 KB | `7e23db4ffd6cb7b367ed7f6ebec4c0626763d3c51271538db5635882531e46f3` | 11 文件，纯 CSS，**对外分发** |
+| `dist/nightcord-at-25-v0.5.0.zip` | 731.9 KB | `ab43bbf75669d75c5f53393e37f14a0c76a6bab2d2ce3f63c76aa61a3fdb6089` | 13 文件，含 hooks，**本机自用** |
 
-v0.4.0 包由 `python tools/release.py pack --ref p4-v0.4.0` 从 git 提交复现，
-解压后 11 个文件与 `5b35f5c:skin/` **逐字节一致**，行尾全 LF。
+v0.4.0 包由 `python tools/release.py pack --ref p4-v0.4.0-sanitized` 复现：该提交 =
+`p4-v0.4.0` 的树 + 4 张脱敏预览图，解压后 11 个文件与其 `skin/` 逐字节一致，行尾全 LF。
+两包的预览图已在 2026-12-02 换为占位内容重拍版（原图含真实会话标题），
+所以体积与 SHA256 与首版不同。
 
 ---
 
@@ -205,7 +207,7 @@ v0.4.0 包由 `python tools/release.py pack --ref p4-v0.4.0` 从 git 提交复�
 ### 8.2 已知缺口
 
 - **P3–P9 未做独立 reviewer/verifier 双轮复审**（P0–P2 有）。已登记在 `HANDOFF §13`。
-- **preview 隐私**：4 张商店图仍含真实会话标题与内部路径，未擅自裁剪。
+- **preview 隐私（已解决 2026-12-02）**：4 张商店图已按占位内容重拍（会话标题、工作区名、用户名换示例值，对话正文与代码块换成自写示意），原图（含真实会话标题与内部路径）只留在本机备份。
 - **宿主 DOM 锚点非契约**：DSH 升级可能静默失效。回归清单见 `design-facts §P1.12`（P3 新增 4 项）。
 - **`docs/research-prompts.md`** 未入库（研究过程草稿，故意排除）。
 
@@ -220,7 +222,7 @@ cd <repo>
 python tools/release.py check
 
 # 打包（两个版本）
-python tools/release.py pack --ref p4-v0.4.0     # 分发版（11 文件）
+python tools/release.py pack --ref p4-v0.4.0-sanitized   # 分发版（11 文件，脱敏预览）
 python tools/release.py pack                    # 自用版（13 文件，当前工作区）
 
 # 安装 + 校验
