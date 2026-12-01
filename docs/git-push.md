@@ -116,7 +116,7 @@ pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
 ```
 
 远端只保留线性快照历史。要用某个阶段的代码，从本地标签 checkout，
-或本地跑 `python tools/release.py pack --ref p4-v0.4.0` 重新出包。
+或本地跑 `python tools/release.py pack --ref p4-v0.4.0-sanitized` 重新出包。
 
 ---
 
@@ -124,7 +124,7 @@ pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
 
 | | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
 |---|---|---|
-| 标签 | `p4-v0.4.0`（= commit `5b35f5c`） | `p9-v0.5.0`（= commit `a855c30`） |
+| 标签 | `p4-v0.4.0-sanitized`（= `p4-v0.4.0` 树 + 脱敏预览） | `p9-v0.5.0`（= commit `a855c30`） |
 | 文件数 | **11** | **13** |
 | 组成 | skin.json / skin.css / patches.css / README×2 / assets×2 / preview×4 | 上述 + `hooks.mjs` + `dsh-market.provenance.json` |
 | 主题切换 | 跟随宿主外观设置（无按钮） | **三色点一键切换暗/亮** |
@@ -152,10 +152,10 @@ HTTP 403 `hooks-require-review`）。
 cd <repo>
 
 # 从标签打包（不改动工作区、不改动当前已安装版本）
-python tools/release.py pack --ref p4-v0.4.0
+python tools/release.py pack --ref p4-v0.4.0-sanitized
 
 # 校验：字节可复现（重打两次 SHA256 相同）
-python tools/release.py pack --ref p4-v0.4.0
+python tools/release.py pack --ref p4-v0.4.0-sanitized
 ```
 
 产物固定时间戳 → 同样的 tree 永远打出同样的字节。
