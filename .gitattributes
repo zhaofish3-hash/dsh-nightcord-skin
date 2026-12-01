@@ -1,0 +1,11 @@
+# 文本一律 LF：skin/skin.css 由 tools/gen_skin_css.py 生成并按字节比对（gen --check），
+# autocrlf 会把检出改成 CRLF → 字节不一致 → 验收失败。故显式钉住 eol=lf。
+* text=auto eol=lf
+
+# 二进制：图片与字体不参与行尾转换
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.ico binary
+*.svg text eol=lf

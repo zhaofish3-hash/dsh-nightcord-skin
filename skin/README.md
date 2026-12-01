@@ -1,7 +1,7 @@
 # Nightcord at 25:00
 
 > "1 a.m. — an empty room with only four people in it."
-> A dual light/dark skin · v0.2.0 · pure CSS (no JS / no hooks / no remote resources)
+> A dual light/dark skin · v0.3.0 · pure CSS (no JS / no hooks / no remote resources)
 
 **Unofficial fan work.** Not affiliated with SEGA, Colorful Palette, Crypton Future Media, or DeepSeek.
 Contains no official artwork, logos, game screenshots, or brand assets. *Project SEKAI COLORFUL STAGE!
@@ -9,8 +9,9 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## Dual theme
 
-- **Dark**: 1 a.m., only the screens are lit. Deep purple night (`#07050C` / `#120B22` / `#1B1030`),
-  near-white text, hairlines and generous whitespace.
+- **Dark**: 1 a.m., only the screens are lit. The values are **pixel-sampled from the official in-game
+  window**: sidebar / title bar / composer `#3E365A`, message area `#4F4869`, floating layers
+  (file cards / menus / toasts) `#6B6680`, body text pure white `#FFFFFF`, timestamps `#C1BDD0`.
 - **Light**: the same room with the lights on. Pale `#F5F5F9` lavender ground with deep ink-purple text
   (`#2A2440`) — **not an inverted theme**.
 - Primary accent `#884499` is reserved for selected/current/badge states; secondary violet `#9B6BFF`
@@ -18,6 +19,16 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 - The skin follows the DSH appearance setting. Code blocks keep a dark ground in both themes — a
   readability constraint of the official dark shiki palette; in light mode it reads as
   "a screen still lit in the room".
+
+## Nightcord motifs
+
+- **Three dots in the title bar**: the official window's cyan `#47ECFF` / yellow `#FFDD55` /
+  magenta `#FF54A9` ornament (decorative only — never a status light).
+- **Selected = whole-row fill** (official grammar, no left colour bar); hover = hairline + 3% lift;
+  press = 12% darkening.
+- **`>` group prefixes**: the official group headers literally read `> ボイスチャット`.
+- **A static gap ring** in the empty state, using the official double-arc geometry.
+- **Official type stack**: Noto Sans (SC / JP) + 0.02em tracking + tabular numerals.
 
 ## Previews
 

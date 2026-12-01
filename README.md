@@ -19,13 +19,21 @@ ground with deep ink-purple text, **not an inverted dark theme**.
 
 - **Dual theme**: one stylesheet, `:root` light base + `body[data-ds-dark-theme]` dark override; follows the
   DSH appearance setting.
+- **Official purple ramp (P3)**: the dark sidebar / title bar / composer `#3E365A`, message area `#4F4869`,
+  floating layers `#6B6680`, pure-white body — all **pixel-sampled from the official in-game window**
+  (`docs/design-facts.md §P3.1`).
 - **25:00 motif**: a small `25:00` in the session header corner and under the empty-state headline
   (tabular numerals, no jitter).
-- **Empty SEKAI wash**: a self-drawn line-art SVG behind the hero (α .08 dark / α .30 light, `cover`,
+- **Empty SEKAI wash**: a self-drawn line-art SVG behind the hero (α .12 dark / α .30 light, `cover`,
   never blocks interaction).
-- **Details**: 1px composer bottom hairline that lights up on focus; 2px signal bar on user turns;
-  4px member dots in the sidebar (stable per-session UUID hash; **decorative mapping, not character identity**).
-- **Restrained motion**: colour fades only (120ms ease-out), disabled under `prefers-reduced-motion`.
+- **Nightcord motifs (P3)**: the title bar's three dots (cyan / yellow / magenta, decorative), `>` group
+  prefixes, a static gap ring in the empty state, selected = whole-row fill (no left colour bar).
+- **Details**: 1px composer bottom hairline that lights up on focus, 12px composer radius; 2px signal bar
+  on user turns; 4px member dots in the sidebar (stable per-session UUID hash; **decorative mapping, not
+  character identity**).
+- **Type**: the official Noto Sans stack (SC / JP) + 0.02em tracking + tabular numerals.
+- **Restrained motion**: hover 80ms / press 40ms (official cadence), colour and hairline only, disabled under
+  `prefers-reduced-motion`.
 - **Token discipline**: `skin.css` declares only 139 names from the official 335-token allowlist; no new
   `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the secondary
   violet `#9B6BFF` is for focus only.
@@ -107,6 +115,7 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
 | P0 | Dark palette skin (139 tokens / zero colour-semantic residue) | **PASS**, tag `p0-v0.1.0` |
 | P1 | 25:00 / composer hairline / user-turn bar / member dots / empty-state motif / micro-motion / shiki foreground | **PASS** (batch 1: 22/22; batch 2: A–J all pass) |
 | P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **PASS** (A–J all pass; `docs/p2-acceptance.md`) |
+| P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 32/32, live-verified in both themes (`docs/design-facts.md §P3`) |
 
-`skin.json` version `0.2.0` (P2 dual theme). Code and palette are this project's own; BSD-3 base portion
+`skin.json` version `0.3.0` (P3 official palette + motif layer). Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.

@@ -2,7 +2,7 @@
 
 > 写于 **2026-12-01** · 交接对象：**任何能读写本机文件、执行 Python / PowerShell 的 agent 或 harness**
 > 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 写作时 HEAD **`75eae03`**（最新以 `git log -1` 为准） · tag **`p0-v0.1.0`** / **`p2-v0.2.0`**
-> 状态：**P0 / P1 / P2 全部完成并验收 PASS**；皮肤 v0.2.0，现役 active，暗色显示中。
+> 状态：**P0 / P1 / P2 全部完成并验收 PASS**；**P3（官方色板 + Nightcord 母题层）已实现**，静态 32/32 + 双主题 live 核对通过，尚未做独立 reviewer/verifier 复审；皮肤 **v0.3.0**，现役 active，暗色显示中。
 > 本文是唯一「怎么改这个项目」的入口文档；`PROGRESS.md` 是决策/历史，`docs/design-facts.md` 是数值唯一事实源。
 
 ---
@@ -15,7 +15,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 (`@linxin666/dsh-client-ui-skin-center@0.4.22`, DSH `0.2.2-rc.5`) loads it and force-scopes all CSS.
 
 - `skin/skin.css` is **generated** from `docs/token-map.json` (139 tokens × `{light, dark}` → `:root` + `body[data-ds-dark-theme]`); never hand-edit it. Regenerate: `python tools/gen_skin_css.py`.
-- `skin/patches.css` is hand-written L3 CSS: light base rules + `body[data-ds-dark-theme]` overrides; only official `data-*` anchors, no `[class*=]`.
+- `skin/patches.css` is hand-written L3 CSS: light base rules + `body[data-ds-dark-theme]` overrides; only official `data-*` anchors, no `[class*=]`. **P3 added sections 26–30** (three-dot motif / hover-press hairline grammar / `>` group prefix / official Noto font stack / static gap ring).
 - Numbers live in `docs/design-facts.md` (v2.5.3); machine-readable source is `docs/token-map.{md,json}` (v2.0).
 - Verify: `python tools/check_skin.py --skin skin` (PASS + 4 known WARN), `python tools/test_skin.py` (32/32), `python tools/gen_skin_css.py --check` (byte-identical), token dumps in both themes (body 335 / missing 0 / colour-semantic residue 0).
 - GUI is a moving target: the DSH Web GUI URL/port **changes on every launch** (this run: `http://127.0.0.1:60323`). Set `$env:DSH_GUI_URL='http://127.0.0.1:<port>'` in the *same* shell command; playwright is Python-only.
@@ -49,9 +49,9 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 `skin/` 目录（10 个文件，可直接分发）：
 
 ```
-skin/skin.json                 manifest v2，version 0.2.0，preview 空态一对，attribution
-skin/skin.css                  生成物：278 条声明 = :root(light 139) + body[data-ds-dark-theme](dark 139)，13,929 B
-skin/patches.css               L3 结构补丁：48 条规则 / 25 个编号节 / !important 4 / [class*=] 0，24,992 B
+skin/skin.json                 manifest v2，version 0.3.0，preview 空态一对，attribution
+skin/skin.css                  生成物：278 条声明 = :root(light 139) + body[data-ds-dark-theme](dark 139)，13,919 B
+skin/patches.css               L3 结构补丁：61 条规则 / 30 个编号节 / !important 4 / [class*=] 0，36,835 B
 skin/assets/empty-sekai.svg    自绘空态线稿，17,316 B（SHA256 67682FE8…E745D）
 skin/preview/light-empty.jpg   1440×900 RGB，258.2 KB
 skin/preview/dark-empty.jpg    215.7 KB
@@ -177,7 +177,7 @@ D:\remove\dsh-nightcord-skin\
 - `additionalProperties: false`：未知字段会导致**整份被排除**（不是忽略）；v1 旧字段 `package`/`wiring`/`bodyAttr` 只警告。
 - 文件引用必须是皮肤目录内相对路径：不以 `/` 开头、不含 `..`、不含 `://`。
 - `preview` 可选，但一旦出现**必须同时给 `light` + `dark`** 两条相对路径（文件必须存在）。
-- 本项目：`version 0.2.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
+- 本项目：`version 0.3.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
 - 校验：`tools/check_skin.py --skin skin`（schema/白名单/preview/双主题块）。
 
 ### 4.3 L1 / L2 / L3 分层
@@ -239,13 +239,24 @@ D:\remove\dsh-nightcord-skin\
 
 ### 6.1 颜色角色
 
+> **P3 更新（2026-12-01）**：dark 的**表面与文字色阶**已整体重铸为官方实测紫阶
+> （侧栏/标题栏/输入条 `#3E365A`、消息区 `#4F4869`、浮起层 `#6B6680`、正文 `#FFFFFF`…），
+> 依据 `docs/design-facts.md §P3.1`（官方窗口像素采样）。下面几条**只有颜色角色**没变，
+> 具体值以 `docs/token-map.json` v3.0 为准，别再用本节里的旧色值。
+
 - 主强调 **`#884499`**：只给「选中 / 当前项 / 徽标」；light 下值不变（on bg-1 6.01:1）。
+  （P3：dark 的「选中」改为**整条填充** `#4F4869`——官方语法是「选中=面、无左侧色条」，
+  该填充由 `--dsw-alias-interactive-bg-hover` 承担，主强调色本身不变。）
 - 辅助紫 **`#9B6BFF`**：只给**焦点**；light 下保留原值（对浅面 3.05–3.53，过 UI 3:1），不调深。
-- dark hero 的 `25:00` 用 `label-tertiary` **`#9C93B8`**；light 同角色取 `#6A6284`（不是把 `#9C93B8` 直接画到浅色上）。
-- 成员色只做「点」：4px 圆点。dark 原 4 色 `#BB6688 #8888CC #CCAA88 #DDAACC`；**light 变体 A** `#B14A70 #6B6BB8 #A67A3F #B26B9B`（原色在浅底 1.87–3.73 不过 3:1）。
+- dark hero 的 `25:00` 用 `label-tertiary`（**P3：dark 现为 `#D7D4E2`**；旧值 `#9C93B8` 已随色阶重铸）；
+  light 同角色取 `#6A6284`（不是把 dark 值直接画到浅色上）。
+- 成员色只做「点」：4px 圆点。**P3：dark 4 色改为官方动画侧描边色** `#DE95B4`（奏/K，官方 `#AB6B8E` 提亮）
+  / `#B9A8D6`（真冬）/ `#C0A16B`（绘名）/ `#E58BAE`（瑞希）；**light 变体 A 不变**
+  `#B14A70 #6B6BB8 #A67A3F #B26B9B`。
 - 行距 **24px** 保持（22px 需用户额外拍板才动）。
 - 代码块 **两主题同深底** `#0D0817` + 官方 dark shiki 9 色 + 前景 `#EDEAF7`；banner 语言标签 `#EDEAF7`（16.64）、图标 `#C9C2DC`（11.5）。
-- toast / tooltip / hovercard **两主题保持深底**（官方静态浅色标签的机制约束）。
+- toast / tooltip / hovercard：**P3 局部放开** —— toast 在 dark 下改官方 P400 `#6B6680`（文字提为 `#FFFFFF`，5.47:1）；
+  tooltip / hovercard 仍是深底（官方 P950 `#191528`）。light 侧三者维持原深底。
 
 ### 6.2 token 与代码纪律
 
@@ -299,7 +310,7 @@ D:\remove\dsh-nightcord-skin\
 1. 先在 `docs/design-facts.md` 找到/补上这条值（或说明它是 §P1.7 P1-12 的机制常数），否则不许写进 CSS。
 2. 在 `skin/patches.css` 对应编号节里写规则：**基础 = light**，紧随其后加 `body[data-ds-dark-theme] …` 覆盖（见文件头注释）。
 3. 约束：不写 `[class*=]`；颜色 `#rrggbb(aa)`；`!important` 总数 ≤4（当前已 4，不要新增）；不要覆盖宿主 box-shadow 等宿主组件样式，除非有实测依据。
-4. 若规则数变化，改 `tools/test_skin.py` 的 `check_patches_scale` 阈值（当前 `≤48`，规则数 48；`!important ≤4`）。
+4. 若规则数变化，改 `tools/test_skin.py` 的 `check_patches_scale` 阈值（**P3 后 `≤64`，规则数 61；dark 覆盖 15；`!important ≤4`**）。
 5. 跑 `check_skin`/`test_skin`/`gen --check` → `sync.ps1` → live computed 抽查（`tools/gui_shot.py` + 自写 playwright，或读 `docs/skin-center-notes.md`）。
 
 ### R3. 改整个主题色调（大改）
@@ -509,7 +520,14 @@ foreach ($f in $filesA) {
 
 ## 13. 未完成 / 可选后续
 
-- **P3（可选，未启动）**：让 light 主题连代码块/浮层也变浅——需要重开 P1「语法色不映射」的决定，自造 9 色 light 语法盘，且会改 token-map 例外清单；属设计级变更，需用户拍板。
+- **P3 独立复审（未做）**：P3（官方色板重铸 + 母题层）已实现并通过静态 32/32 + 双主题 live computed 核对，
+  但**没有 reviewer / verifier 双轮独立验收**（P0–P2 都有）。若要按既有纪律收口，应补：
+  `docs/reviews/review-p3.md` 与 `docs/reviews/verifier-p3-final.md`（A–J 口径同 P2）。
+  P3 依据与全部数值在 `docs/design-facts.md §P3`，机器源 `docs/token-map.json` v3.0，
+  可复现脚本 `tools/gen_token_map_p3.py`（`--report` 出 WCAG 表）。
+- **P3 做不了的官方特征**（已登记 `design-facts §P3.8`）：标题栏斜切标志、「昨日 15:51」相对时间戳、
+  40px 圆头像 + 青色在线点、行尾线框麦克风、六边形通话浮层、官方日文文案——均为宿主结构/文案决定，纯 CSS 不可达。
+- **P4（可选，未启动）**：让 light 主题连代码块/浮层也变浅——需要重开 P1「语法色不映射」的决定，自造 9 色 light 语法盘，且会改 token-map 例外清单；属设计级变更，需用户拍板。（原写作时记作「P3（可选）」，因 P3 已被本次「官方色板 + 母题层」占用而改名为 P4。）
 - **上架工坊 / 公开发布**（可选）：需要 provenance 流程与外部账号（用户侧）；发布前必须排除 `refs/`、`shots/`、`.team/`，并处理 preview 隐私（§9-8）。
 - **preview 隐私裁剪**：把 4 张商店图侧栏真实会话标题、长对话内部路径裁掉/模糊；需要用户确认风格后重拍或后处理。
 - **代码块「全浅」方案 A'**：见 `docs/design-facts.md §P2.7-4` 备选，不建议在无用户拍板时做。
@@ -576,11 +594,11 @@ foreach ($p in $ports) {
 
 | 项 | 基线 |
 |---|---|
-| skin.css | 278 声明 = 139 light + 139 dark；SHA256 `295ab5ea9d62…`（生成器输出） |
-| patches.css | 48 规则 / 25 节 / dark 覆盖 10 / `!important` 4 / `[class*=]` 0 / 2 逃逸舱 token |
+| skin.css | 278 声明 = 139 light + 139 dark；13,919 B（`gen --check` 字节可复现） |
+| patches.css | 61 规则 / 30 节 / dark 覆盖 15 / `!important` 4 / `[class*=]` 0 / 3 逃逸舱 token（新增 `--dsw-font-family`） |
 | token 回归 | dark & light 均 body 335 / 官方缺失 0 / 颜色语义残留 0 |
 | WCAG | dark required 38/38；light 校正后 required fail 0；hero 25:00 light 5.23 |
-| preview | 4 张 1440×900 RGB，215.7–349 KB；manifest 只引用空态一对 |
+| preview | 4 张 1440×900 RGB，213.5–394.4 KB（P3 重拍）；manifest 只引用空态一对 |
 | 部署 | repo ↔ `~/.dsh/skins/nightcord-at-25` 10 文件 SHA256 全同 |
 | console | 皮肤归属 error 0（宿主 present.open 500 是环境噪声） |
 | test | check_skin PASS（4 WARN）；test_skin 32/32；gen --check PASS |

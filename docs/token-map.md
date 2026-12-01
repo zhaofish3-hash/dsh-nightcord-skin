@@ -1,6 +1,7 @@
-# token-map · 139 条声明 × 明暗双值（口径 B+ & 双主题，v2.0，Lead 已拍板）
+# token-map · 139 条声明 × 明暗双值（口径 B+ & 双主题，v3.0，P3 官方色板落地）
 
-> 版本 **v2.0**（2026-11-27，P2 明暗双主题）· 作者 architect
+> 版本 **v3.0**（2026-12-01，P3 Nightcord 母题层 + 官方实测色板重铸 dark）· 作者 architect
+> **P3 变更**：dark 色板整体重铸为官方窗口像素采样得到的紫阶（P700 `#3E365A` / P600 `#4F4869` / P500 `#575170` / P400 `#6B6680` + P300/P200/P100/P50），依据见 `docs/design-facts.md §P3.1`；选中态由「强调色半透明」改为「整条填充 #4F4869」（官方 A-03）；dark 线色改用浅墨（旧值在暗底上等于隐形）；状态色整体提亮到正文级；**light 色板不动**，只改两处选中填充。
 > **2026-11-27 Lead 拍板 P2 四项 light 微调（成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B）——值冻结，token 值一个未改，见 §I。**
 > 上位文档：`docs/design-facts.md`（色板唯一出处，light = §P2）、`docs/p2-delivery-spec.md`（builder 实施规格）。
 > 本表由 `.team/architect/token_map_gen_v2.py` 生成；机器可读副本 `docs/token-map.json`（v2.0）。
@@ -62,25 +63,25 @@
 | `grad-d` | `#D6C1E4` | 1.59:1 | 【自定】light 引导渐变第二端 |
 | `grad-e` | `#DCC9E8` | 1.48:1 | 【自定】light 引导渐变第三档 |
 
-> dark 色板见 `docs/design-facts.md §1.1–§1.6`（v2.0 不动）；light 相对 dark 的对应关系与偏差见 §P2.2 / §P2.6。
+> **dark 色板（P3 已重铸）**：`docs/design-facts.md §P3.1.3–§P3.1.4`（官方窗口像素采样得到的紫阶；本表 A1–A9 各表的 dark 列即该色板的落地值）。light 色板见本节上方；两者对应关系与偏差见 §P2.2 / §P2.6 / §P3.1。
 
 ### 0.2 统计
 
 - 声明：**139** 个 token × 2 主题 = **278** 条声明（skin.css 两块）；
 - 非颜色 token：10 条（其中 6 条 light 专属值：3 个阴影 + 3 组引导渐变；其余同值）；
-- light = dark 同值的 token：43 条（含浮层/代码块例外 + 强调透明族 + 非颜色）；
-- 有 light 专属值的 token：96 条。
+- light = dark 同值的 token：**31** 条（含浮层/代码块例外 + 强调透明族 + 非颜色）；
+- 有 light 专属值的 token：**108** 条。（P3 统计按 token-map v3.0 重算）
 
 ### 0.3 schema（builder / gen_skin_css.py 必须按这个读）
 
-`docs/token-map.json` v2.0：
+`docs/token-map.json` v3.0：
 
 ```jsonc
 {
-  "schema": "nightcord-at-25/token-map/v2", "version": "2.0",
+  "schema": "nightcord-at-25/token-map/v2", "version": "3.0",
   "themeOrder": ["light", "dark"], "declaredCount": 139,
   "tokens": {
-    "--dsw-alias-bg-base": { "light": "#F5F5F9", "dark": "#07050C", "role": "画布底", "source": "【有据】…", "section": "A1" }
+    "--dsw-alias-bg-base": { "light": "#F5F5F9", "dark": "#4F4869", "role": "画布底", "source": "【有据】…", "section": "A1" }
   },
   "patchesExtraTokens": { "--dsw-alias-hovercard-bg": { "light": "#1B1030", "dark": "#1B1030", "note": "…" } },
   "exceptions": { … }, "decisions": [ … ], "pendingDecisions": [], "contrast": [ … ]
@@ -101,7 +102,9 @@
 
 > 代码块 = 房间里仍亮着的「屏幕/深洞」；官方 shiki 暗色 9 色在 #0D0817 上 7.97–13.38:1 全部达标（P1 实测），改成浅底需自造 9 色语法盘（P1 已决定不映射）且官方 light 语法色 7/9 不到 4.5:1（实测见 §G.5）。代价：light 下需 1 条 patches 把代码块文字色钉成 #EDEAF7（见 docs/p2-delivery-spec.md §1）。
 
-**dark-overlays**（两主题保持深底 + 浅字）：`--dsw-alias-toast-bg`、`--dsw-alias-tooltip-bg`、`--dsw-alias-toast-label`、`--dsw-hovercard-bg`
+**dark-overlays**（两主题保持深底 + 浅字）：`--dsw-alias-tooltip-bg`、`--dsw-hovercard-bg`（**P3**：dark 改为官方 P950 `#191528`；tooltip / hovercard 仍是深底）
+
+> **P3 放开一条**：toast 不再是「两主题同深底」——官方 toast 底实测为 P400 `#6B6680`（A-02 同族浮起层），故 dark 的 `--dsw-alias-toast-bg` = `#6B6680`、`--dsw-alias-toast-label` = `#FFFFFF`（5.47:1）；light 侧仍是深底 `#241838` + `#EDEAF7`。例外清单因此从 4 条缩为 2 条 + 1 条局部放开。
 
 > toast/tooltip/hovercard 的正文/标签是官方静态浅色（不随主题变），host 浅色主题下这些字仍是浅色 → 只能配深底。light 值 = dark 值（`--dsw-alias-tooltip-key-bg` 例外：light 下略提一档到 #3B3352，保证在 #241838 深底上可见）。
 
@@ -114,47 +117,47 @@
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-bg-base` | `#F5F5F9` | `#07050C` | bg-canvas | 【有据】用户拍板 light 基调 #F5F5F9 |
-| `--dsw-alias-bg-layer-1` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-alias-bg-layer-2` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】light bg-2 浮起面 |
-| `--dsw-alias-bg-layer-3` | `#FFFFFF` | `#241838` | bg-3 | 【自定】light bg-3 最高浮起面（与 bg-2 同白；靠 1px 线 + 柔影分层） |
-| `--dsw-alias-bg-module-platform` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-alias-bg-overlay` | `#EFEDF5F2` | `#0B0814F2` | bg-wall / α 95% | 【自定】墙色 α95%（dark = bg-wall α95%，角色一致） |
-| `--dsw-alias-bg-mask-1` | `#2A2440CC` | `#07050CCC` | bg-canvas / α 80% | 【自定】墨色 α80%（遮罩=压暗媒体；dark 用画布色，light 画布已是浅色 → 换墨色） |
-| `--dsw-alias-bg-mask-2` | `#2A244099` | `#07050C99` | bg-canvas / α 60% | 【自定】墨色 α60%（同上） |
-| `--dsw-alias-bg-mask-3` | `#2A244066` | `#07050C66` | bg-canvas / α 40% | 【自定】墨色 α40%（同上） |
-| `--dsw-alias-bg-mask-drop` | `#2A244080` | `#07050C80` | bg-canvas / α 50% | 【自定】墨色 α50%（同上） |
-| `--dsw-alias-bg-mask-photo` | `#2A2440A6` | `#07050CA6` | bg-canvas / α 65% | 【自定】墨色 α65%（照片遮罩；深底才压得住亮图） |
+| `--dsw-alias-bg-base` | `#F5F5F9` | `#4F4869` | bg-canvas | 【有据】用户拍板 light 基调 #F5F5F9 |
+| `--dsw-alias-bg-layer-1` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-alias-bg-layer-2` | `#FFFFFF` | `#575170` | bg-2 | 【自定】light bg-2 浮起面 |
+| `--dsw-alias-bg-layer-3` | `#FFFFFF` | `#6B6680` | bg-3 | 【自定】light bg-3 最高浮起面（与 bg-2 同白；靠 1px 线 + 柔影分层） |
+| `--dsw-alias-bg-module-platform` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-alias-bg-overlay` | `#EFEDF5F2` | `#6B6680F2` | bg-wall / α 95% | 【自定】墙色 α95%（dark = bg-wall α95%，角色一致） |
+| `--dsw-alias-bg-mask-1` | `#2A2440CC` | `#4F4869CC` | bg-canvas / α 80% | 【自定】墨色 α80%（遮罩=压暗媒体；dark 用画布色，light 画布已是浅色 → 换墨色） |
+| `--dsw-alias-bg-mask-2` | `#2A244099` | `#4F486999` | bg-canvas / α 60% | 【自定】墨色 α60%（同上） |
+| `--dsw-alias-bg-mask-3` | `#2A244066` | `#4F486966` | bg-canvas / α 40% | 【自定】墨色 α40%（同上） |
+| `--dsw-alias-bg-mask-drop` | `#2A244080` | `#4F486980` | bg-canvas / α 50% | 【自定】墨色 α50%（同上） |
+| `--dsw-alias-bg-mask-photo` | `#2A2440A6` | `#4F4869A6` | bg-canvas / α 65% | 【自定】墨色 α65%（照片遮罩；深底才压得住亮图） |
 | `--dsw-alias-bg-multi-select` | `#8844994D` | `#8844994D` | accent / α 30% | **例外**：同 dark（§0.4） |
-| `--dsw-alias-bg-skeleton` | `#2A24401F` | `#9C93B81F` | ink-3 / α 12% | 【自定】墨色 α12%（dark 用 ink-3 α12%；浅底上墨色才显形） |
+| `--dsw-alias-bg-skeleton` | `#2A24401F` | `#D7D4E21F` | ink-3 / α 12% | 【自定】墨色 α12%（dark 用 ink-3 α12%；浅底上墨色才显形） |
 
 ## A2 文字
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-label-primary` | `#2A2440` | `#EDEAF7` | ink-1 | 【有据】用户拍板「深墨紫 #2A2440 系」；bg-1 上 14.06:1 |
-| `--dsw-alias-label-secondary` | `#4A4362` | `#C9C2DC` | ink-2 | 【自定】ink-2 次级文字；bg-1 上 8.82:1 |
-| `--dsw-alias-label-tertiary` | `#6A6284` | `#9C93B8` | ink-3 | 【自定】ink-3 三级文字；bg-1 上 5.42:1 |
-| `--dsw-alias-label-caption` | `#6F6787` | `#857BA0` | ink-caption | 【自定】ink-caption 注脚/时间戳；bg-1 上 5.05:1 |
-| `--dsw-alias-label-dimmed` | `#857E9B` | `#6E6789` | ink-4 | 【自定】ink-4 禁用/闲置 |
-| `--dsw-alias-label-primary-dimmed` | `#3D3556` | `#A79FBE` | ink-mid | 【自定】ink-mid 主文字暗态 |
-| `--dsw-alias-label-primary-foreground` | `#FFFFFF` | `#EDEAF7` | ink-1 on accent（light: #FFFFFF） | 【自定】accent 填充上的白字（dark 用 #EDEAF7；light 白字在 #9A55B0 hover 上 4.88:1） |
-| `--dsw-alias-label-primary-inverted` | `#F5F5F9` | `#07050C` | inverted 面上的文字 | 【自定】inverted 面（light 下变深色）上的浅字 |
-| `--dsw-alias-label-primary-bluish` | `#5B4A80` | `#B49FD0` | ink-bluish | 【自定】ink-bluish 带色主文字 |
-| `--dsw-alias-brand-text` | `#7E3F91` | `#B98BC9` | accent-ink | 【自定】accent-ink 强调文字 light 对位（dark 用 #B98BC9） |
-| `--dsw-alias-markdown-placeholder` | `#6F6787` | `#6E6789` | ink-4 | 【自定】占位文字（沿用 ink-caption 档，light 5.05:1） |
+| `--dsw-alias-label-primary` | `#2A2440` | `#FFFFFF` | ink-1 | 【有据】用户拍板「深墨紫 #2A2440 系」；bg-1 上 14.06:1 |
+| `--dsw-alias-label-secondary` | `#4A4362` | `#E4E1EE` | ink-2 | 【自定】ink-2 次级文字；bg-1 上 8.82:1 |
+| `--dsw-alias-label-tertiary` | `#6A6284` | `#D7D4E2` | ink-3 | 【自定】ink-3 三级文字；bg-1 上 5.42:1 |
+| `--dsw-alias-label-caption` | `#6F6787` | `#C1BDD0` | ink-caption | 【自定】ink-caption 注脚/时间戳；bg-1 上 5.05:1 |
+| `--dsw-alias-label-dimmed` | `#857E9B` | `#9C96B2` | ink-4 | 【自定】ink-4 禁用/闲置 |
+| `--dsw-alias-label-primary-dimmed` | `#3D3556` | `#C9C4D8` | ink-mid | 【自定】ink-mid 主文字暗态 |
+| `--dsw-alias-label-primary-foreground` | `#FFFFFF` | `#FFFFFF` | ink-1 on accent（light: #FFFFFF） | 【自定】accent 填充上的白字（dark 用 #EDEAF7；light 白字在 #9A55B0 hover 上 4.88:1） |
+| `--dsw-alias-label-primary-inverted` | `#F5F5F9` | `#3E365A` | inverted 面上的文字 | 【自定】inverted 面（light 下变深色）上的浅字 |
+| `--dsw-alias-label-primary-bluish` | `#5B4A80` | `#CBB4E4` | ink-bluish | 【自定】ink-bluish 带色主文字 |
+| `--dsw-alias-brand-text` | `#7E3F91` | `#D9B0E6` | accent-ink | 【自定】accent-ink 强调文字 light 对位（dark 用 #B98BC9） |
+| `--dsw-alias-markdown-placeholder` | `#6F6787` | `#A9A3BE` | ink-4 | 【自定】占位文字（沿用 ink-caption 档，light 5.05:1） |
 
 ## A3 边框
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-border-l1` | `#2A24404D` | `#2A24404D` | line / α 30% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%） |
-| `--dsw-alias-border-l2` | `#2A244073` | `#2A244073` | line / α 45% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 45%） |
-| `--dsw-alias-border-l2-darkmode-thin` | `#2A24404D` | `#2A24404D` | line / α 30% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%） |
-| `--dsw-alias-border-l3` | `#2A244099` | `#2A244099` | line / α 60% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 60%） |
-| `--dsw-alias-border-l4` | `#2A2440CC` | `#2A2440CC` | line / α 80% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 80%） |
-| `--dsw-alias-border-inverted` | `#FFFFFF` | `#07050C` | inverted 面上的线 | 【自定】inverted 面（深色）上的白线 |
-| `--dsw-alias-border-inverted2` | `#F5F5F9` | `#120B22` | inverted 面上的线 2 | 【自定】inverted 面（深色）上的浅线 |
+| `--dsw-alias-border-l1` | `#2A24404D` | `#BCB8CC4D` | line / α 30% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%） |
+| `--dsw-alias-border-l2` | `#2A244073` | `#BCB8CC73` | line / α 45% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 45%） |
+| `--dsw-alias-border-l2-darkmode-thin` | `#2A24404D` | `#BCB8CC4D` | line / α 30% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%） |
+| `--dsw-alias-border-l3` | `#2A244099` | `#BCB8CC99` | line / α 60% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 60%） |
+| `--dsw-alias-border-l4` | `#2A2440CC` | `#BCB8CCA6` | line / α 80% | 【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 80%） |
+| `--dsw-alias-border-inverted` | `#FFFFFF` | `#3E365A` | inverted 面上的线 | 【自定】inverted 面（深色）上的白线 |
+| `--dsw-alias-border-inverted2` | `#F5F5F9` | `#4F4869` | inverted 面上的线 2 | 【自定】inverted 面（深色）上的浅线 |
 
 ## A4 按钮
 
@@ -168,29 +171,29 @@
 | `--dsw-alias-button-ghost-active-hover` | `#8844992E` | `#8844992E` | accent / α 18% | **例外**：同 dark（§0.4） |
 | `--dsw-alias-button-info-fill` | `#884499` | `#884499` | accent | **例外**：同 dark（§0.4） |
 | `--dsw-alias-button-info-hover` | `#9A55B0` | `#9A55B0` | accent-hover | **例外**：同 dark（§0.4） |
-| `--dsw-alias-button-contrast-fill` | `#2A2440` | `#EDEAF7` | ink-1 | 【自定】反色按钮填充=墨色（light 下「反色面」是深色） |
-| `--dsw-alias-button-elevated-fill` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】浮起按钮=白（light bg-2） |
-| `--dsw-alias-button-floating-fill` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】浮动按钮=白（light bg-2） |
-| `--dsw-alias-button-floating-hover` | `#F1EFF6` | `#241838` | bg-3 | 【自定】浮动按钮 hover=浅灰紫面 |
-| `--dsw-alias-button-tool-bar-fill` | `#FFFFFF` | `#120B22` | bg-1 | 【自定】工具条按钮=白（light bg-2） |
-| `--dsw-alias-button-tool-bar-fill-invisible` | `#FFFFFF00` | `#120B2200` | bg-1 / α 0% | 【自定】工具条透明填充=白 0α |
-| `--dsw-alias-button-tool-bar-hover` | `#F1EFF6` | `#241838` | bg-3 | 【自定】工具条 hover=浅灰紫面 |
+| `--dsw-alias-button-contrast-fill` | `#2A2440` | `#FFFFFF` | ink-1 | 【自定】反色按钮填充=墨色（light 下「反色面」是深色） |
+| `--dsw-alias-button-elevated-fill` | `#FFFFFF` | `#575170` | bg-2 | 【自定】浮起按钮=白（light bg-2） |
+| `--dsw-alias-button-floating-fill` | `#FFFFFF` | `#575170` | bg-2 | 【自定】浮动按钮=白（light bg-2） |
+| `--dsw-alias-button-floating-hover` | `#F1EFF6` | `#6B6680` | bg-3 | 【自定】浮动按钮 hover=浅灰紫面 |
+| `--dsw-alias-button-tool-bar-fill` | `#FFFFFF` | `#3E365A` | bg-1 | 【自定】工具条按钮=白（light bg-2） |
+| `--dsw-alias-button-tool-bar-fill-invisible` | `#FFFFFF00` | `#3E365A00` | bg-1 / α 0% | 【自定】工具条透明填充=白 0α |
+| `--dsw-alias-button-tool-bar-hover` | `#F1EFF6` | `#6B6680` | bg-3 | 【自定】工具条 hover=浅灰紫面 |
 
 ## A5 表面
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-specific-bubble` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-specific-bubble-highlight` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】气泡高亮面=白（light bg-2） |
-| `--dsw-specific-input-major` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-specific-login-input` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-specific-menu` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-specific-selector` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】选择器底=白（light bg-2） |
-| `--dsw-specific-sidebar-fill` | `#EFEDF5` | `#0B0814` | bg-wall | 【自定】侧栏墙（比画布深半档，同 dark bg-wall 的角色） |
-| `--dsw-specific-sidebar-nav-item-active` | `#88449924` | `#88449924` | accent / α 14% | 【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）（α 14%） |
+| `--dsw-specific-bubble` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-specific-bubble-highlight` | `#FFFFFF` | `#575170` | bg-2 | 【自定】气泡高亮面=白（light bg-2） |
+| `--dsw-specific-input-major` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-specific-login-input` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-specific-menu` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-specific-selector` | `#FFFFFF` | `#575170` | bg-2 | 【自定】选择器底=白（light bg-2） |
+| `--dsw-specific-sidebar-fill` | `#EFEDF5` | `#3E365A` | bg-wall | 【自定】侧栏墙（比画布深半档，同 dark bg-wall 的角色） |
+| `--dsw-specific-sidebar-nav-item-active` | `#88449924` | `#4F4869` | accent / α 14% | 【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）（α 14%） |
 | `--dsw-specific-sidebar-nav-item-active-accent` | `#884499` | `#884499` | accent | 【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G） |
 | `--dsw-specific-tip` | `#8844991F` | `#8844991F` | accent / α 12% | 【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）（α 12%） |
-| `--dsw-hovercard-bg` | `#1B1030` | `#1B1030` | hovercard 底（两主题同深，例外） | **例外**：同 dark（§0.4） |
+| `--dsw-hovercard-bg` | `#1B1030` | `#191528` | hovercard 底（两主题同深，例外） | **例外**：同 dark（§0.4） |
 
 ## A6 代码
 
@@ -198,11 +201,11 @@
 |---|---|---|---|---|
 | `--dsw-alias-markdown-code-block` | `#0D0817` | `#0D0817` | 代码块底（两主题同深，例外） | **例外**：同 dark（§0.4） |
 | `--dsw-alias-markdown-code-block-banner` | `#170E28` | `#170E28` | 自定 #170e28 | **例外**：同 dark（§0.4） |
-| `--dsw-alias-markdown-code-segment-selected` | `#1B1030` | `#1B1030` | bg-2 | **例外**：同 dark（§0.4） |
-| `--dsw-alias-markdown-code-segment-unselected` | `#9C93B82E` | `#9C93B82E` | ink-3 / α 18% | **例外**：同 dark（§0.4） |
+| `--dsw-alias-markdown-code-segment-selected` | `#1B1030` | `#575170` | bg-2 | **例外**：同 dark（§0.4） |
+| `--dsw-alias-markdown-code-segment-unselected` | `#9C93B82E` | `#D7D4E22E` | ink-3 / α 18% | **例外**：同 dark（§0.4） |
 | `--dsw-alias-markdown-inline-code` | `#88449929` | `#88449929` | accent / α 16% | **例外**：同 dark（§0.4） |
 | `--dsw-alias-markdown-tag` | `#88449933` | `#88449933` | accent / α 20% | **例外**：同 dark（§0.4） |
-| `--dsw-alias-markdown-citation` | `#7E3F91` | `#B98BC9` | accent-ink | 【自定】引用文字=light accent-ink（dark #B98BC9） |
+| `--dsw-alias-markdown-citation` | `#7E3F91` | `#D9B0E6` | accent-ink | 【自定】引用文字=light accent-ink（dark #B98BC9） |
 
 ## A7 状态
 
@@ -210,55 +213,55 @@
 |---|---|---|---|---|
 | `--dsw-alias-state-business-primary` | `#884499` | `#884499` | accent | **例外**：同 dark（§0.4） |
 | `--dsw-alias-state-business-tertiary` | `#88449929` | `#88449929` | accent / α 16% | **例外**：同 dark（§0.4） |
-| `--dsw-alias-state-error-primary` | `#B04A3E` | `#C4665A` | error | 【自定】错误 light 对位（dark #C4665A） |
-| `--dsw-alias-state-error-secondary` | `#B04A3E2E` | `#C4665A2E` | error / α 18% | 【自定】错误 light 对位（dark #C4665A）（α 18%） |
-| `--dsw-alias-state-success-primary` | `#4E7D52` | `#6F9E72` | success | 【自定】成功 light 对位（dark #6F9E72） |
-| `--dsw-alias-state-success-secondary` | `#4E7D5233` | `#6F9E7233` | success / α 20% | 【自定】成功 light 对位（dark #6F9E72）（α 20%） |
-| `--dsw-alias-state-success-tertiary` | `#4E7D5224` | `#6F9E7224` | success / α 14% | 【自定】成功 light 对位（dark #6F9E72）（α 14%） |
-| `--dsw-alias-state-warn-primary` | `#8A6E2F` | `#C2A55A` | warn | 【自定】警告 light 对位（dark #C2A55A） |
-| `--dsw-alias-state-warn-secondary` | `#8A6E2F33` | `#C2A55A33` | warn / α 20% | 【自定】警告 light 对位（dark #C2A55A）（α 20%） |
-| `--dsw-alias-state-warn-tertiary` | `#8A6E2F24` | `#C2A55A24` | warn / α 14% | 【自定】警告 light 对位（dark #C2A55A）（α 14%） |
-| `--dsw-alias-state-warn-label` | `#7A611F` | `#CDB986` | warn-label | 【自定】警告文字 light 对位（dark #CDB986） |
+| `--dsw-alias-state-error-primary` | `#B04A3E` | `#F5AFA3` | error | 【自定】错误 light 对位（dark #C4665A） |
+| `--dsw-alias-state-error-secondary` | `#B04A3E2E` | `#F5AFA32E` | error / α 18% | 【自定】错误 light 对位（dark #C4665A）（α 18%） |
+| `--dsw-alias-state-success-primary` | `#4E7D52` | `#9BCF9E` | success | 【自定】成功 light 对位（dark #6F9E72） |
+| `--dsw-alias-state-success-secondary` | `#4E7D5233` | `#9BCF9E33` | success / α 20% | 【自定】成功 light 对位（dark #6F9E72）（α 20%） |
+| `--dsw-alias-state-success-tertiary` | `#4E7D5224` | `#9BCF9E24` | success / α 14% | 【自定】成功 light 对位（dark #6F9E72）（α 14%） |
+| `--dsw-alias-state-warn-primary` | `#8A6E2F` | `#E2C87E` | warn | 【自定】警告 light 对位（dark #C2A55A） |
+| `--dsw-alias-state-warn-secondary` | `#8A6E2F33` | `#E2C87E33` | warn / α 20% | 【自定】警告 light 对位（dark #C2A55A）（α 20%） |
+| `--dsw-alias-state-warn-tertiary` | `#8A6E2F24` | `#E2C87E24` | warn / α 14% | 【自定】警告 light 对位（dark #C2A55A）（α 14%） |
+| `--dsw-alias-state-warn-label` | `#7A611F` | `#E8D49E` | warn-label | 【自定】警告文字 light 对位（dark #CDB986） |
 
 ## A8 浮层
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-toast-bg` | `#241838` | `#241838` | toast 底（两主题同深，例外） | **例外**：同 dark（§0.4） |
-| `--dsw-alias-tooltip-bg` | `#241838` | `#241838` | tooltip 底（两主题同深，例外） | **例外**：同 dark（§0.4） |
+| `--dsw-alias-toast-bg` | `#241838` | `#6B6680` | toast 底（两主题同深，例外） | **例外**：同 dark（§0.4） |
+| `--dsw-alias-tooltip-bg` | `#241838` | `#191528` | tooltip 底（两主题同深，例外） | **例外**：同 dark（§0.4） |
 
 ## A9 交互高亮
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-interactive-bg-hover` | `#88449914` | `#88449914` | accent / α 8% | **例外**：同 dark（§0.4） |
-| `--dsw-alias-interactive-bg-active` | `#88449924` | `#88449924` | accent / α 14% | **例外**：同 dark（§0.4） |
+| `--dsw-alias-interactive-bg-hover` | `#88449914` | `#4F4869` | accent / α 8% | **例外**：同 dark（§0.4） |
+| `--dsw-alias-interactive-bg-active` | `#88449924` | `#383151` | accent / α 14% | **例外**：同 dark（§0.4） |
 | `--dsw-alias-interactive-bg-hover-accent` | `#88449924` | `#88449924` | accent / α 14% | **例外**：同 dark（§0.4） |
-| `--dsw-alias-interactive-bg-hover-danger` | `#B04A3E29` | `#C4665A29` | error / α 16% | 【自定】错误 light 对位（dark #C4665A）（α 16%） |
-| `--dsw-alias-interactive-bg-hover-solid` | `#F1EFF6` | `#241838` | bg-3 | 【自定】实心 hover=浅灰紫（dark 用 bg-3；light 白面上要「按下去」读成浅灰） |
+| `--dsw-alias-interactive-bg-hover-danger` | `#B04A3E29` | `#F5AFA329` | error / α 16% | 【自定】错误 light 对位（dark #C4665A）（α 16%） |
+| `--dsw-alias-interactive-bg-hover-solid` | `#F1EFF6` | `#6B6680` | bg-3 | 【自定】实心 hover=浅灰紫（dark 用 bg-3；light 白面上要「按下去」读成浅灰） |
 
 ## A10 滚动条
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-scrollbar-bg-l1` | `#2A24401A` | `#9C93B81A` | ink-3 / α 1a | 【自定】墨色 α10%（dark 用 ink-3；浅底换墨色，同 alpha 档） |
-| `--dsw-alias-scrollbar-bg-l2` | `#2A244024` | `#9C93B824` | ink-3 / α 14% | 【自定】墨色 α14%（同上） |
-| `--dsw-alias-scrollbar-hover-l1` | `#2A24403D` | `#9C93B83D` | ink-3 / α 3d | 【自定】墨色 α24%（同上） |
-| `--dsw-alias-scrollbar-hover-l2` | `#2A24404D` | `#9C93B84D` | ink-3 / α 30% | 【自定】墨色 α30%（同上） |
+| `--dsw-alias-scrollbar-bg-l1` | `#2A24401A` | `#D7D4E21A` | ink-3 / α 1a | 【自定】墨色 α10%（dark 用 ink-3；浅底换墨色，同 alpha 档） |
+| `--dsw-alias-scrollbar-bg-l2` | `#2A244024` | `#D7D4E224` | ink-3 / α 14% | 【自定】墨色 α14%（同上） |
+| `--dsw-alias-scrollbar-hover-l1` | `#2A24403D` | `#D7D4E23D` | ink-3 / α 3d | 【自定】墨色 α24%（同上） |
+| `--dsw-alias-scrollbar-hover-l2` | `#2A24404D` | `#D7D4E24D` | ink-3 / α 30% | 【自定】墨色 α30%（同上） |
 
 ## A11 品牌
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
 | `--dsw-alias-brand-primary` | `#884499` | `#884499` | accent | **例外**：同 dark（§0.4） |
-| `--dsw-alias-brand-primary-invert` | `#F5F5F9` | `#07050C` | bg-canvas | 【有据】用户拍板 light 基调 #F5F5F9 |
+| `--dsw-alias-brand-primary-invert` | `#F5F5F9` | `#4F4869` | bg-canvas | 【有据】用户拍板 light 基调 #F5F5F9 |
 | `--dsw-alias-brand-primary-new-colorprimary-new-color` | `#884499` | `#884499` | accent | **例外**：同 dark（§0.4） |
 
 ## A12 菜单与引导渐变
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-menu-surface-fill` | `#FFFFFFE6` | `#241838E6` | bg-3 / α 90% | 【自定】菜单实底=白 α90%（dark = bg-3 α90%，角色一致） |
+| `--dsw-menu-surface-fill` | `#FFFFFFE6` | `#6B6680E6` | bg-3 / α 90% | 【自定】菜单实底=白 α90%（dark = bg-3 α90%，角色一致） |
 | `--dsw-gradient-onboarding-blue-stops` | `#C3A6D8 18.75%, #B98BC9 51.78%, #E4D0EC 86.252%, #C3A6D8` | `#6B3E7E 18.75%, #884499 51.78%, #B98BC9 86.252%, #6B3E7E` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 【自定】light 紫阶渐变（位置沿用官方；dark 用 accent-dark→accent→accent-ink） |
 | `--dsw-gradient-onboarding-cyan-stops` | `#D6C1E4 21.154%, #C3A6D8 50.954%, #B49FD0 85.326%, #D6C1E4` | `#4A2C5A 21.154%, #6B3E7E 50.954%, #9C93B8 85.326%, #4A2C5A` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 【自定】light 紫灰阶渐变（位置沿用官方；去掉默认青） |
 | `--dsw-gradient-onboarding-violet-stops` | `#DCC9E8 33.102%, #C3A6D8 50.954%, #B49FD0 85.326%, #DCC9E8` | `#3B2350 33.102%, #6B3E7E 50.954%, #B49FD0 85.326%, #3B2350` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 【自定】light 紫阶渐变（位置沿用官方） |
@@ -267,62 +270,62 @@
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-code-diff-added` | `#4E7D5224` | `#6F9E7224` | success / α 14% | 【自定】成功 light 对位（dark #6F9E72）（α 14%） |
-| `--dsw-alias-code-diff-deleted` | `#B04A3E24` | `#C4665A24` | error / α 14% | 【自定】错误 light 对位（dark #C4665A）（α 14%） |
+| `--dsw-alias-code-diff-added` | `#4E7D5224` | `#9BCF9E24` | success / α 14% | 【自定】成功 light 对位（dark #6F9E72）（α 14%） |
+| `--dsw-alias-code-diff-deleted` | `#B04A3E24` | `#F5AFA324` | error / α 14% | 【自定】错误 light 对位（dark #C4665A）（α 14%） |
 | `--dsw-alias-file-diff-added-bg` | `#EAF4EC` | `#13241C` | 自定 #13241c | 【自定】added 行底浅绿（dark 绿墨 #13241C 的 light 对位） |
 | `--dsw-alias-file-diff-added-gutter` | `#E3F0E6` | `#182B22` | 自定 #182b22 | 【自定】added 行号槽浅绿 |
-| `--dsw-alias-file-diff-added-marker` | `#4E7D52` | `#6F9E72` | success | 【自定】成功 light 对位（dark #6F9E72） |
+| `--dsw-alias-file-diff-added-marker` | `#4E7D52` | `#9BCF9E` | success | 【自定】成功 light 对位（dark #6F9E72） |
 | `--dsw-alias-file-diff-deleted-bg` | `#FBEAEA` | `#241419` | 自定 #241419 | 【自定】deleted 行底浅红（dark 红墨 #241419 的 light 对位） |
 | `--dsw-alias-file-diff-deleted-gutter` | `#F7E0DE` | `#2B181D` | 自定 #2b181d | 【自定】deleted 行号槽浅红 |
-| `--dsw-alias-file-diff-deleted-marker` | `#B04A3E` | `#C4665A` | error | 【自定】错误 light 对位（dark #C4665A） |
+| `--dsw-alias-file-diff-deleted-marker` | `#B04A3E` | `#F5AFA3` | error | 【自定】错误 light 对位（dark #C4665A） |
 
 ## B2 补齐·插画
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-illustration-background` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】插画底=白（light bg-2） |
-| `--dsw-alias-illustration-backing` | `#F1EFF6` | `#241838` | bg-3 | light 值（§P2） |
-| `--dsw-alias-illustration-detail` | `#6A6284` | `#9C93B8` | ink-3 | 【自定】三级文字 |
-| `--dsw-alias-illustration-inset` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-alias-illustration-shadow` | `#2A244026` | `#07050C66` | bg-canvas / α 40% | 【自定】插画阴影=墨色 α15%（dark = 画布色 40%；浅底阴影才显形） |
-| `--dsw-alias-illustration-surface` | `#F1EFF6` | `#241838` | bg-3 | light 值（§P2） |
-| `--dsw-alias-bg-document-preview` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】文档预览底=白（light bg-2） |
+| `--dsw-alias-illustration-background` | `#FFFFFF` | `#575170` | bg-2 | 【自定】插画底=白（light bg-2） |
+| `--dsw-alias-illustration-backing` | `#F1EFF6` | `#6B6680` | bg-3 | light 值（§P2） |
+| `--dsw-alias-illustration-detail` | `#6A6284` | `#D7D4E2` | ink-3 | 【自定】三级文字 |
+| `--dsw-alias-illustration-inset` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-alias-illustration-shadow` | `#2A244026` | `#4F486966` | bg-canvas / α 40% | 【自定】插画阴影=墨色 α15%（dark = 画布色 40%；浅底阴影才显形） |
+| `--dsw-alias-illustration-surface` | `#F1EFF6` | `#6B6680` | bg-3 | light 值（§P2） |
+| `--dsw-alias-bg-document-preview` | `#FFFFFF` | `#575170` | bg-2 | 【自定】文档预览底=白（light bg-2） |
 | `--dsw-alias-bg-document-selection` | `#88449933` | `#88449933` | accent / α 20% | **例外**：同 dark（§0.4） |
-| `--dsw-alias-label-document-preview` | `#4A4362` | `#C9C2DC` | ink-2 | 【自定】次级文字 |
+| `--dsw-alias-label-document-preview` | `#4A4362` | `#E4E1EE` | ink-2 | 【自定】次级文字 |
 
 ## B3 补齐·杂项
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-menu-group-header-fill` | `#FAF9FDE6` | `#120B22E6` | bg-1 / α 90% | 【自定】菜单组头底=浅灰紫 α90%（dark = bg-1 α90% 的角色对位） |
-| `--dsw-alias-menu-icon` | `#4A4362` | `#C9C2DC` | ink-2 | 【自定】次级文字 |
-| `--dsw-alias-settings-card-fill` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
-| `--dsw-alias-settings-card-stroke` | `#2A244029` | `#2A2440` | line | 【自定】墨色 α16%（dark 为实色 #2A2440；浅底实色会过重，降到 16%） |
-| `--dsw-alias-switch-thumb` | `#FFFFFF` | `#EDEAF7` | ink-1 | 【自定】开关滑块=白（配 accent 轨道） |
+| `--dsw-alias-menu-group-header-fill` | `#FAF9FDE6` | `#3E365AE6` | bg-1 / α 90% | 【自定】菜单组头底=浅灰紫 α90%（dark = bg-1 α90% 的角色对位） |
+| `--dsw-alias-menu-icon` | `#4A4362` | `#E4E1EE` | ink-2 | 【自定】次级文字 |
+| `--dsw-alias-settings-card-fill` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-alias-settings-card-stroke` | `#2A244029` | `#BCB8CC` | line | 【自定】墨色 α16%（dark 为实色 #2A2440；浅底实色会过重，降到 16%） |
+| `--dsw-alias-switch-thumb` | `#FFFFFF` | `#FFFFFF` | ink-1 | 【自定】开关滑块=白（配 accent 轨道） |
 | `--dsw-alias-onboarding-accent` | `#884499` | `#884499` | accent | **例外**：同 dark（§0.4） |
-| `--dsw-alias-onboarding-card-fill` | `#FFFFFF` | `#1B1030` | bg-2 | 【自定】引导卡底=白（light bg-2） |
+| `--dsw-alias-onboarding-card-fill` | `#FFFFFF` | `#575170` | bg-2 | 【自定】引导卡底=白（light bg-2） |
 | `--dsw-alias-onboarding-checkbox-border` | `#884499` | `#884499` | accent | **例外**：同 dark（§0.4） |
-| `--dsw-alias-onboarding-secondary-fill` | `#FAF9FD` | `#120B22` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
+| `--dsw-alias-onboarding-secondary-fill` | `#FAF9FD` | `#3E365A` | bg-1 | 【自定】主面：会话/卡片/输入卡（近白淡紫） |
 
 ## B4 补齐·文字
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-label-error` | `#B04A3E` | `#C4665A` | error | 【自定】错误 light 对位（dark #C4665A）；bg-1 上 5.14:1 |
-| `--dsw-alias-label-deep-diving` | `#7E3F91` | `#B98BC9` | accent-ink | 【自定】强调文字 light 对位（dark 用 #B98BC9） |
-| `--dsw-alias-label-deep-diving-shimmer` | `#7E3F91` | `#B98BC9` | accent-ink | 【自定】强调文字 light 对位（dark 用 #B98BC9） |
-| `--dsw-alias-label-shimmer` | `#4A4362` | `#C9C2DC` | ink-2 | 【自定】次级文字 |
-| `--dsw-alias-link` | `#6B4FB8` | `#A98BE0` | link | 【自定】链接 light 对位（dark 用 #A98BE0）；bg-1 上 5.83:1 |
+| `--dsw-alias-label-error` | `#B04A3E` | `#F5AFA3` | error | 【自定】错误 light 对位（dark #C4665A）；bg-1 上 5.14:1 |
+| `--dsw-alias-label-deep-diving` | `#7E3F91` | `#D9B0E6` | accent-ink | 【自定】强调文字 light 对位（dark 用 #B98BC9） |
+| `--dsw-alias-label-deep-diving-shimmer` | `#7E3F91` | `#D9B0E6` | accent-ink | 【自定】强调文字 light 对位（dark 用 #B98BC9） |
+| `--dsw-alias-label-shimmer` | `#4A4362` | `#E4E1EE` | ink-2 | 【自定】次级文字 |
+| `--dsw-alias-link` | `#6B4FB8` | `#D2B4F5` | link | 【自定】链接 light 对位（dark 用 #A98BE0）；bg-1 上 5.83:1 |
 
 ## B5 补齐·层与焦点
 
 | token | light | dark | 角色 | light 出处 / 说明 |
 |---|---|---|---|---|
-| `--dsw-alias-bg-layer-4` | `#FFFFFF` | `#2C2046` | bg-4 | 【自定】light bg-4 第四层（兜底） |
-| `--dsw-alias-state-done-primary` | `#4E7D52` | `#6F9E72` | success | 【自定】成功 light 对位（dark #6F9E72） |
-| `--dsw-alias-state-idle-primary` | `#857E9B` | `#6E6789` | ink-4 | 【自定】空闲态=ink-4 light |
-| `--dsw-alias-toast-label` | `#EDEAF7` | `#EDEAF7` | toast 文字（深底上的浅字，两主题同值） | **例外**：同 dark（§0.4） |
-| `--dsw-alias-tooltip-key-bg` | `#3B3352` | `#2A2440` | line | 【自定】tooltip 键帽=#3B3352（两主题 tooltip 都是深底；dark 原值 #2A2440 在 light 下仍可用，此处提一档更清楚） |
+| `--dsw-alias-bg-layer-4` | `#FFFFFF` | `#6B6680` | bg-4 | 【自定】light bg-4 第四层（兜底） |
+| `--dsw-alias-state-done-primary` | `#4E7D52` | `#9BCF9E` | success | 【自定】成功 light 对位（dark #6F9E72） |
+| `--dsw-alias-state-idle-primary` | `#857E9B` | `#9C96B2` | ink-4 | 【自定】空闲态=ink-4 light |
+| `--dsw-alias-toast-label` | `#EDEAF7` | `#FFFFFF` | toast 文字（深底上的浅字，两主题同值） | **例外**：同 dark（§0.4） |
+| `--dsw-alias-tooltip-key-bg` | `#3B3352` | `#4F4869` | line | 【自定】tooltip 键帽=#3B3352（两主题 tooltip 都是深底；dark 原值 #2A2440 在 light 下仍可用，此处提一档更清楚） |
 | `--dsw-alias-turn-trigger-bg` | `#F1EEF7` | `#0D0817` | 自定 #0d0817 | 【自定】凹面：代码块之外的行/触发器/键帽（比主面深半档） |
 | `--dsw-alias-turn-trigger-bg-hover` | `#88449924` | `#88449924` | accent / α 14% | **例外**：同 dark（§0.4） |
 | `--dsw-focus-ring-color` | `#9B6BFF` | `#9B6BFF` | 键盘焦点环（light 值 = dark 值，Lead 已拍板保留） | 【有据】焦点辅助紫 #9B6BFF（Lead 拍板保留，值不变；light 3.05–3.37:1，§I） |
@@ -339,12 +342,13 @@
 | `--dsw-linear-gradient-think` | `linear-gradient(90deg, #8844994D 0%, #8844991F 100%)` | `linear-gradient(90deg, #8844994D 0%, #8844991F 100%)` | 渐变色标（位置沿用官方，仅换色；角色见说明） | 非颜色 token，两主题同值 |
 | `--dsw-linear-think-select` | `#88449947` | `#88449947` | accent / α 47 | 非颜色 token，两主题同值 |
 
-## E. 白名单外、走 patches.css 的官方现行 token（2 条，双主题）
+## E. 走 patches.css 的 token（3 条）
 
 | token | light | dark | 说明 |
 |---|---|---|---|
 | `--dsw-alias-hovercard-bg` | `#1B1030` | `#1B1030` | 官方现行名（不在 335 快照）；hovercard 标签是静态浅色 → 两主题同深底 |
-| `--dsw-alias-toast-action` | `#B98BC9` | `#B98BC9` | toast 两主题同深底 → 行动色两主题同值 |
+| `--dsw-alias-toast-action` | `#B98BC9` | `#FFFFFF` | P3：dark toast 底改为官方 P400 #6B6680，原行动色在其上仅 1.84:1 → 提为纯白（5.47:1）；light 仍为深底，行动色不变 |
+| `--dsw-font-family` | `Noto Sans SC, Noto Sans JP, Yu Gothic UI, Microsoft YaHei UI, Meiryo UI, sans-serif` | 同左 | **P3 新增**：官方字体栈（视觉系统 §3）；在 335 白名单内但不在 139 声明集内 → 走 patches 逃逸舱；两主题同值 |
 
 `--dsw-alias-tooltip-label` 不补：官方静态白字，配 `#241838` tooltip 底 14.03:1，可读（两主题同）。
 
@@ -483,38 +487,43 @@ $env:DSH_GUI_URL='http://127.0.0.1:<port>'; python tools\dump_tokens.py --out sh
 | diff added text | `#2A2440` | added bg #EAF4EC | 13.09 | 4.5 | PASS |
 | diff deleted text | `#2A2440` | deleted bg #FBEAEA | 12.67 | 4.5 | PASS |
 
-### G.3 dark 对照（与 v1.2 同口径）
+### G.3 dark 对照（P3 重算；背景 = 官方实测面）
+
+> P3 起 dark 底色换为官方实测紫阶：主画布（消息区）= P600 `#4F4869`，侧栏/输入卡 = P700 `#3E365A`。下表文字项按 bg-1（P700）实算；重算脚本 `tools/gen_token_map_p3.py --report`。
 
 | token / 项 | 值 | 背景 | 比值 | 门槛 | 结果 |
 |---|---|---|---|---|---|
-| `--dsw-alias-label-primary` | `#EDEAF7` | bg-1 #120B22 | 16.15 | 4.5 | PASS |
-| `--dsw-alias-label-secondary` | `#C9C2DC` | bg-1 #120B22 | 11.16 | 4.5 | PASS |
-| `--dsw-alias-label-tertiary` | `#9C93B8` | bg-1 #120B22 | 6.64 | 4.5 | PASS |
-| `--dsw-alias-label-caption` | `#857BA0` | bg-1 #120B22 | 4.87 | 4.5 | PASS |
-| `--dsw-alias-label-dimmed` | `#6E6789` | bg-1 #120B22 | 3.61 | 3.0 | PASS |
-| `--dsw-alias-label-primary-dimmed` | `#A79FBE` | bg-1 #120B22 | 7.61 | 4.5 | PASS |
-| `--dsw-alias-label-primary-bluish` | `#B49FD0` | bg-1 #120B22 | 8.03 | 4.5 | PASS |
-| `--dsw-alias-brand-text` | `#B98BC9` | bg-1 #120B22 | 6.93 | 4.5 | PASS |
-| `--dsw-alias-markdown-placeholder` | `#6E6789` | bg-1 #120B22 | 3.61 | 3.0 | PASS |
-| `--dsw-alias-markdown-citation` | `#B98BC9` | bg-1 #120B22 | 6.93 | 4.5 | PASS |
-| `--dsw-alias-label-error` | `#C4665A` | bg-1 #120B22 | 4.92 | 4.5 | PASS |
-| `--dsw-alias-label-deep-diving` | `#B98BC9` | bg-1 #120B22 | 6.93 | 4.5 | PASS |
-| `--dsw-alias-label-deep-diving-shimmer` | `#B98BC9` | bg-1 #120B22 | 6.93 | 4.5 | PASS |
-| `--dsw-alias-label-shimmer` | `#C9C2DC` | bg-1 #120B22 | 11.16 | 4.5 | PASS |
-| `--dsw-alias-link` | `#A98BE0` | bg-1 #120B22 | 6.8 | 4.5 | PASS |
-| `--dsw-alias-state-warn-label` | `#CDB986` | bg-1 #120B22 | 9.92 | 4.5 | PASS |
-| `--dsw-alias-label-document-preview` | `#C9C2DC` | bg-1 #120B22 | 11.16 | 4.5 | PASS |
-| `--dsw-alias-label-primary-foreground` | `#EDEAF7` | accent #884499 | 5.31 | 4.5 | PASS |
-| `--dsw-alias-label-primary-inverted` | `#07050C` | ink-1 #EDEAF7 | 17.1 | 4.5 | PASS |
-| `--dsw-focus-ring-color` | `#9B6BFF` | bg-1 #120B22 | 5.42 | 3.0 | PASS |
-| `accent fill` | `#884499` | bg-1 #120B22 | 3.04 | 3.0 | PASS |
-| `member 奏（原色）` | `#BB6688` | canvas #07050C | 5.18 | 3.0 | PASS |
-| `member 真冬（原色）` | `#8888CC` | canvas #07050C | 6.22 | 3.0 | PASS |
-| `member 绘名（原色）` | `#CCAA88` | canvas #07050C | 9.34 | 3.0 | PASS |
-| `member 瑞希（原色）` | `#DDAACC` | canvas #07050C | 10.32 | 3.0 | PASS |
-| `--dsw-alias-state-error-primary` | `#C4665A` | bg-1 #120B22 | 4.92 | 3.0 | PASS |
-| `--dsw-alias-state-success-primary` | `#6F9E72` | bg-1 #120B22 | 6.21 | 3.0 | PASS |
-| `--dsw-alias-state-warn-primary` | `#C2A55A` | bg-1 #120B22 | 8.05 | 3.0 | PASS |
+| `--dsw-alias-label-primary` | `#FFFFFF` | bg-1 #3E365A | 11.17 | 4.5 | PASS |
+| `--dsw-alias-label-secondary` | `#E4E1EE` | bg-1 #3E365A | 8.67 | 4.5 | PASS |
+| `--dsw-alias-label-tertiary` | `#D7D4E2` | bg-1 #3E365A | 7.66 | 4.5 | PASS |
+| `--dsw-alias-label-caption` | `#C1BDD0` | bg-1 #3E365A | 6.09 | 4.5 | PASS |
+| `--dsw-alias-label-dimmed` | `#9C96B2` | bg-1 #3E365A | 3.95 | 3.0 | PASS |
+| `--dsw-alias-label-primary-dimmed` | `#C9C4D8` | bg-1 #3E365A | 6.58 | 4.5 | PASS |
+| `--dsw-alias-label-primary-bluish` | `#CBB4E4` | bg-1 #3E365A | 5.95 | 4.5 | PASS |
+| `--dsw-alias-brand-text` | `#D9B0E6` | bg-1 #3E365A | 6.01 | 4.5 | PASS |
+| `--dsw-alias-markdown-placeholder` | `#A9A3BE` | bg-1 #3E365A | 4.61 | 3.0 | PASS |
+| `--dsw-alias-markdown-citation` | `#D9B0E6` | bg-1 #3E365A | 6.01 | 4.5 | PASS |
+| `--dsw-alias-label-error` | `#F5AFA3` | bg-1 #3E365A | 6.14 | 4.5 | PASS |
+| `--dsw-alias-label-deep-diving` | `#D9B0E6` | bg-1 #3E365A | 6.01 | 4.5 | PASS |
+| `--dsw-alias-label-deep-diving-shimmer` | `#D9B0E6` | bg-1 #3E365A | 6.01 | 4.5 | PASS |
+| `--dsw-alias-label-shimmer` | `#E4E1EE` | bg-1 #3E365A | 8.67 | 4.5 | PASS |
+| `--dsw-alias-link` | `#D2B4F5` | bg-1 #3E365A | 6.16 | 4.5 | PASS |
+| `--dsw-alias-state-warn-label` | `#E8D49E` | bg-1 #3E365A | 7.63 | 4.5 | PASS |
+| `--dsw-alias-label-document-preview` | `#E4E1EE` | bg-1 #3E365A | 8.67 | 4.5 | PASS |
+| `--dsw-alias-label-primary-foreground` | `#FFFFFF` | accent #884499 | 6.30 | 4.5 | PASS |
+| `--dsw-alias-label-primary-inverted` | `#3E365A` | ink-1 #FFFFFF | 11.17 | 4.5 | PASS |
+| `--dsw-focus-ring-color` | `#9B6BFF` | bg-1 #3E365A | 3.16 | 3.0 | PASS |
+| `--dsw-alias-state-error-primary` | `#F5AFA3` | bg-1 #3E365A | 6.14 | 3.0 | PASS |
+| `--dsw-alias-state-success-primary` | `#9BCF9E` | bg-1 #3E365A | 6.28 | 3.0 | PASS |
+| `--dsw-alias-state-warn-primary` | `#E2C87E` | bg-1 #3E365A | 6.81 | 3.0 | PASS |
+| `member 奏(K)`（P3 官方描边色） | `#DE95B4` | 侧栏 #3E365A | 4.82 | 3.0 | PASS |
+| `member 真冬`（P3 官方描边色） | `#B9A8D6` | 侧栏 #3E365A | 5.12 | 3.0 | PASS |
+| `member 绘名`（P3 官方描边色） | `#C0A16B` | 侧栏 #3E365A | 4.55 | 3.0 | PASS |
+| `member 瑞希`（P3 官方描边色） | `#E58BAE` | 侧栏 #3E365A | 4.59 | 3.0 | PASS |
+| `三色点·青`（装饰件） | `#47ECFF` | 侧栏 #3E365A | 7.82 | 3.0 | PASS |
+| `三色点·黄`（装饰件） | `#FFDD55` | 侧栏 #3E365A | 8.36 | 3.0 | PASS |
+| `三色点·品红`（装饰件） | `#FF54A9` | 侧栏 #3E365A | 3.77 | 3.0 | PASS |
+| `accent fill` | `#884499` | bg-1 #3E365A | 1.77 | 3.0 | FAIL |
 
 ### G.4 两主题同值：代码块（官方 shiki 暗色 9 色，patches 钉死）
 
@@ -567,6 +576,7 @@ $env:DSH_GUI_URL='http://127.0.0.1:<port>'; python tools\dump_tokens.py --out sh
 | v1.1 | 2026-11-27 | +4 白名单内残留补色（menu-surface-fill / gradient-onboarding-{blue,cyan,violet}-stops），136→140 | — |
 | v1.2 | 2026-11-27 | 移除 --dsw-font-family: inherit（在 :root 上 guaranteed-invalid，导致 55 个 --dsw-font-* 全空），改为不声明；140→139 | — |
 | v2.0 | 2026-11-27 | 双主题：tokens 结构改为 {light,dark,role,source}（139 名不变、顺序不变）；:root 生成 light 块、body[data-ds-dark-theme] 生成 dark 块；新增 exceptions / decisions / contrast（light+dark 双表）；dark 值逐字节沿用 v1.2 | P2 双主题 |
+| v3.0 | 2026-12-01 | **P3 官方色板落地**：dark 101 处改写为官方窗口像素采样紫阶（design-facts §P3.1）；选中态改整条填充 #4F4869；dark 线色改浅墨 #BCB8CC 族；状态色提亮到正文级；toast 例外局部放开；light 仅改两处选中填充；patchesExtraTokens 增 `--dsw-font-family`；§G.3 重算 | P3 Nightcord 母题层 |
 | v2.0 | 2026-11-27 | （2026-11-27 修订，docs-only）Lead 拍板 P2 四项全部按推荐冻结：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；decisions 记录拍板结果，pendingDecisions 清空；token 值一个不改 | Lead 拍板（docs-only） |
 
 ## I. Lead 拍板结果（2026-11-27；4 项，值冻结）

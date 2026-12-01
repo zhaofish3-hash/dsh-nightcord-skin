@@ -165,14 +165,16 @@ def check_patches_scale() -> None:
     important = stripped.count("!important")
     class_star = stripped.count("[class*=") + len(re.findall(r"\[class[*^$|~]?=", stripped))
     dark_rules = len(DARK_RULE_RE.findall(stripped))
-    # 48 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1 − N9 回退 menuitem 1
+    # 64 = P0 14 + P1 批1 10 + P1 批2 10 + @media 包装 1 − N9 回退 menuitem 1
     #      + P2 双主题新增 12（color-scheme 拆 1 + 画布/详情/tool/滚动条/hero 覆盖 5
     #      + 成员点 dark 4 + shiki 9 色 1 + 代码块文字 1）
     #      + P2.1 修正 2（代码块 banner 语言标签/图标按钮，light 对比度必修）
-    if rule_count <= 48:
-        ok(f"patches.css 规则数 {rule_count} ≤ 48（P2 双主题 + banner 修正）")
+    #      + P3 母题层新增 13（三色点 3 + hover/press 4 + 分组标题 2 + 字体 1 + 缺口环 1
+    #      + 用户轮信号条 dark 1 + 逃逸舱 dark 1）
+    if rule_count <= 64:
+        ok(f"patches.css 规则数 {rule_count} ≤ 64（P2 双主题 + P3 Nightcord 母题层）")
     else:
-        fail(f"patches.css 规则数 {rule_count} > 48")
+        fail(f"patches.css 规则数 {rule_count} > 64")
     if important <= 4:
         ok(f"patches.css !important 数 {important} ≤ 4（color-scheme 已去 !important，详情兜底 ×2 抵）")
     else:
@@ -181,10 +183,10 @@ def check_patches_scale() -> None:
         ok("patches.css [class*=] 数 0")
     else:
         fail(f"patches.css 含 {class_star} 个 [class*=] 哈希选择器")
-    if dark_rules == 10:
-        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5：color-scheme/画布/details/tool/滚动条/成员×4/hero）")
+    if dark_rules == 15:
+        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5 10 + §P3 5：三色点/hover/press/逃逸舱/信号条）")
     else:
-        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 10")
+        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 15")
 
 
 def check_skin_dir() -> None:

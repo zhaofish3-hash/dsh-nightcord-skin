@@ -35,6 +35,14 @@
       light `#F5F5F9` 非反色、成员色 A、focus 保留、hero α .30、代码块方案 B；4 张 preview + manifest 空态成对；
       README（skin/ + 仓库根）+ NOTICE/attribution。reviewer 复审 PASS（must-fix 0）、verifier 最终验收 **A–J 全过**；
       `docs/p2-acceptance.md`
+- [x] **P3 Nightcord 母题层与官方色板落地（v0.3.0）**：dark 色板按**官方窗口像素采样**重铸为紫阶
+      （侧栏/标题栏/输入条 `#3E365A`、消息区 `#4F4869`、浮起层 `#6B6680`、正文 `#FFFFFF`）；
+      选中态改「整条填充」（官方 A-03，去左侧色条语法）；dark 线色改浅墨（原 `#2A2440` 在暗底上等于隐形）；
+      状态色提亮到正文级；**light 色板不动**（只改两处选中填充）。
+      新增母题：标题栏三色圆点（青/黄/品红）、侧栏 hover/press 描边语法（描边给识别、填充给面）、
+      「>」分组前缀、官方 Noto Sans 字体栈 + 0.02em + tabular-nums、输入条 12px 圆角、
+      官方成员描边色（4 色）、静止缺口环。WCAG required-fail 0；live 双主题截图核对通过。
+      依据 `docs/design-facts.md §P3`（v3.0）；实现见 `skin/patches.css` §26–§30 与 `tools/gen_token_map_p3.py`
 
 ## 三、事实问题：css-safety.js 遇到白名单外的 `--dsw-*` 声明会怎样？
 
@@ -260,6 +268,27 @@
   （nightcord-at-25；bloom `enabled:false`）。**P0/P1/P2 全部收口**；`skin.json` v0.2.0。
 - 2026-12-01 交接：新增 **`HANDOFF.md`**（全量项目交接：环境事实 / 加载机制 / 冻结口径 / 修改 recipes /
   验证验收 / 风险坑 / 换 harness 自检 / 速查），供另一 harness 直接接手；未改 `skin/`。
+- 2026-12-01 21:5x **P3 调研（只读）**：读 `Nightcord界面考古清单.md`（38 条实测）与 11-28 的
+  `design/01-visual-system.md`（视觉系统规范 v1.0）；对官方作业風景帧 `sagyofukei_120.png`（989×556）
+  做像素取样，得到官方真实紫阶（**P700 `#3E365A` / P600 `#4F4869` / P400 `#6B6680`**）与三色圆点
+  （`#47ECFF` / `#FFDD55` / `#FF54A9`，x940–973、y8–14）。
+- 2026-12-01 21:5x **P3 live DOM 侦察**（DSH `0.2.2-rc.5`，GUI `http://127.0.0.1:60323`）：
+  拿到 74 个 `data-*` 锚点清单；确认侧栏顶栏 = `div[data-window-drag]` 内的 logoRow（品牌名 + 折叠按钮
+  x244–272）、顶栏右侧被宿主按钮占满（对话头 1400–1428、hero dockFallback 1364–1392）、
+  宿主**对会话行没有任何 hover 规则**、选中行填充 = `--dsw-alias-interactive-bg-hover`、
+  输入卡底色 = bg-layer-1、圆角 28px（`--dsw-radius-panel`）、字体由 `--dsw-font-family` 驱动。
+- 2026-12-01 21:5x **P3 实现**：① `docs/token-map.json` v3.0（dark 101 处重铸，`tools/gen_token_map_p3.py`
+  可复现，WCAG 报告 required-fail 0）；② `skin/patches.css` 新增 §26–§30（三色点 / hover·press 描边语法 /
+  「>」分组前缀 / Noto Sans 字体栈 / 静止缺口环）+ 改写 §2 画布、§5 详情面、§6 文件卡、§7 工具行、
+  §9 滚动条、§13 逃逸舱、§15 输入条圆角、§16 用户轮信号条、§17 成员色、§18 hero α、§21 动效档位；
+  ③ `skin/skin.json` v0.3.0；④ 4 张 preview 重拍（1440×900 q100 4:4:4，213.5–394.4 KB）。
+  静态：`check_skin` PASS（4 条已知 WARN）/ `test_skin` 32/32 / `gen --check` 字节一致；
+  live：dark+light 空态与长对话 4 屏 computed 核对（画布 `#4F4869`、侧栏 `#3E365A`、选中填充 `#4F4869`、
+  字体 Noto Sans SC、字距 .02em、tabular-nums、成员点 4 色 = 官方描边色、「> 工作区」前缀、三色点 27×7px）。
+- 2026-12-01 21:5x **P3 文档**：`docs/design-facts.md` v3.0（新增 §P3：色板采样证据 / 角色映射 / WCAG /
+  母题逐条依据 / 宿主依赖与回归 / **§P3.8 诚实登记 8 项做不了或近似的官方特征**）、
+  `docs/token-map.md` v3.0（§0.1/0.2/0.3/0.4 同步、§E 增 `--dsw-font-family`、§G.3 重算、§H 记录）。
+  未覆盖：P3 独立评审/验收报告（reviewer/verifier 双轮）、上架工坊发布流程、preview 隐私裁剪（仍待用户决定）。
 
 ## 暂停点（2026-11-27 09:1x，用户要求，机器负载波峰）—— **已于 2026-11-27 20:3x 解除**
 

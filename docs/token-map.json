@@ -2,7 +2,7 @@
   "schema": "nightcord-at-25/token-map/v2",
   "generatedBy": ".team/architect/token_map_gen_v2.py",
   "policy": "B+ dual-theme: :root=light, body[data-ds-dark-theme]=dark; whitelist-only; 139 token 名冻结",
-  "version": "2.0",
+  "version": "3.0",
   "themeOrder": [
     "light",
     "dark"
@@ -161,77 +161,77 @@
   "tokens": {
     "--dsw-alias-bg-base": {
       "light": "#F5F5F9",
-      "dark": "#07050C",
+      "dark": "#4F4869",
       "role": "bg-canvas",
       "source": "【有据】用户拍板 light 基调 #F5F5F9",
       "section": "A1"
     },
     "--dsw-alias-bg-layer-1": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "A1"
     },
     "--dsw-alias-bg-layer-2": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】light bg-2 浮起面",
       "section": "A1"
     },
     "--dsw-alias-bg-layer-3": {
       "light": "#FFFFFF",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "bg-3",
       "source": "【自定】light bg-3 最高浮起面（与 bg-2 同白；靠 1px 线 + 柔影分层）",
       "section": "A1"
     },
     "--dsw-alias-bg-module-platform": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "A1"
     },
     "--dsw-alias-bg-overlay": {
       "light": "#EFEDF5F2",
-      "dark": "#0B0814F2",
+      "dark": "#6B6680F2",
       "role": "bg-wall / α 95%",
       "source": "【自定】墙色 α95%（dark = bg-wall α95%，角色一致）",
       "section": "A1"
     },
     "--dsw-alias-bg-mask-1": {
       "light": "#2A2440CC",
-      "dark": "#07050CCC",
+      "dark": "#4F4869CC",
       "role": "bg-canvas / α 80%",
       "source": "【自定】墨色 α80%（遮罩=压暗媒体；dark 用画布色，light 画布已是浅色 → 换墨色）",
       "section": "A1"
     },
     "--dsw-alias-bg-mask-2": {
       "light": "#2A244099",
-      "dark": "#07050C99",
+      "dark": "#4F486999",
       "role": "bg-canvas / α 60%",
       "source": "【自定】墨色 α60%（同上）",
       "section": "A1"
     },
     "--dsw-alias-bg-mask-3": {
       "light": "#2A244066",
-      "dark": "#07050C66",
+      "dark": "#4F486966",
       "role": "bg-canvas / α 40%",
       "source": "【自定】墨色 α40%（同上）",
       "section": "A1"
     },
     "--dsw-alias-bg-mask-drop": {
       "light": "#2A244080",
-      "dark": "#07050C80",
+      "dark": "#4F486980",
       "role": "bg-canvas / α 50%",
       "source": "【自定】墨色 α50%（同上）",
       "section": "A1"
     },
     "--dsw-alias-bg-mask-photo": {
       "light": "#2A2440A6",
-      "dark": "#07050CA6",
+      "dark": "#4F4869A6",
       "role": "bg-canvas / α 65%",
       "source": "【自定】墨色 α65%（照片遮罩；深底才压得住亮图）",
       "section": "A1"
@@ -245,133 +245,133 @@
     },
     "--dsw-alias-bg-skeleton": {
       "light": "#2A24401F",
-      "dark": "#9C93B81F",
+      "dark": "#D7D4E21F",
       "role": "ink-3 / α 12%",
       "source": "【自定】墨色 α12%（dark 用 ink-3 α12%；浅底上墨色才显形）",
       "section": "A1"
     },
     "--dsw-alias-label-primary": {
       "light": "#2A2440",
-      "dark": "#EDEAF7",
+      "dark": "#FFFFFF",
       "role": "ink-1",
       "source": "【有据】用户拍板「深墨紫 #2A2440 系」",
       "section": "A2"
     },
     "--dsw-alias-label-secondary": {
       "light": "#4A4362",
-      "dark": "#C9C2DC",
+      "dark": "#E4E1EE",
       "role": "ink-2",
       "source": "【自定】ink-2 次级文字",
       "section": "A2"
     },
     "--dsw-alias-label-tertiary": {
       "light": "#6A6284",
-      "dark": "#9C93B8",
+      "dark": "#D7D4E2",
       "role": "ink-3",
       "source": "【自定】ink-3 三级文字",
       "section": "A2"
     },
     "--dsw-alias-label-caption": {
       "light": "#6F6787",
-      "dark": "#857BA0",
+      "dark": "#C1BDD0",
       "role": "ink-caption",
       "source": "【自定】ink-caption 注脚/时间戳",
       "section": "A2"
     },
     "--dsw-alias-label-dimmed": {
       "light": "#857E9B",
-      "dark": "#6E6789",
+      "dark": "#9C96B2",
       "role": "ink-4",
       "source": "【自定】ink-4 禁用/闲置",
       "section": "A2"
     },
     "--dsw-alias-label-primary-dimmed": {
       "light": "#3D3556",
-      "dark": "#A79FBE",
+      "dark": "#C9C4D8",
       "role": "ink-mid",
       "source": "【自定】ink-mid 主文字暗态",
       "section": "A2"
     },
     "--dsw-alias-label-primary-foreground": {
       "light": "#FFFFFF",
-      "dark": "#EDEAF7",
+      "dark": "#FFFFFF",
       "role": "ink-1 on accent（light: #FFFFFF）",
       "source": "【自定】accent 填充上的白字（dark 用 #EDEAF7；light 白字在 #9A55B0 hover 上 4.88:1）",
       "section": "A2"
     },
     "--dsw-alias-label-primary-inverted": {
       "light": "#F5F5F9",
-      "dark": "#07050C",
+      "dark": "#3E365A",
       "role": "inverted 面上的文字",
       "source": "【自定】inverted 面（light 下变深色）上的浅字",
       "section": "A2"
     },
     "--dsw-alias-label-primary-bluish": {
       "light": "#5B4A80",
-      "dark": "#B49FD0",
+      "dark": "#CBB4E4",
       "role": "ink-bluish",
       "source": "【自定】ink-bluish 带色主文字",
       "section": "A2"
     },
     "--dsw-alias-brand-text": {
       "light": "#7E3F91",
-      "dark": "#B98BC9",
+      "dark": "#D9B0E6",
       "role": "accent-ink",
       "source": "【自定】accent-ink 强调文字 light 对位（dark 用 #B98BC9）",
       "section": "A2"
     },
     "--dsw-alias-markdown-placeholder": {
       "light": "#6F6787",
-      "dark": "#6E6789",
+      "dark": "#A9A3BE",
       "role": "ink-4",
       "source": "【自定】占位文字（沿用 ink-caption 档，light 5.05:1）",
       "section": "A2"
     },
     "--dsw-alias-border-l1": {
       "light": "#2A24404D",
-      "dark": "#2A24404D",
+      "dark": "#BCB8CC4D",
       "role": "line / α 30%",
       "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%）",
       "section": "A3"
     },
     "--dsw-alias-border-l2": {
       "light": "#2A244073",
-      "dark": "#2A244073",
+      "dark": "#BCB8CC73",
       "role": "line / α 45%",
       "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 45%）",
       "section": "A3"
     },
     "--dsw-alias-border-l2-darkmode-thin": {
       "light": "#2A24404D",
-      "dark": "#2A24404D",
+      "dark": "#BCB8CC4D",
       "role": "line / α 30%",
       "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 30%）",
       "section": "A3"
     },
     "--dsw-alias-border-l3": {
       "light": "#2A244099",
-      "dark": "#2A244099",
+      "dark": "#BCB8CC99",
       "role": "line / α 60%",
       "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 60%）",
       "section": "A3"
     },
     "--dsw-alias-border-l4": {
       "light": "#2A2440CC",
-      "dark": "#2A2440CC",
+      "dark": "#BCB8CCA6",
       "role": "line / α 80%",
       "source": "【有据】沿用 dark 线基色 #2A2440（alpha 分档）（α 80%）",
       "section": "A3"
     },
     "--dsw-alias-border-inverted": {
       "light": "#FFFFFF",
-      "dark": "#07050C",
+      "dark": "#3E365A",
       "role": "inverted 面上的线",
       "source": "【自定】inverted 面（深色）上的白线",
       "section": "A3"
     },
     "--dsw-alias-border-inverted2": {
       "light": "#F5F5F9",
-      "dark": "#120B22",
+      "dark": "#4F4869",
       "role": "inverted 面上的线 2",
       "source": "【自定】inverted 面（深色）上的浅线",
       "section": "A3"
@@ -434,105 +434,105 @@
     },
     "--dsw-alias-button-contrast-fill": {
       "light": "#2A2440",
-      "dark": "#EDEAF7",
+      "dark": "#FFFFFF",
       "role": "ink-1",
       "source": "【自定】反色按钮填充=墨色（light 下「反色面」是深色）",
       "section": "A4"
     },
     "--dsw-alias-button-elevated-fill": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】浮起按钮=白（light bg-2）",
       "section": "A4"
     },
     "--dsw-alias-button-floating-fill": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】浮动按钮=白（light bg-2）",
       "section": "A4"
     },
     "--dsw-alias-button-floating-hover": {
       "light": "#F1EFF6",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "bg-3",
       "source": "【自定】浮动按钮 hover=浅灰紫面",
       "section": "A4"
     },
     "--dsw-alias-button-tool-bar-fill": {
       "light": "#FFFFFF",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】工具条按钮=白（light bg-2）",
       "section": "A4"
     },
     "--dsw-alias-button-tool-bar-fill-invisible": {
       "light": "#FFFFFF00",
-      "dark": "#120B2200",
+      "dark": "#3E365A00",
       "role": "bg-1 / α 0%",
       "source": "【自定】工具条透明填充=白 0α",
       "section": "A4"
     },
     "--dsw-alias-button-tool-bar-hover": {
       "light": "#F1EFF6",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "bg-3",
       "source": "【自定】工具条 hover=浅灰紫面",
       "section": "A4"
     },
     "--dsw-specific-bubble": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "A5"
     },
     "--dsw-specific-bubble-highlight": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】气泡高亮面=白（light bg-2）",
       "section": "A5"
     },
     "--dsw-specific-input-major": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "A5"
     },
     "--dsw-specific-login-input": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "A5"
     },
     "--dsw-specific-menu": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "A5"
     },
     "--dsw-specific-selector": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】选择器底=白（light bg-2）",
       "section": "A5"
     },
     "--dsw-specific-sidebar-fill": {
       "light": "#EFEDF5",
-      "dark": "#0B0814",
+      "dark": "#3E365A",
       "role": "bg-wall",
       "source": "【自定】侧栏墙（比画布深半档，同 dark bg-wall 的角色）",
       "section": "A5"
     },
     "--dsw-specific-sidebar-nav-item-active": {
-      "light": "#88449924",
-      "dark": "#88449924",
+      "light": "#E0D9F0",
+      "dark": "#4F4869",
       "role": "accent / α 14%",
       "source": "【有据】主强调 #884499（官方组合色，角色不变；light 对比度见 §G）（α 14%）",
       "section": "A5"
@@ -553,7 +553,7 @@
     },
     "--dsw-hovercard-bg": {
       "light": "#1B1030",
-      "dark": "#1B1030",
+      "dark": "#191528",
       "role": "hovercard 底（两主题同深，例外）",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A5"
@@ -574,14 +574,14 @@
     },
     "--dsw-alias-markdown-code-segment-selected": {
       "light": "#1B1030",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A6"
     },
     "--dsw-alias-markdown-code-segment-unselected": {
       "light": "#9C93B82E",
-      "dark": "#9C93B82E",
+      "dark": "#D7D4E22E",
       "role": "ink-3 / α 18%",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A6"
@@ -602,7 +602,7 @@
     },
     "--dsw-alias-markdown-citation": {
       "light": "#7E3F91",
-      "dark": "#B98BC9",
+      "dark": "#D9B0E6",
       "role": "accent-ink",
       "source": "【自定】引用文字=light accent-ink（dark #B98BC9）",
       "section": "A6"
@@ -623,91 +623,91 @@
     },
     "--dsw-alias-state-error-primary": {
       "light": "#B04A3E",
-      "dark": "#C4665A",
+      "dark": "#F5AFA3",
       "role": "error",
       "source": "【自定】错误 light 对位（dark #C4665A）",
       "section": "A7"
     },
     "--dsw-alias-state-error-secondary": {
       "light": "#B04A3E2E",
-      "dark": "#C4665A2E",
+      "dark": "#F5AFA32E",
       "role": "error / α 18%",
       "source": "【自定】错误 light 对位（dark #C4665A）（α 18%）",
       "section": "A7"
     },
     "--dsw-alias-state-success-primary": {
       "light": "#4E7D52",
-      "dark": "#6F9E72",
+      "dark": "#9BCF9E",
       "role": "success",
       "source": "【自定】成功 light 对位（dark #6F9E72）",
       "section": "A7"
     },
     "--dsw-alias-state-success-secondary": {
       "light": "#4E7D5233",
-      "dark": "#6F9E7233",
+      "dark": "#9BCF9E33",
       "role": "success / α 20%",
       "source": "【自定】成功 light 对位（dark #6F9E72）（α 20%）",
       "section": "A7"
     },
     "--dsw-alias-state-success-tertiary": {
       "light": "#4E7D5224",
-      "dark": "#6F9E7224",
+      "dark": "#9BCF9E24",
       "role": "success / α 14%",
       "source": "【自定】成功 light 对位（dark #6F9E72）（α 14%）",
       "section": "A7"
     },
     "--dsw-alias-state-warn-primary": {
       "light": "#8A6E2F",
-      "dark": "#C2A55A",
+      "dark": "#E2C87E",
       "role": "warn",
       "source": "【自定】警告 light 对位（dark #C2A55A）",
       "section": "A7"
     },
     "--dsw-alias-state-warn-secondary": {
       "light": "#8A6E2F33",
-      "dark": "#C2A55A33",
+      "dark": "#E2C87E33",
       "role": "warn / α 20%",
       "source": "【自定】警告 light 对位（dark #C2A55A）（α 20%）",
       "section": "A7"
     },
     "--dsw-alias-state-warn-tertiary": {
       "light": "#8A6E2F24",
-      "dark": "#C2A55A24",
+      "dark": "#E2C87E24",
       "role": "warn / α 14%",
       "source": "【自定】警告 light 对位（dark #C2A55A）（α 14%）",
       "section": "A7"
     },
     "--dsw-alias-state-warn-label": {
       "light": "#7A611F",
-      "dark": "#CDB986",
+      "dark": "#E8D49E",
       "role": "warn-label",
       "source": "【自定】警告文字 light 对位（dark #CDB986）",
       "section": "A7"
     },
     "--dsw-alias-toast-bg": {
       "light": "#241838",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "toast 底（两主题同深，例外）",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A8"
     },
     "--dsw-alias-tooltip-bg": {
       "light": "#241838",
-      "dark": "#241838",
+      "dark": "#191528",
       "role": "tooltip 底（两主题同深，例外）",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A8"
     },
     "--dsw-alias-interactive-bg-hover": {
-      "light": "#88449914",
-      "dark": "#88449914",
+      "light": "#E0D9F0",
+      "dark": "#4F4869",
       "role": "accent / α 8%",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A9"
     },
     "--dsw-alias-interactive-bg-active": {
       "light": "#88449924",
-      "dark": "#88449924",
+      "dark": "#383151",
       "role": "accent / α 14%",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "A9"
@@ -721,42 +721,42 @@
     },
     "--dsw-alias-interactive-bg-hover-danger": {
       "light": "#B04A3E29",
-      "dark": "#C4665A29",
+      "dark": "#F5AFA329",
       "role": "error / α 16%",
       "source": "【自定】错误 light 对位（dark #C4665A）（α 16%）",
       "section": "A9"
     },
     "--dsw-alias-interactive-bg-hover-solid": {
       "light": "#F1EFF6",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "bg-3",
       "source": "【自定】实心 hover=浅灰紫（dark 用 bg-3；light 白面上要「按下去」读成浅灰）",
       "section": "A9"
     },
     "--dsw-alias-scrollbar-bg-l1": {
       "light": "#2A24401A",
-      "dark": "#9C93B81A",
+      "dark": "#D7D4E21A",
       "role": "ink-3 / α 1a",
       "source": "【自定】墨色 α10%（dark 用 ink-3；浅底换墨色，同 alpha 档）",
       "section": "A10"
     },
     "--dsw-alias-scrollbar-bg-l2": {
       "light": "#2A244024",
-      "dark": "#9C93B824",
+      "dark": "#D7D4E224",
       "role": "ink-3 / α 14%",
       "source": "【自定】墨色 α14%（同上）",
       "section": "A10"
     },
     "--dsw-alias-scrollbar-hover-l1": {
       "light": "#2A24403D",
-      "dark": "#9C93B83D",
+      "dark": "#D7D4E23D",
       "role": "ink-3 / α 3d",
       "source": "【自定】墨色 α24%（同上）",
       "section": "A10"
     },
     "--dsw-alias-scrollbar-hover-l2": {
       "light": "#2A24404D",
-      "dark": "#9C93B84D",
+      "dark": "#D7D4E24D",
       "role": "ink-3 / α 30%",
       "source": "【自定】墨色 α30%（同上）",
       "section": "A10"
@@ -770,7 +770,7 @@
     },
     "--dsw-alias-brand-primary-invert": {
       "light": "#F5F5F9",
-      "dark": "#07050C",
+      "dark": "#4F4869",
       "role": "bg-canvas",
       "source": "【有据】用户拍板 light 基调 #F5F5F9",
       "section": "A11"
@@ -784,7 +784,7 @@
     },
     "--dsw-menu-surface-fill": {
       "light": "#FFFFFFE6",
-      "dark": "#241838E6",
+      "dark": "#6B6680E6",
       "role": "bg-3 / α 90%",
       "source": "【自定】菜单实底=白 α90%（dark = bg-3 α90%，角色一致）",
       "section": "A12"
@@ -812,14 +812,14 @@
     },
     "--dsw-alias-code-diff-added": {
       "light": "#4E7D5224",
-      "dark": "#6F9E7224",
+      "dark": "#9BCF9E24",
       "role": "success / α 14%",
       "source": "【自定】成功 light 对位（dark #6F9E72）（α 14%）",
       "section": "B1"
     },
     "--dsw-alias-code-diff-deleted": {
       "light": "#B04A3E24",
-      "dark": "#C4665A24",
+      "dark": "#F5AFA324",
       "role": "error / α 14%",
       "source": "【自定】错误 light 对位（dark #C4665A）（α 14%）",
       "section": "B1"
@@ -840,7 +840,7 @@
     },
     "--dsw-alias-file-diff-added-marker": {
       "light": "#4E7D52",
-      "dark": "#6F9E72",
+      "dark": "#9BCF9E",
       "role": "success",
       "source": "【自定】成功 light 对位（dark #6F9E72）",
       "section": "B1"
@@ -861,56 +861,56 @@
     },
     "--dsw-alias-file-diff-deleted-marker": {
       "light": "#B04A3E",
-      "dark": "#C4665A",
+      "dark": "#F5AFA3",
       "role": "error",
       "source": "【自定】错误 light 对位（dark #C4665A）",
       "section": "B1"
     },
     "--dsw-alias-illustration-background": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】插画底=白（light bg-2）",
       "section": "B2"
     },
     "--dsw-alias-illustration-backing": {
       "light": "#F1EFF6",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "bg-3",
       "source": "【自定】light 值（见 design-facts §P2）",
       "section": "B2"
     },
     "--dsw-alias-illustration-detail": {
       "light": "#6A6284",
-      "dark": "#9C93B8",
+      "dark": "#D7D4E2",
       "role": "ink-3",
       "source": "【自定】三级文字",
       "section": "B2"
     },
     "--dsw-alias-illustration-inset": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "B2"
     },
     "--dsw-alias-illustration-shadow": {
       "light": "#2A244026",
-      "dark": "#07050C66",
+      "dark": "#4F486966",
       "role": "bg-canvas / α 40%",
       "source": "【自定】插画阴影=墨色 α15%（dark = 画布色 40%；浅底阴影才显形）",
       "section": "B2"
     },
     "--dsw-alias-illustration-surface": {
       "light": "#F1EFF6",
-      "dark": "#241838",
+      "dark": "#6B6680",
       "role": "bg-3",
       "source": "【自定】light 值（见 design-facts §P2）",
       "section": "B2"
     },
     "--dsw-alias-bg-document-preview": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】文档预览底=白（light bg-2）",
       "section": "B2"
@@ -924,42 +924,42 @@
     },
     "--dsw-alias-label-document-preview": {
       "light": "#4A4362",
-      "dark": "#C9C2DC",
+      "dark": "#E4E1EE",
       "role": "ink-2",
       "source": "【自定】次级文字",
       "section": "B2"
     },
     "--dsw-alias-menu-group-header-fill": {
       "light": "#FAF9FDE6",
-      "dark": "#120B22E6",
+      "dark": "#3E365AE6",
       "role": "bg-1 / α 90%",
       "source": "【自定】菜单组头底=浅灰紫 α90%（dark = bg-1 α90% 的角色对位）",
       "section": "B3"
     },
     "--dsw-alias-menu-icon": {
       "light": "#4A4362",
-      "dark": "#C9C2DC",
+      "dark": "#E4E1EE",
       "role": "ink-2",
       "source": "【自定】次级文字",
       "section": "B3"
     },
     "--dsw-alias-settings-card-fill": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "B3"
     },
     "--dsw-alias-settings-card-stroke": {
       "light": "#2A244029",
-      "dark": "#2A2440",
+      "dark": "#BCB8CC",
       "role": "line",
       "source": "【自定】墨色 α16%（dark 为实色 #2A2440；浅底实色会过重，降到 16%）",
       "section": "B3"
     },
     "--dsw-alias-switch-thumb": {
       "light": "#FFFFFF",
-      "dark": "#EDEAF7",
+      "dark": "#FFFFFF",
       "role": "ink-1",
       "source": "【自定】开关滑块=白（配 accent 轨道）",
       "section": "B3"
@@ -973,7 +973,7 @@
     },
     "--dsw-alias-onboarding-card-fill": {
       "light": "#FFFFFF",
-      "dark": "#1B1030",
+      "dark": "#575170",
       "role": "bg-2",
       "source": "【自定】引导卡底=白（light bg-2）",
       "section": "B3"
@@ -987,77 +987,77 @@
     },
     "--dsw-alias-onboarding-secondary-fill": {
       "light": "#FAF9FD",
-      "dark": "#120B22",
+      "dark": "#3E365A",
       "role": "bg-1",
       "source": "【自定】主面：会话/卡片/输入卡（近白淡紫）",
       "section": "B3"
     },
     "--dsw-alias-label-error": {
       "light": "#B04A3E",
-      "dark": "#C4665A",
+      "dark": "#F5AFA3",
       "role": "error",
       "source": "【自定】错误 light 对位（dark #C4665A）",
       "section": "B4"
     },
     "--dsw-alias-label-deep-diving": {
       "light": "#7E3F91",
-      "dark": "#B98BC9",
+      "dark": "#D9B0E6",
       "role": "accent-ink",
       "source": "【自定】强调文字 light 对位（dark 用 #B98BC9）",
       "section": "B4"
     },
     "--dsw-alias-label-deep-diving-shimmer": {
       "light": "#7E3F91",
-      "dark": "#B98BC9",
+      "dark": "#D9B0E6",
       "role": "accent-ink",
       "source": "【自定】强调文字 light 对位（dark 用 #B98BC9）",
       "section": "B4"
     },
     "--dsw-alias-label-shimmer": {
       "light": "#4A4362",
-      "dark": "#C9C2DC",
+      "dark": "#E4E1EE",
       "role": "ink-2",
       "source": "【自定】次级文字",
       "section": "B4"
     },
     "--dsw-alias-link": {
       "light": "#6B4FB8",
-      "dark": "#A98BE0",
+      "dark": "#D2B4F5",
       "role": "link",
       "source": "【自定】链接 light 对位（dark 用 #A98BE0）",
       "section": "B4"
     },
     "--dsw-alias-bg-layer-4": {
       "light": "#FFFFFF",
-      "dark": "#2C2046",
+      "dark": "#6B6680",
       "role": "bg-4",
       "source": "【自定】light bg-4 第四层（兜底）",
       "section": "B5"
     },
     "--dsw-alias-state-done-primary": {
       "light": "#4E7D52",
-      "dark": "#6F9E72",
+      "dark": "#9BCF9E",
       "role": "success",
       "source": "【自定】成功 light 对位（dark #6F9E72）",
       "section": "B5"
     },
     "--dsw-alias-state-idle-primary": {
       "light": "#857E9B",
-      "dark": "#6E6789",
+      "dark": "#9C96B2",
       "role": "ink-4",
       "source": "【自定】空闲态=ink-4 light",
       "section": "B5"
     },
     "--dsw-alias-toast-label": {
       "light": "#EDEAF7",
-      "dark": "#EDEAF7",
+      "dark": "#FFFFFF",
       "role": "toast 文字（深底上的浅字，两主题同值）",
       "source": "【例外】同 dark 值（见 §0.4 例外清单）",
       "section": "B5"
     },
     "--dsw-alias-tooltip-key-bg": {
       "light": "#3B3352",
-      "dark": "#2A2440",
+      "dark": "#4F4869",
       "role": "line",
       "source": "【自定】tooltip 键帽=#3B3352（两主题 tooltip 都是深底；dark 原值 #2A2440 在 light 下仍可用，此处提一档更清楚）",
       "section": "B5"
@@ -1143,6 +1143,11 @@
       "light": "#B98BC9",
       "dark": "#B98BC9",
       "note": "toast 两主题同深底 → 行动色两主题同值"
+    },
+    "--dsw-font-family": {
+      "light": "'Noto Sans SC', 'Noto Sans JP', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo UI', sans-serif",
+      "dark": "'Noto Sans SC', 'Noto Sans JP', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo UI', sans-serif",
+      "note": "官方 Noto Sans 栈（视觉系统 §3）；在 335 白名单内但不在 139 声明集内 → 走 patches.css 逃逸舱。两主题同值。"
     }
   },
   "contrast": [
@@ -2618,6 +2623,18 @@
     {
       "version": "2.0",
       "change": "（2026-11-27 修订，docs-only）Lead 拍板 P2 四项全部按推荐冻结：成员色 A / focus 保留 #9B6BFF / hero α .30 / 代码块方案 B；decisions 记录拍板结果，pendingDecisions 清空；token 值一个不改"
+    },
+    {
+      "version": "3.0",
+      "date": "2026-12-01",
+      "what": "P3 · dark 色板重铸为官方实测紫阶（P700/P600/P500/P400 + P300/P200/P100/P50）；dark 线色改用浅墨（原 #2A2440 在暗底上等于隐形）；选中态改整条填充；状态色整体提亮到正文级；light 仅改选中填充。",
+      "basis": "docs/design-facts.md §P3.1（官方画面像素采样），tools/gen_token_map_p3.py"
+    },
+    {
+      "version": "3.0",
+      "date": "2026-12-01",
+      "what": "P3 · dark 色板重铸为官方实测紫阶（P700/P600/P500/P400 + P300/P200/P100/P50）；dark 线色改用浅墨（原 #2A2440 在暗底上等于隐形）；选中态改整条填充；状态色整体提亮到正文级；light 仅改选中填充。",
+      "basis": "docs/design-facts.md §P3.1（官方画面像素采样），tools/gen_token_map_p3.py"
     }
   ]
 }
