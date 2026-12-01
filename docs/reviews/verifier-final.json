@@ -61,23 +61,23 @@
     },
     "A.static": {
       "exit": 0,
-      "stdout": "summary: pass=38 fail=0 warn=2 info=11\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\static-20261127-045802.json\nreport(md): D:\\remove\\.team\\verifier\\reports\\round-final\\static-latest.md"
+      "stdout": "summary: pass=38 fail=0 warn=2 info=11\nreport: <team>\\verifier\\reports\\round-final\\static-20261127-045802.json\nreport(md): <team>\\verifier\\reports\\round-final\\static-latest.md"
     },
     "B.loader": {
       "exit": 0,
-      "stdout": "summary: pass=14 fail=0 warn=0 info=3\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\loader-20261127-045803.json"
+      "stdout": "summary: pass=14 fail=0 warn=0 info=3\nreport: <team>\\verifier\\reports\\round-final\\loader-20261127-045803.json"
     },
     "C.dump": {
       "exit": 0,
-      "stdout": "[OK] D:\\remove\\.team\\verifier\\reports\\round-final\\tokens-final.json\n     skin='nightcord-at-25' darkTheme=True colorScheme='dark'\n     html 23 条 token / body 335 条 / 容器命中 6/7\n     官方 token 缺失数 = 0"
+      "stdout": "[OK] <team>\\verifier\\reports\\round-final\\tokens-final.json\n     skin='nightcord-at-25' darkTheme=True colorScheme='dark'\n     html 23 条 token / body 335 条 / 容器命中 6/7\n     官方 token 缺失数 = 0"
     },
     "D.residual": {
       "exit": 0,
-      "stdout": "cur skin='nightcord-at-25'  baseline skin=None\nR1 color residual: 0  meta: 191  changed: 140\nR2 element default-blue hits: 0  scanned: None\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\residual-20261127-045814.json"
+      "stdout": "cur skin='nightcord-at-25'  baseline skin=None\nR1 color residual: 0  meta: 191  changed: 140\nR2 element default-blue hits: 0  scanned: None\nreport: <team>\\verifier\\reports\\round-final\\residual-20261127-045814.json"
     },
     "E.contrast": {
       "exit": 0,
-      "stdout": "cur: D:\\remove\\.team\\verifier\\reports\\round-final/tokens-final.json  skin='nightcord-at-25' dark=True\nsummary: required-fail=0 pass=40 observe=2 skip=0 degraded=17 baseline_fail=3\nreport: D:\\remove\\.team\\verifier\\reports\\round-final\\contrast-20261127-045844.json"
+      "stdout": "cur: <team>\\verifier\\reports\\round-final/tokens-final.json  skin='nightcord-at-25' dark=True\nsummary: required-fail=0 pass=40 observe=2 skip=0 degraded=17 baseline_fail=3\nreport: <team>\\verifier\\reports\\round-final\\contrast-20261127-045844.json"
     }
   }
 }

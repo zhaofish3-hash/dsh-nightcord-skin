@@ -1,7 +1,7 @@
 # P2 最终独立验收报告（明暗双主题 + preview + README）
 
 > 负责人：verifier-p2 · 验收时间：2026-11-27 23:23–23:50（Asia/Shanghai）
-> 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 验收对象 HEAD **`3282262`**（开工时 `git status --porcelain` 空）
+> 仓库：`<repo>`（独立 git）· 验收对象 HEAD **`3282262`**（开工时 `git status --porcelain` 空）
 > 环境：DSH 0.2.2-rc.5 + skin-center 0.4.22 · GUI `http://127.0.0.1:59165` · skin=`nightcord-at-25` · playwright(python) headless Chromium 1440×900 sRGB · 主题切换走 `tools/gui_theme.py`
 > 口径：`docs/design-facts.md` **§P2.8**（v2.5.3）+ task-12 判据。全部数字为本轮独立实跑/自写探针（`.team/verifier/p2-final/`），不采信 builder/reviewer 结论；builder/reviewer 证据只作交叉对照。
 > 收尾状态：**已恢复 dark**，`theme.source = 'dark'`、`body[data-ds-dark-theme]` 存在、`html colorScheme=dark`；active 仍 `nightcord-at-25`（`~/.dsh/skin-center-active.json` + `/api/skin-center/v2/active` 双证）。
@@ -128,7 +128,7 @@ light 抽样：bg-base `#F5F5F9`、bg-layer1 `#FAF9FD`、label-primary `#2A2440`
 ## 5. 复现命令（本轮实跑）
 
 ```powershell
-$env:DSH_GUI_URL='http://127.0.0.1:59165'; cd D:\remove\dsh-nightcord-skin
+$env:DSH_GUI_URL='http://127.0.0.1:59165'; cd <repo>
 python tools\check_skin.py --skin skin
 python tools\test_skin.py
 python tools\gen_skin_css.py --check        # 再跑 python tools\gen_skin_css.py 验字节一致
@@ -136,12 +136,12 @@ python tools\dump_tokens.py --theme dark  --out .team\verifier\p2-final\tokens-p
 python tools\dump_tokens.py --theme light --out .team\verifier\p2-final\tokens-p2-light.json --baseline shots\tokens-baseline-default.json
 python tools\classify_residual.py .team\verifier\p2-final\tokens-p2-dark.residual.json
 python tools\classify_residual.py .team\verifier\p2-final\tokens-p2-light.residual.json
-python D:\remove\.team\verifier\p2-final\static_numbers.py          # A/B/C 独立复算
-python D:\remove\.team\verifier\p2-final\p2_final_live.py --theme light   # 8 屏 light + live 数字
-python D:\remove\.team\verifier\p2-final\p2_final_live.py --theme dark    # 8 屏 dark + live 数字
-python D:\remove\.team\verifier\p2-final\probe_gaps.py              # composer rest / 双主题 hovercard / 资源 200
-python D:\remove\.team\verifier\p2-final\analyze.py                 # WCAG 校正 + 截图统计 + 并排图
-python D:\remove\.team\verifier\p2-final\final_theme_check.py       # 收尾 dark / active
+python <team>\verifier\p2-final\static_numbers.py          # A/B/C 独立复算
+python <team>\verifier\p2-final\p2_final_live.py --theme light   # 8 屏 light + live 数字
+python <team>\verifier\p2-final\p2_final_live.py --theme dark    # 8 屏 dark + live 数字
+python <team>\verifier\p2-final\probe_gaps.py              # composer rest / 双主题 hovercard / 资源 200
+python <team>\verifier\p2-final\analyze.py                 # WCAG 校正 + 截图统计 + 并排图
+python <team>\verifier\p2-final\final_theme_check.py       # 收尾 dark / active
 ```
 
 证据目录（不入库）：`.team/verifier/p2-final/{static-numbers.json, tokens-p2-*.json, wcag/, live-light.json, live-dark.json, gaps.json, analysis.json, tmp/edge-*.png, final-state.txt}`；完整报告 `.team/verifier/verify-p2-final.md`。
@@ -149,7 +149,7 @@ python D:\remove\.team\verifier\p2-final\final_theme_check.py       # 收尾 dar
 ## 6. 剩余风险 / 不阻断项（记录，不判 FAIL）
 
 1. **宿主内容侧 console 噪声**：打开 PPTX 工作流长会话时，宿主 `GET /api/present.open?sessionId=session-ca78cac6…` 返回 **HTTP 500 `Presented file unavailable.`** ×3（seq 711/965），两主题完全一致、`pageerror 0`。皮肤是纯 CSS、不发起网络请求，无法造成该 500；判为会话里「已交付文件」对应的源 PPTX 已不在磁盘（宿主/内容侧）。若验收严格要求字面「console 0」，此 3 条需按环境噪声单列。
-2. **preview / 长对话内容含内部路径**：截图与 hovercard 文本出现真实内容 `D:\remove` 与模型自述 `git/index.lock`（reviewer 已记 nice-to-have）。对外裁剪另议，不阻塞。
+2. **preview / 长对话内容含内部路径**：截图与 hovercard 文本出现真实内容 `<work>` 与模型自述 `git/index.lock`（reviewer 已记 nice-to-have）。对外裁剪另议，不阻塞。
 3. **hero 25:00 最坏理论值**：实测字下无底纹线稿（min 5.23 ≥4.5）；若未来 hero 线稿恰好从时钟文字下穿过，对单根 `#6B6280` 线（α .30 合成 `#CCC9D5`）为 **3.48** —— 属「装饰线非文字背景」口径外风险，换版式时需复测。
 4. **light 设置页大暗面**：p2-7-light 有约一半深色像素，来源是官方 modal 遮罩 `bg-mask-1`（token-map 设计值墨 80%），非主页面；主页面（1/2/3/4/5/6/8 屏）light 近黑 0–7.6%（仅代码块）。
 5. **README 引用的 `docs/p2-acceptance.md`**：验收时该文件尚未入库（HEAD `3282262` 无此文件；会话期间出现为未跟踪文件，非 verifier 产出）。README 的「P2 待最终验收」表述与本轮 PASS 需 Lead 更新；链接目标需随最终文档一并入库。

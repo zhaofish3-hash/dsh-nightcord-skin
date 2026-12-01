@@ -32,7 +32,7 @@ provenance，宿主要判 tampered 并拒绝执行 hooks。
 所以推送前的检查不是形式：
 
 ```bash
-cd /d/remove/dsh-nightcord-skin
+cd <repo>
 
 # 1) 完整性巡检（21 项：静态契约 / 清单 / manifest / 资产 / 预览 / 凭据 /
 #    部署一致 / 文档数字 / git 干净）
@@ -64,7 +64,7 @@ python tools/release.py check
 ### 2.2 添加 remote
 
 ```bash
-cd /d/remove/dsh-nightcord-skin
+cd <repo>
 
 # SSH（推荐，无需每次输密码）
 git remote add origin git@github.com:<你的账号>/dsh-nightcord-skin.git
@@ -97,7 +97,7 @@ git config user.email "你的邮箱@example.com"
 ### 3.1 首次推送
 
 ```bash
-cd /d/remove/dsh-nightcord-skin
+cd <repo>
 
 git status                  # 确认工作区干净（research-prompts.md 除外，它已被忽略策略放行）
 git log --oneline -3        # 确认要推的提交
@@ -156,7 +156,7 @@ HTTP 403 `hooks-require-review`）。
 ### 重新打包 v0.4.0（从 git 复现）
 
 ```bash
-cd /d/remove/dsh-nightcord-skin
+cd <repo>
 
 # 从标签打包（不改动工作区、不改动当前已安装版本）
 python tools/release.py pack --ref p4-v0.4.0

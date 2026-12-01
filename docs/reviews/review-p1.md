@@ -19,7 +19,7 @@
 ## 1. 实跑验证与结果
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python tools\gen_skin_css.py --check     # PASS：skin.css 139 条 = token-map
 python tools\test_skin.py                # 26/26 PASS
 python .team\reviewer\tools\probe_p1_live.py   # live 四项 computed（输出 out/p1-live.json）

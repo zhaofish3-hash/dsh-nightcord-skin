@@ -4,7 +4,7 @@ import re
 
 from playwright.sync_api import sync_playwright
 
-OUT = r"D:\remove\dsh-nightcord-skin\refs\discord\_candidates"
+OUT = r"<repo>\refs\discord\_candidates"
 PAGES = [
     "https://support.discord.com/hc/en-us/articles/360034561191-Messages-101",
     "https://support.discord.com/hc/en-us/articles/360045138571-Getting-Started-with-Discord",

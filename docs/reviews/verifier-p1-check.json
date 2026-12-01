@@ -117,7 +117,7 @@
     {
       "id": "H.lineheight",
       "level": "pass",
-      "detail": "行距两图差异可辨（差异像素占比 0.0039），需人工确认长文本无截断：D:\\remove\\dsh-nightcord-skin\\shots\\p1-lineheight-24.png / D:\\remove\\dsh-nightcord-skin\\shots\\p1-lineheight-22.png"
+      "detail": "行距两图差异可辨（差异像素占比 0.0039），需人工确认长文本无截断：<repo>\\shots\\p1-lineheight-24.png / <repo>\\shots\\p1-lineheight-22.png"
     }
   ],
   "data": {
@@ -163,7 +163,7 @@
         "line_height": "16px",
         "letter_spacing": "0.96px",
         "color": "rgb(133, 123, 160)",
-        "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-clock-crop.png"
+        "shot": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-clock-crop.png"
       },
       "B.composer": {
         "applied": true,
@@ -246,7 +246,7 @@
         "focus_has_accent": false,
         "card_bg": "rgb(18, 11, 34)",
         "focus_line_contrast": 5.42,
-        "shot_idle": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-composer-idle.png"
+        "shot_idle": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-composer-idle.png"
       },
       "I.longtext": {
         "lines": 12,
@@ -265,7 +265,7 @@
         "inputLines": 12,
         "overflowX": false,
         "cardOverflow": false,
-        "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-longtext-24.png",
+        "shot": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-longtext-24.png",
         "height_after_clear": 99
       },
       "C.userrow": {
@@ -310,7 +310,7 @@
         "shadow": "rgb(136, 68, 153) 2px 0px 0px 0px inset",
         "accent": true,
         "is_2px": true,
-        "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-userrow-crop.png"
+        "shot": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-userrow-crop.png"
       },
       "D.dots": {
         "applied": true,
@@ -438,7 +438,7 @@
         ],
         "hash_rule_mismatches": [],
         "shot": null,
-        "zoom_shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-dots-zoom.png"
+        "zoom_shot": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-dots-zoom.png"
       },
       "E.member_contrast": {
         "kanade": {
@@ -491,7 +491,7 @@
           "cardInside": true,
           "pageH": 800,
           "innerH": 800,
-          "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-edge-1280x800-focus.png"
+          "shot": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-edge-1280x800-focus.png"
         },
         "1920x1080": {
           "overflowX": false,
@@ -506,7 +506,7 @@
           "cardInside": true,
           "pageH": 1080,
           "innerH": 1080,
-          "shot": "D:\\remove\\.team\\verifier\\tools\\..\\shots\\p1-r3\\p1-edge-1920x1080-focus.png"
+          "shot": "<team>\\verifier\\tools\\..\\shots\\p1-r3\\p1-edge-1920x1080-focus.png"
         }
       },
       "H.lineheight": {
@@ -529,7 +529,7 @@
     },
     "session_opened": true,
     "console_errors": [],
-    "token_dump_stdout": "[OK] D:\\remove\\.team\\verifier\\tools\\..\\reports\\p1-r3\\tokens-p1-r3.json\n     skin='nightcord-at-25' darkTheme=True colorScheme='dark'\n     html 23 条 token / body 335 条 / 容器命中 6/7\n     官方 token 缺失数 = 0\n",
+    "token_dump_stdout": "[OK] <team>\\verifier\\tools\\..\\reports\\p1-r3\\tokens-p1-r3.json\n     skin='nightcord-at-25' darkTheme=True colorScheme='dark'\n     html 23 条 token / body 335 条 / 容器命中 6/7\n     官方 token 缺失数 = 0\n",
     "tokens": {
       "skin": "nightcord-at-25",
       "body": 335,

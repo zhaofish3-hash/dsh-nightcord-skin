@@ -4,7 +4,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 EP = sys.argv[1] if len(sys.argv) > 1 else "真夜中のサークル"
-OUT = r"D:\remove\dsh-nightcord-skin\refs\sekai"
+OUT = r"<repo>\refs\sekai"
 
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)

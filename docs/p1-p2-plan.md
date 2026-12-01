@@ -34,7 +34,7 @@
 
 ### P1-5 空态：`04_empty_sekai.svg` 降透明 + 一行 25:00
 - 做法：`[data-phase]`/空会话 hero 区背景 `background-image: url(assets/empty-sekai.svg)`，`opacity: .06–.10`（数值待 design-facts 定），中央一行 `25:00`。
-- 素材：`D:\remove\ppt-25ji\assets\svg\04_empty_sekai.svg`（17KB，自绘，可分发）。
+- 素材：`<refs>\assets\svg\04_empty_sekai.svg`（17KB，自绘，可分发）。
 - 依据：底稿 §7.2；「空 SEKAI」设定（§2.1「寂静且空无一物、无机」）。
 - 验证：空会话截图（P0 八屏第 1 屏），空而不空、有微光。
 

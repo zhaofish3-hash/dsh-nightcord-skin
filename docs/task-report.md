@@ -1,7 +1,7 @@
 # 任务报告 · DSH 皮肤《25时·Nightcord见》
 
 > 项目：PJSK《25時、ナイトコードで。》同人配色皮肤（DSH / DeepSeek Harness）
-> 仓库：`D:\remove\dsh-nightcord-skin`
+> 仓库：`<repo>`
 > 报告日期：2026-12-02
 > 覆盖范围：P0 – P9 全阶段（2026-11-27 → 2026-12-02）
 
@@ -214,7 +214,7 @@ v0.4.0 包由 `python tools/release.py pack --ref p4-v0.4.0` 从 git 提交复�
 ## 九、复现方式
 
 ```bash
-cd /d/remove/dsh-nightcord-skin
+cd <repo>
 
 # 巡检
 python tools/release.py check

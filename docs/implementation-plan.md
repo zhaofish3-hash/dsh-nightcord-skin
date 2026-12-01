@@ -55,7 +55,7 @@
 
 **验证（必须贴到 `.team/builder/build.md`）**：
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python ..\.team\architect\verify_skin_files.py        # A/B/C/D 全 PASS；preview 缺失只会 WARN/FAIL 视配置
 python tools\check_skin.py --skin skin                # 0 error；patches 里的 2 个官方新名应为 warning
 ```
@@ -63,7 +63,7 @@ python tools\check_skin.py --skin skin                # 0 error；patches 里的
 ### P0-B 同步与试穿（builder → lead 接力）
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 pwsh -NoProfile -File sync.ps1       # 内部先跑 check_skin.py，失败即停；robocopy /MIR 到 %USERPROFILE%\.dsh\skins\nightcord-at-25
 ```
 GUI（http://127.0.0.1:55626）：设置 → 皮肤 → `25时·Nightcord见。` → 试穿。
@@ -73,7 +73,7 @@ GUI（http://127.0.0.1:55626）：设置 → 皮肤 → `25时·Nightcord见。`
 ### P0-C token 残留检查（verifier 独立跑）
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python tools\dump_tokens.py --out shots\tokens-nightcord-1.json --baseline shots\tokens-baseline-default.json
 ```
 - `--baseline` 是默认皮肤（无皮肤）时的快照（已存在 `shots/tokens-baseline-default.json`）。
@@ -106,7 +106,7 @@ python tools\gui_shot.py shots\p0-01-empty.png   --wait 6000
 ### P0-E 提交
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 git add -A; git commit -m "feat(skin): P0 dark token rewrite + minimal patches (139 tokens, B+ policy, token-map v1.2)"
 git log --oneline -1        # 记进 PROGRESS.md
 ```

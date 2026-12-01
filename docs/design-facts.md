@@ -376,7 +376,7 @@ body::after{
 
 | 项 | 值 | 依据 |
 |---|---|---|
-| 素材 | `D:\remove\ppt-25ji\assets\svg\04_empty_sekai.svg`（17,316 B，自绘可分发；P1 拷进 `skin/assets/`） | 【有据】底稿 §6 资产复用清单 / §7.2 空态 |
+| 素材 | `<refs>\assets\svg\04_empty_sekai.svg`（17,316 B，自绘可分发；P1 拷进 `skin/assets/`） | 【有据】底稿 §6 资产复用清单 / §7.2 空态 |
 | 透明度 | **候选 `.06` / `.08` / `.10`，推荐 `.08`** | 【自定，无像素依据】无 refs 像素可量；推荐 .08 的理由：`.06` 在 `#07050C` 画布上几乎不可见（亮度差 ≈0.005），`.10` 会把线稿读成纹理、抢 25:00 与首条消息；`.08` 在「空而不空」的中间带 |
 | 位置 | 空会话 hero 区（`[data-phase]`），叠在画布顶光之上、正文之下 | 【有据】§1.5 画布规则 + 底稿 §2.1「寂靜且空無一物、無機」+ §7.2 |
 | 验收 | 空会话截图（8 屏矩阵第 1 屏）拿给不认识 PJSK 的人看：应「空、安静、有微光」，不能读成「背景图/壁纸」 | 气质判据 §4.3 |
@@ -412,7 +412,7 @@ body::after{
 
 | 项 | 值 | 依据 |
 |---|---|---|
-| 文件 | `D:\remove\ppt-25ji\assets\svg\04_empty_sekai.svg` → 目标 `skin/assets/empty-sekai.svg` | 【有据】底稿 §6 资产复用清单 / §7.2 |
+| 文件 | `<refs>\assets\svg\04_empty_sekai.svg` → 目标 `skin/assets/empty-sekai.svg` | 【有据】底稿 §6 资产复用清单 / §7.2 |
 | 体积 | **17,316 B** | 实测（`Get-Item`） |
 | 画布 | **1920×1080**（viewBox `0 0 1920 1080`） | 实测（XML 解析） |
 | 内容 | defs 2 个渐变（bg 线性：`#F4F2FA→#E4E0EE→#CFC9DE`；void 径向）+ 2 个 rect + **127 条 line**；线稿色 **100×`#6B6280` / 27×`#8F86A8`**；无 text、无内嵌位图、无第三方元数据（无 Illustrator/Figma/版权字段） | 实测（XML + 正则统计） |
@@ -621,7 +621,7 @@ body::after{
 
 | 项 | 留档内容 |
 |---|---|
-| 空态素材来源 | `skin/assets/empty-sekai.svg` 来自项目内**自绘**素材 `D:\remove\ppt-25ji\assets\svg\04_empty_sekai.svg`（ppt-25ji 项目自制；非官方立绘/logo/游戏截图/商标；实测 1920×1080、2 渐变 + 127 line、无第三方元数据）。SHA256 留档 `67682FE8…E745D`（17,316 B，原样拷贝）。 |
+| 空态素材来源 | `skin/assets/empty-sekai.svg` 来自项目内**自绘**素材 `<refs>\assets\svg\04_empty_sekai.svg`（ppt-25ji 项目自制；非官方立绘/logo/游戏截图/商标；实测 1920×1080、2 渐变 + 127 line、无第三方元数据）。SHA256 留档 `67682FE8…E745D`（17,316 B，原样拷贝）。 |
 | P2 分发署名要求 | P2 出 README/上架时，在 `README` 与 manifest 可选字段 `attribution` 注明：「空 SEKAI 底纹：自绘，源自本项目 ppt-25ji」；NOTICE 已有非官方同人声明与 BSD-3 底座署名，refs/ 与 shots/ 不随皮肤分发。 |
 | 证据图生成方式 | 验收/证据截图用 `tools/capture_screens.py`（8 屏矩阵）与 `tools/gui_shot.py`（单屏）：python playwright + Chromium，启动参数 `--disable-lcd-text --force-color-profile=srgb`，视口 **1440×900**，dark 主题；P2 的 4 张 preview 复用同一方式产出（明/暗 × 空态/长对话），再转 JPG 放 `skin/preview/`。 |
 
@@ -1173,8 +1173,8 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
 > 「ナイトコード / Nightcord」靠拢——统一界面风格、布局结构、配色、字体、图标、动效与交互细节。
 >
 > **上游事实源（两级）**
-> ① `C:\Users\86136\WorkBuddy\2026-11-28-01-55-43\Nightcord界面考古清单.md`（38 条实测清单，A/B/C/D/E 五级证据）
-> ② `C:\Users\86136\WorkBuddy\2026-11-28-01-55-43\design\01-visual-system.md`（视觉系统规范 v1.0，把实测值固化成 token 并推导交互态）
+> ① `%USERPROFILE%\WorkBuddy\2026-11-28-01-55-43\Nightcord界面考古清单.md`（38 条实测清单，A/B/C/D/E 五级证据）
+> ② `%USERPROFILE%\WorkBuddy\2026-11-28-01-55-43\design\01-visual-system.md`（视觉系统规范 v1.0，把实测值固化成 token 并推导交互态）
 > ③ 本次新增：**官方窗口像素采样**（§P3.1）——之前 P0/P1/P2 的色值来自「底稿 §2.2 参考图」，
 >    P3 改为**直接对官方作业風景画面取色**，故 dark 色板整体重铸。
 >
@@ -1192,7 +1192,7 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
 
 #### P3.1.1 采样方法（可复现）
 
-- 素材：`C:\Users\86136\WorkBuddy\2026-11-28-01-55-43\shots\sagyofukei_120.png`
+- 素材：`%USERPROFILE%\WorkBuddy\2026-11-28-01-55-43\shots\sagyofukei_120.png`
   ——《25時、ナイトコードで行われるメンバーの作業風景を公開！#1》**02:00 处的官方桌面窗口原帧**，
   989×556，窗口即满幅（官方窗口宽 ≈990px，考古清单 §2 反推一致）。
 - 工具：Pillow 逐像素取样（`shots/sagyofukei_120.png` 的坐标与 RGB 全部记录在 §P3.1.2）。
@@ -1602,7 +1602,7 @@ console error 0；明暗 token **335 / 官方缺失 0 / 颜色语义残留 0**�
 ## 6. 采样复现（可重跑）
 
 ```powershell
-cd D:\remove
+cd <work>
 python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out.md（含全部采样点与对比度表）
 ```
 

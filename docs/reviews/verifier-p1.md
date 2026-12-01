@@ -16,7 +16,7 @@
 
 ## D 成员圆点
 
-- applied=True colors=#8888CC, #BB6688, #CCAA88, #DDAACC, #BB6688 hash_mismatch=0 zoom=D:\remove\.team\verifier\tools\..\shots\p1-r3\p1-dots-zoom.png
+- applied=True colors=#8888CC, #BB6688, #CCAA88, #DDAACC, #BB6688 hash_mismatch=0 zoom=<team>\verifier\tools\..\shots\p1-r3\p1-dots-zoom.png
 
 ## E 成员色对比度（对 #0B0814）
 
@@ -41,7 +41,7 @@
 
 ## I 长文本（12 行草稿，不发送）
 
-- applied=True card=[464, 503, 774, 355] inView=True overflowX=False inputScroll=[292, 292] shot=D:\remove\.team\verifier\tools\..\shots\p1-r3\p1-longtext-24.png
+- applied=True card=[464, 503, 774, 355] inView=True overflowX=False inputScroll=[292, 292] shot=<team>\verifier\tools\..\shots\p1-r3\p1-longtext-24.png
 
 ## 全部结果
 
@@ -66,4 +66,4 @@
 - [PASS] `F.console` console error 0
 - [PASS] `G.edge.1280x800` 输入卡 focus 态不溢出（card=[416, 659, 712, 99]）
 - [PASS] `G.edge.1920x1080` 输入卡 focus 态不溢出（card=[616, 939, 952, 99]）
-- [PASS] `H.lineheight` 行距两图差异可辨（差异像素占比 0.0039），需人工确认长文本无截断：D:\remove\dsh-nightcord-skin\shots\p1-lineheight-24.png / D:\remove\dsh-nightcord-skin\shots\p1-lineheight-22.png
+- [PASS] `H.lineheight` 行距两图差异可辨（差异像素占比 0.0039），需人工确认长文本无截断：<repo>\shots\p1-lineheight-24.png / <repo>\shots\p1-lineheight-22.png

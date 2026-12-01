@@ -4,7 +4,7 @@ import os
 
 from playwright.sync_api import sync_playwright
 
-OUT = r"D:\remove\dsh-nightcord-skin\refs\discord\_candidates"
+OUT = r"<repo>\refs\discord\_candidates"
 URL = "https://support.discord.com/hc/en-us/articles/360034561191-Messages-101"
 
 JS = """

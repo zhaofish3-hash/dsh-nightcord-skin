@@ -11,7 +11,7 @@ import sys
 import urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-OUT = r"D:\remove\dsh-nightcord-skin\refs"
+OUT = r"<repo>\refs"
 
 
 def get(url: str, timeout: int = 60) -> bytes:

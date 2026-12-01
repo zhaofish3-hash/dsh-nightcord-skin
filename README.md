@@ -69,7 +69,7 @@ docs/               Design specs & acceptance: design-facts (single source of nu
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
 dist/               Packaged artifacts (not tracked): v0.4.0 distributable / v0.5.0 local build
-shots/              Acceptance screenshots (not distributed with the skin)
+shots/              Acceptance screenshots (kept local, not committed)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
 

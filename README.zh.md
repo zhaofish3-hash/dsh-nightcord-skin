@@ -60,7 +60,7 @@ docs/               设计规格与验收：design-facts（唯一数值依据）
                     git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
 tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
 dist/               打包产物（不入库）：v0.4.0 分发版 / v0.5.0 自用版
-shots/              验收截图（不随皮肤分发）
+shots/              验收截图（留在本机，不入库）
 refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
 ```
 

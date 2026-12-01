@@ -2,12 +2,12 @@
 
 > 版本：`@linxin666/dsh-client-ui-skin-center@0.4.22`（desktop profile 已装、live）
 > 只读其 `contracts/` 与加载器源码得出，未改其任何文件。上游副本：
-> `D:\remove\_upstream\dsh-skins`（commit `17a52d1`，即本机安装版本同源）。
+> `<upstream>\dsh-skins`（commit `17a52d1`，即本机安装版本同源）。
 > 用途：给皮肤实现定边界，避免凭猜测写 CSS。
 
 ## 1. 皮肤是什么
 
-- 皮肤 = **纯资产目录**，放 `$DSH_HOME/skins/<id>/`（本机 `C:\Users\86136\.dsh\skins\`）。
+- 皮肤 = **纯资产目录**，放 `$DSH_HOME/skins/<id>/`（本机 `%USERPROFILE%\.dsh\skins\`）。
 - 目录：`skin.json`（必填）、`skin.css`（必填）、`patches.css`（可选）、`assets/`、`preview/`、`hooks.mjs`（可选，本地拷贝不执行）。
 - 加载器是唯一的加载/渲染方；皮肤里没有可执行代码。
 - 皮肤 id 会被加载器拿去 scope：`html[data-dsh-skin="<id>"]`。

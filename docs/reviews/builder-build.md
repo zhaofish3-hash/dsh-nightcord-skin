@@ -7,8 +7,8 @@
 
 | 项 | 内容 | 证据 |
 |---|---|---|
-| 仓库骨架 | `D:\remove\dsh-nightcord-skin\`：`.gitignore`、`NOTICE`、`PROGRESS.md`、`sync.ps1`、`skin/` | 文件在盘 |
-| 底盘原样 | `skin/` = `D:\remove\_upstream\dsh-skins\skins\observatory` 完整拷贝 | `skin.css` SHA256 两边一致 `5503E523…BEF2` |
+| 仓库骨架 | `<repo>\`：`.gitignore`、`NOTICE`、`PROGRESS.md`、`sync.ps1`、`skin/` | 文件在盘 |
+| 底盘原样 | `skin/` = `<upstream>\dsh-skins\skins\observatory` 完整拷贝 | `skin.css` SHA256 两边一致 `5503E523…BEF2` |
 | 同步脚本 | `sync.ps1`：先跑 `tools/check_skin.py` 校验，通过后 `robocopy /MIR` 到 `%USERPROFILE%\.dsh\skins\nightcord-at-25`；支持 `-DryRun`、`DSH_SKINS_HOME` | — |
 | 版权声明 | `NOTICE`：非官方同人声明 + observatory BSD-3 全文 + 皮肤中心只读声明 | — |
 
@@ -31,7 +31,7 @@
 
 - 皮肤中心**尚未出现在** `%USERPROFILE%\.dsh\profiles\desktop\node_modules\@linxin666`（Lead 负责安装）。
 - `%USERPROFILE%\.dsh\skins` **不存在**（`sync.ps1` 会创建）。
-- `D:\remove\_upstream\dsh-skins` 是 skin-center 源码仓库（含 65 套内置皮肤 + contracts），`skins/observatory` 可用。
+- `<upstream>\dsh-skins` 是 skin-center 源码仓库（含 65 套内置皮肤 + contracts），`skins/observatory` 可用。
 
 ## 4. 上游口径（architect，B+ 定稿）
 
@@ -182,5 +182,5 @@ design-facts §5 尚无「已交付文件卡」行，已请 Lead 让 architect �
 
 ## 7. 风险 / 备注
 
-- 仓库落在 `D:\remove`（已有 git 仓库）**内部**：按团队目标把 `D:\remove\dsh-nightcord-skin\` 做成独立仓库。父仓库的 `.gitignore` 忽略 `*.png`/`*.jpg`/`assets/`/`preview/`，会吞掉皮肤资产；需要 Lead 决定父仓库是否加 `dsh-nightcord-skin/` 忽略行（builder 不擅自改父仓库文件）。
+- 仓库落在 `<work>`（已有 git 仓库）**内部**：按团队目标把 `<repo>\` 做成独立仓库。父仓库的 `.gitignore` 忽略 `*.png`/`*.jpg`/`assets/`/`preview/`，会吞掉皮肤资产；需要 Lead 决定父仓库是否加 `dsh-nightcord-skin/` 忽略行（builder 不擅自改父仓库文件）。
 - 皮肤中心未装时 `sync.ps1` 也能跑（只建目录），真正的试穿由 Lead 在 GUI 做。

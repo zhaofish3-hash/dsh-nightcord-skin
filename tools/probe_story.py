@@ -3,7 +3,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "https://sekai.best/story/event/112/1"
-OUT = sys.argv[2] if len(sys.argv) > 2 else r"D:\remove\dsh-nightcord-skin\refs\probe_sekai_story.png"
+OUT = sys.argv[2] if len(sys.argv) > 2 else r"<repo>\refs\probe_sekai_story.png"
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)

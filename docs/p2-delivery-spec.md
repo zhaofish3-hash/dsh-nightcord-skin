@@ -187,11 +187,11 @@ body[data-ds-dark-theme] [data-content-phase='hero']::before { opacity: .08; }
 ## 5. 验收命令与证据（builder 自测 + verifier 复跑）
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 $env:DSH_GUI_URL='http://127.0.0.1:<port>'   # 从系统提示抄 port；每次新进程都要先设
 
 # 1) token-map v2.0 与生成器
-python D:\remove\.team\architect\token_map_gen_v2.py     # 设计师改色时；正常不改
+python <team>\architect\token_map_gen_v2.py     # 设计师改色时；正常不改
 python tools\gen_skin_css.py                              # 生成 + 自检
 python tools\gen_skin_css.py --check                      # 必须 PASS
 # 2) 契约

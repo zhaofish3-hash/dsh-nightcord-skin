@@ -16,6 +16,6 @@
 - [PASS] `L3.patches` GET patches 200，5360 字节
 - [PASS] `L3.scope` patches 所有选择器均 scope（共 16 块）
 - [PASS] `L5.hooks` hooks.mjs 404（符合零插件代码）
-- [INFO] `L6.whitelist` 白名单 335 条（D:\remove\_upstream\dsh-skins\contracts\official-tokens-v1.json）
+- [INFO] `L6.whitelist` 白名单 335 条（<upstream>\dsh-skins\contracts\official-tokens-v1.json）
 - [PASS] `L6.unknown` transform 输出无白名单外 --dsw-*（139 个 --dsw 声明）
 - [PASS] `L6.core` 核心 alias 全部有显式重映射

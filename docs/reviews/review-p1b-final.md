@@ -15,7 +15,7 @@ N9 已把过渡作用面从全局 `body button` 收窄到 `[data-composer-card='
 ## 1. 实跑验证
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python tools\check_skin.py --skin skin          # PASS 0 error（2 条允许 WARN=逃逸舱）
 python tools\test_skin.py                       # 28 通过 / 0 失败；规则数 34 ≤ 34
 python tools\gen_skin_css.py --check            # PASS，skin.css 139 条 = token-map

@@ -15,12 +15,12 @@
 
 ```powershell
 $env:DSH_GUI_URL='http://127.0.0.1:59165'
-cd D:\remove\dsh-nightcord-skin
-python D:\remove\.team\verifier\tools\check_p1b.py --iter final        # pass=31 fail=0 warn=0 info=3，exit 0
-python D:\remove\.team\verifier\tools\probe_p1b_final.py               # 独立 live 探针（本轮新建）
-python tools\dump_tokens.py --out D:\remove\.team\verifier\reports\final\tokens-p1b-final.json --baseline shots\tokens-baseline-default.json
-python tools\classify_residual.py D:\remove\.team\verifier\reports\final\tokens-p1b-final.residual.json   # [color] 0，exit 0
-python D:\remove\.team\verifier\tools\check_contrast.py --dump ... --baseline ... --out ...               # required fail=0
+cd <repo>
+python <team>\verifier\tools\check_p1b.py --iter final        # pass=31 fail=0 warn=0 info=3，exit 0
+python <team>\verifier\tools\probe_p1b_final.py               # 独立 live 探针（本轮新建）
+python tools\dump_tokens.py --out <team>\verifier\reports\final\tokens-p1b-final.json --baseline shots\tokens-baseline-default.json
+python tools\classify_residual.py <team>\verifier\reports\final\tokens-p1b-final.residual.json   # [color] 0，exit 0
+python <team>\verifier\tools\check_contrast.py --dump ... --baseline ... --out ...               # required fail=0
 python tools\check_skin.py --skin skin                                 # PASS 0 error（2 条既有 WARN=逃逸舱）
 python tools\test_skin.py                                              # 28 通过 / 0 失败
 python tools\gen_skin_css.py --check                                   # 139 条 = 期望 139 PASS

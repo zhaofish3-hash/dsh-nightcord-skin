@@ -1,7 +1,7 @@
 # verifier · 独立验收报告（task-5）
 
 > 状态：**完成** · 验收轮次 `final` · 验收时间 2026-11-27 04:52–05:00
-> 被测对象：`D:\remove\dsh-nightcord-skin`（HEAD `a69393f`，实现 `fbe77ec`）+ 部署副本 `%USERPROFILE%\.dsh\skins\nightcord-at-25\`
+> 被测对象：`<repo>`（HEAD `a69393f`，实现 `fbe77ec`）+ 部署副本 `%USERPROFILE%\.dsh\skins\nightcord-at-25\`
 > live 状态：active=`nightcord-at-25`（未改动）· 暗色 · 1440×900
 > 写盘范围：`.team/verifier/**`；未改 skin/、docs/、src/、PROGRESS.md、profile、node_modules。
 

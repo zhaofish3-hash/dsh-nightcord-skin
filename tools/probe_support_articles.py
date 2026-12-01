@@ -6,7 +6,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-OUT = r"D:\remove\dsh-nightcord-skin\refs\discord\_candidates"
+OUT = r"<repo>\refs\discord\_candidates"
 JS = """
 async (src) => {
   const r = await fetch(src, {credentials: 'include'});

@@ -356,7 +356,7 @@
 
 ```powershell
 # 1) 重新生成 token-map（设计师改色时）
-python D:\remove\.team\architect\token_map_gen_v2.py
+python <team>\architect\token_map_gen_v2.py
 # 2) 生成 skin.css（两块）
 python tools\gen_skin_css.py            # 改造后：:root = light，body[data-ds-dark-theme] = dark
 python tools\gen_skin_css.py --check    # 必须 PASS

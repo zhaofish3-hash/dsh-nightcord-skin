@@ -1,7 +1,7 @@
 # HANDOFF · DSH「25时、Nightcord见。」皮肤项目（全量交接）
 
 > 写于 **2026-12-01** · 交接对象：**任何能读写本机文件、执行 Python / PowerShell 的 agent 或 harness**
-> 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 写作时 HEAD **`75eae03`**（最新以 `git log -1` 为准） · tag **`p0-v0.1.0`** / **`p2-v0.2.0`**
+> 仓库：`<repo>`（独立 git）· 写作时 HEAD **`75eae03`**（最新以 `git log -1` 为准） · tag **`p0-v0.1.0`** / **`p2-v0.2.0`**
 > 状态：**P0 / P1 / P2 全部完成并验收 PASS**；**P3（官方色板 + Nightcord 母题层）与 P4（侧栏字标替换为 nightcord）已实现**，静态 32/32 + 双主题 live 核对 + 两轮验收通过，尚未做独立 reviewer/verifier 复审；皮肤 **v0.5.0**，现役 active，暗色显示中。
 > 本文是唯一「怎么改这个项目」的入口文档；`PROGRESS.md` 是决策/历史，`docs/design-facts.md` 是数值唯一事实源。
 
@@ -11,7 +11,7 @@
 
 This is a **pure-asset skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS plus one trusted
 `hooks.mjs` (P9: the title-bar three-dot theme toggle; see §6.5), no build.
-Repo `D:\remove\dsh-nightcord-skin` (independent git; HEAD at writing: `75eae03`; tags `p0-v0.1.0`/`p2-v0.2.0`).
+Repo `<repo>` (independent git; HEAD at writing: `75eae03`; tags `p0-v0.1.0`/`p2-v0.2.0`).
 Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps1`; the skin-center plugin
 (`@linxin666/dsh-client-ui-skin-center@0.4.22`, DSH `0.2.2-rc.5`) loads it and force-scopes all CSS.
 
@@ -86,13 +86,13 @@ skin/README.md + README.zh.md  分发说明（中英）
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `D:\remove\dsh-nightcord-skin`（独立 git，main 分支） |
-| 皮肤部署目录 | `%USERPROFILE%\.dsh\skins\nightcord-at-25`（`C:\Users\86136\.dsh\skins\...`） |
+| 仓库 | `<repo>`（独立 git，main 分支） |
+| 皮肤部署目录 | `%USERPROFILE%\.dsh\skins\nightcord-at-25`（`%USERPROFILE%\.dsh\skins\...`） |
 | DSH home / profile | `%USERPROFILE%\.dsh` / `%USERPROFILE%\.dsh\profiles\desktop` |
 | DSH 桌面程序 | `D:\dsh\resources\app.asar`（Electron，版本 **0.2.2-rc.5**） |
-| skin-center 源码副本（335 token 白名单与 schema 出处） | `D:\remove\_upstream\dsh-skins`（上游 commit `17a52d1`） |
+| skin-center 源码副本（335 token 白名单与 schema 出处） | `<upstream>\dsh-skins`（上游 commit `17a52d1`） |
 | 本机安装的 skin-center | `~/.dsh/profiles/desktop/node_modules/@linxin666/dsh-client-ui-skin-center`（**0.4.22**） |
-| 团队过程证据（**不属于仓库**） | `D:\remove\.team\{architect,builder,reviewer,verifier}\`（见 §11） |
+| 团队过程证据（**不属于仓库**） | `<team>\{architect,builder,reviewer,verifier}\`（见 §11） |
 | 旧 P1 交接与提示词 | `docs/HANDOFF-P1.md`、`docs/NEW-SESSION-PROMPT-P1.md`（历史快照，勿当现状） |
 
 ### 2.2 版本
@@ -132,7 +132,7 @@ skin/README.md + README.zh.md  分发说明（中英）
 ## 3. 仓库结构与文件职责（改哪里先看这张表）
 
 ```
-D:\remove\dsh-nightcord-skin\
+<repo>\
 ├─ skin/                        ← 分发物（纯资产）
 │  ├─ skin.json                 manifest v2（唯一清单）
 │  ├─ skin.css                  ★ 生成物（tools/gen_skin_css.py 产出；禁止手改）
@@ -244,7 +244,7 @@ D:\remove\dsh-nightcord-skin\
 
 补充：
 
-- token-map.json 的生成脚本 `token_map_gen_v2.py` 在 **`D:\remove\.team\architect\`（仓库外，可能不随迁移）**。
+- token-map.json 的生成脚本 `token_map_gen_v2.py` 在 **`<team>\architect\`（仓库外，可能不随迁移）**。
   如果它不在了：**直接编辑 `docs/token-map.json` 是允许且推荐的**，只要维持 schema 与 `docs/token-map.md` 一致；
   `tools/gen_skin_css.py` 会做严格校验（139 条、名字集合、值格式、白名单）。
 - `docs/token-map.json` 的顶层键：`schema, generatedBy, policy, version, themeOrder, whitelistCount(335), declaredCount(139), base…, omitted, legacyDeleted, schemaShape, exceptions, decisions, pendingDecisions, tokens, patchesExtraTokens, contrast, shikiLightOfficialContrast, changelog`。
@@ -312,7 +312,7 @@ D:\remove\dsh-nightcord-skin\
 
 ## 7. 常见修改任务（recipes）
 
-> 所有命令在 `D:\remove\dsh-nightcord-skin` 下用 `pwsh` 执行；需要 GUI 的命令先设 `$env:DSH_GUI_URL`。
+> 所有命令在 `<repo>` 下用 `pwsh` 执行；需要 GUI 的命令先设 `$env:DSH_GUI_URL`。
 > 每次改动后做 git commit（见 §10），并更新 `PROGRESS.md` 流水。
 
 ### R1. 改一个颜色（token 层，例如把某文字色调一档）
@@ -353,7 +353,7 @@ D:\remove\dsh-nightcord-skin\
 4. 成员点 / hero 底纹 / 代码块 / 浮层这些**例外区**要单独检查（见 §9）。
 
 WCAG 工具：仓库内只有 `dump_tokens.py` 的 `contrast` 数据（token-map.json 里已有 light+dark 的表）。
-更完整的对比度脚本在仓库外 `D:\remove\.team\verifier\tools\check_contrast.py`（可能不随迁移）；如果不在，按 `(L1+0.05)/(L2+0.05)` 自写 20 行脚本即可。
+更完整的对比度脚本在仓库外 `<team>\verifier\tools\check_contrast.py`（可能不随迁移）；如果不在，按 `(L1+0.05)/(L2+0.05)` 自写 20 行脚本即可。
 
 ### R4. 重新生成 4 张 preview
 
@@ -363,7 +363,7 @@ WCAG 工具：仓库内只有 `dump_tokens.py` 的 `contrast` 数据（token-map
    $env:DSH_GUI_URL='http://127.0.0.1:<port>'; python tools\capture_preview.py
    ```
    - 行为：每主题**新开 browser context** 拍空态（hero，输入卡 idle）与长对话（用户轮 + 代码块 + 回复 + 底部状态条）；自动切 light/dark；**结束恢复 dark**。
-   - 输出：`skin/preview/{light,dark}-{empty,long}.jpg`（1440×900 RGB，q100 4:4:4）；PNG 原图到 `D:\remove\.team\builder\p2-previews\`。
+   - 输出：`skin/preview/{light,dark}-{empty,long}.jpg`（1440×900 RGB，q100 4:4:4）；PNG 原图到 `<team>\builder\p2-previews\`。
    - 长对话默认用会话「【任务】DSH「25时、Nightcord见」」/演示会话；如侧栏内容不适合公开，先清理/裁剪（注意隐私）。
 3. 校验：`python tools\check_skin.py --skin skin`（preview 必须成对且文件存在）、`sync.ps1`、catalog `warnings:[]`。
 4. 发布前请处理 preview 隐私：当前 4 张图侧栏含真实会话标题，长对话含内部路径与模型自述（见 §9-8）。
@@ -439,7 +439,7 @@ DSH 升级会换宿主 DOM/CSS，皮肤**静默失效**（不报错、只是样�
 ### 8.2 一键检查（确定性）
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python tools\check_skin.py --skin skin      # exit 0 = PASS；预期 4 条 WARN（见下）
 python tools\test_skin.py                   # 32 通过 / 0 失败
 python tools\gen_skin_css.py --check        # PASS：双块 139×2，字节可复现
@@ -501,11 +501,11 @@ foreach ($f in $filesA) {
 5. **`color-scheme` 不要 `!important`**（会压过宿主 html inline；浅色主题会坏）。
 6. **代码块 banner 依赖 `data-code-block-banner`**：light 下宿主原本用 label-secondary（2.13:1）不可读，靠 patches 第 25 节钉亮；若该属性被宿主改名，banner 会回退到低对比度（不破坏布局）→ 升级回归第 7 项。
 7. **宿主内容侧 console 噪声**：打开旧 PPTX 工作流会话时，宿主 `/api/present.open` 会 500×3（源 PPTX 已不在磁盘），两主题相同、`pageerror 0`；皮肤是纯 CSS，不发起网络请求。验收时把「皮肤归属 console」与「环境噪声」分开记。
-8. **preview 隐私**：现有 4 张商店图侧栏含真实会话标题，长对话含内部路径（`D:\remove\...`）与模型自述（`git/index.lock` 一句）。对外发布/上架前应裁剪或模糊侧栏；这是**用户级决定**，不要擅自改图。
+8. **preview 隐私**：现有 4 张商店图侧栏含真实会话标题，长对话含内部路径（`<work>\...`）与模型自述（`git/index.lock` 一句）。对外发布/上架前应裁剪或模糊侧栏；这是**用户级决定**，不要擅自改图。
 9. **GUI 端口每次变 / 每个 shell 命令是新进程**：`$env:DSH_GUI_URL` 必须和命令写在同一行；Playwright 只有 Python 版；无 cookie 凭据则 GUI 验证不可用。
 10. **部署 ≠ 重启**：`sync.ps1` 只复制文件；皮肤中心读磁盘，刷新页面/重开页面即可；不要改 `cordis.patch.yml`、不要重装插件。
 11. **不要手改 `skin/skin.css`**：`gen --check` 会抓字节差异；改 token 请走 `docs/token-map.json`。
-12. **token 白名单源文件在仓库外**：`D:\remove\_upstream\dsh-skins\contracts\official-tokens-v1.json`（335 条）；`check_skin`/`gen` 会按候选路径找，找不到时可用 `--tokens` 或环境变量 `DSH_OFFICIAL_TOKENS` 指向已安装 skin-center 的 `contracts/`。
+12. **token 白名单源文件在仓库外**：`<upstream>\dsh-skins\contracts\official-tokens-v1.json`（335 条）；`check_skin`/`gen` 会按候选路径找，找不到时可用 `--tokens` 或环境变量 `DSH_OFFICIAL_TOKENS` 指向已安装 skin-center 的 `contracts/`。
 13. **两处 token 文档要同步**：`token-map.md`（人读）与 `token-map.json`（机器）；gen 只读 json，评审看 md。改一处必须同步另一处。
 14. **`dsh-bloom-theme` 保持禁用**：它和本皮肤抢 token；用户要求恢复时再动。
 15. **旧文档别当现状**：`docs/HANDOFF-P1.md`、`docs/NEW-SESSION-PROMPT-P1.md` 是 P1 暂停点快照；现状以本文件 + `PROGRESS.md` + git log 为准。
@@ -514,7 +514,7 @@ foreach ($f in $filesA) {
 
 ## 10. Git 与里程碑
 
-- 仓库独立 git（`D:\remove\dsh-nightcord-skin`，main），提交信息用 conventional 风格：`feat(skin):` / `fix(skin):` / `docs(facts):` / `docs(skin):` / `docs(review):` / `docs(verify):` / `docs(p1|p2):` 等。
+- 仓库独立 git（`<repo>`，main），提交信息用 conventional 风格：`feat(skin):` / `fix(skin):` / `docs(facts):` / `docs(skin):` / `docs(review):` / `docs(verify):` / `docs(p1|p2):` 等。
 - 写作时 HEAD `75eae03`（P2 收口；之后新增文档提交会前进，以 `git log -1` 为准）；tag：`p0-v0.1.0`、`p2-v0.2.0`。（P1 没有单独 tag。）
 - 关键 commit 链（P2）：`5bd90aa` v2.5+token-map v2.0 → `e6fd48f` v2.5.1 拍板 → `fb4548a` tooling 双块 → `23b9e57` skin 双主题 → `05470fc` banner 修正 → `c8d10a4` v2.5.2 → `fd1a52c` preview+manifest 0.2.0 → `f1b2a2f` README/NOTICE → `b3d7b03` review → `14a19fc` verify → `75eae03` 验收报告/PROGRESS 定稿。
 - 改完代码/文档请提交，并在 `PROGRESS.md` 流水里记：改了什么、commit hash、验证数字。不要 amend 已存在历史（评审结论绑定具体 hash）。
@@ -525,8 +525,8 @@ foreach ($f in $filesA) {
 
 | 位置 | 内容 | 是否随仓库/分发 | 说明 |
 |---|---|---|---|
-| `D:\remove\.team\` | 团队过程证据：architect 设计/公式、builder 截图/矩阵、reviewer/verifier 探针与报告 | **否**（不入 git） | 迁移到另一台机器时可能丢失；关键结论已回写 `docs/reviews/` 与验收报告。WCAG 脚本在 `.team\verifier\tools\check_contrast.py`，如缺失需自写。 |
-| `D:\remove\_upstream\dsh-skins` | skin-center 源码克隆（BSD-3；`contracts/official-tokens-v1.json` 335 白名单、schema、65 套内置皮肤参考） | **否** | 335 白名单与 manifest schema 的出处；`check_skin`/`gen_skin_css` 优先从这里读。 |
+| `<team>\` | 团队过程证据：architect 设计/公式、builder 截图/矩阵、reviewer/verifier 探针与报告 | **否**（不入 git） | 迁移到另一台机器时可能丢失；关键结论已回写 `docs/reviews/` 与验收报告。WCAG 脚本在 `.team\verifier\tools\check_contrast.py`，如缺失需自写。 |
+| `<upstream>\dsh-skins` | skin-center 源码克隆（BSD-3；`contracts/official-tokens-v1.json` 335 白名单、schema、65 套内置皮肤参考） | **否** | 335 白名单与 manifest schema 的出处；`check_skin`/`gen_skin_css` 优先从这里读。 |
 | `%USERPROFILE%\.dsh\` | DSH home：凭据、profile、已装插件、`skins/nightcord-at-25`、`skin-center-active.json` | **否** | GUI 认证与部署目标；secret 绝不写进仓库/报告。 |
 | `D:\dsh\resources\app.asar` | DSH 桌面程序（0.2.2-rc.5） | **否** | 只读；可 `tools/asar_extract.py` 查宿主源码，不改。 |
 | `refs/`（仓库内，gitignore） | 内部参考图（Discord 截图、PJSK 截帧）与说明 | **不进 git、不进分发** | 只作内部分析；`skin/` 不含任何官方素材。 |
@@ -542,11 +542,11 @@ foreach ($f in $filesA) {
 1. 读：本文件 → `README.zh.md` → `PROGRESS.md` → `docs/design-facts.md`（至少 §P1.12 / §P2）→ `docs/token-map.md §0`。
 2. 确认环境：
    ```powershell
-   cd D:\remove\dsh-nightcord-skin
+   cd <repo>
    git log -1 --oneline; git status --short; git tag
    python --version; node --version
    Test-Path "$env:USERPROFILE\.dsh\.credentials.yaml"
-   Test-Path "D:\remove\_upstream\dsh-skins\contracts\official-tokens-v1.json"
+   Test-Path "<upstream>\dsh-skins\contracts\official-tokens-v1.json"
    Test-Path "$env:USERPROFILE\.dsh\skins\nightcord-at-25\skin.json"
    ```
 3. 跑静态基线：`check_skin` / `test_skin` / `gen --check`（期望 PASS；4 条已知 WARN）。
@@ -600,7 +600,7 @@ foreach ($f in $filesA) {
 ### 14.2 常用命令
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 
 # 静态
 python tools\check_skin.py --skin skin

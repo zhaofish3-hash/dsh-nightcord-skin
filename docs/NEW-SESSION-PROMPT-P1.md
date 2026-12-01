@@ -6,14 +6,14 @@
 
 DSH「25时、Nightcord见。」皮肤项目，接手继续。先读这三份，再动手：
 
-1. `D:\remove\dsh-nightcord-skin\docs\HANDOFF-P1.md`（交接文档：环境、已交付、恢复清单、口径、工具、风险）
-2. `D:\remove\dsh-nightcord-skin\PROGRESS.md` 的「暂停点」一节
-3. `D:\remove\dsh-nightcord-skin\docs\design-facts.md` 的 §P1 与 `docs\token-map.md` §0
+1. `<repo>\docs\HANDOFF-P1.md`（交接文档：环境、已交付、恢复清单、口径、工具、风险）
+2. `<repo>\PROGRESS.md` 的「暂停点」一节
+3. `<repo>\docs\design-facts.md` 的 §P1 与 `docs\token-map.md` §0
 
 **一句话现状**：P0 已完成并验收（tag `p0-v0.1.0`），皮肤正在运行（active=nightcord-at-25）；P1 第一批 PASS，P1 第二批实现+评审 PASS，停在 4 条 nice-to-have 里的 N9（按钮过渡），未做最终验收；P2 未开始。
 
 **环境要点（别重查、别重装）**
-- 仓库 `D:\remove\dsh-nightcord-skin`，独立 git；当前 HEAD `0d589d8`，工作区干净；`%USERPROFILE%\.dsh\skins\nightcord-at-25` 与仓库 `skin/` 逐字节一致。
+- 仓库 `<repo>`，独立 git；当前 HEAD `0d589d8`，工作区干净；`%USERPROFILE%\.dsh\skins\nightcord-at-25` 与仓库 `skin/` 逐字节一致。
 - 皮肤中心 `@linxin666/dsh-client-ui-skin-center@0.4.22` 已装并 live；bloom 主题已临时禁用。
 - GUI 端口每次启动会变：从系统提示里抄 Web GUI URL，先 `$env:DSH_GUI_URL='http://127.0.0.1:<port>'`，所有 tools 都读它（`gui_shot.py` / `capture_screens.py` / `dump_tokens.py` / `activate_skin.py` / `verify_p0.py`）。
 - playwright 只有 python 版，脚本一律 `.py`；截图已带 `--disable-lcd-text --force-color-profile=srgb`。

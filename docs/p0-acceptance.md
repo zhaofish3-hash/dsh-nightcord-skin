@@ -3,7 +3,7 @@
 > 2026-11-27 · lead（独立复测，不采信实现者结论）
 > 判据来源：FEASIBILITY.md §10 + START-PROMPT.md §5（P0 判据 7 条）
 > 最终交付：`%USERPROFILE%\.dsh\skins\nightcord-at-25\`（skin.json / skin.css / patches.css）
-> 仓库：`D:\remove\dsh-nightcord-skin` · HEAD = `a69393f`（tag `p0-v0.1.0`）
+> 仓库：`<repo>` · HEAD = `a69393f`（tag `p0-v0.1.0`）
 
 ## 0. 一句话结论
 
@@ -16,7 +16,7 @@ P0 七条判据**全部有机器证据或截图证据**：皮肤被皮肤中心�
 | DSH | 0.2.2-rc.5 / desktop profile / 暗色偏好 |
 | 皮肤中心 | `@linxin666/dsh-client-ui-skin-center@0.4.22`（已装，live：`GET /api/skin-center/v2/active` → 200） |
 | bloom 主题 | 已临时从 bundle 列表移除（可恢复：plugin_manager 重新启用 `dsh-bloom-theme`） |
-| 皮肤目录 | `C:\Users\86136\.dsh\skins\nightcord-at-25`（`sync.ps1` 由 `skin/` 同步，逐字节一致） |
+| 皮肤目录 | `%USERPROFILE%\.dsh\skins\nightcord-at-25`（`sync.ps1` 由 `skin/` 同步，逐字节一致） |
 | active 状态 | `nightcord-at-25`（用户刷新页面即生效） |
 | GUI 访问 | Playwright + 伪造同源会话 cookie（`tools/gui_auth.py`；源码依据 `dsh-client-connection/lib/index.js` browser-auth，cookie 运行时现算、不落盘） |
 
@@ -90,7 +90,7 @@ P0 七条判据**全部有机器证据或截图证据**：皮肤被皮肤中心�
 ## 6. 复跑命令
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python tools\verify_p0.py --iter 6        # 7 项机器判据 PASS
 pwsh -NoProfile -File sync.ps1            # 仓库 skin/ → ~/.dsh/skins/nightcord-at-25
 python tools\activate_skin.py nightcord-at-25

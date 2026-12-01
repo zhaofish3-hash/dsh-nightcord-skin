@@ -1,13 +1,13 @@
 # 静态验收报告 20261127-045802
 
-- 目录：`C:\Users\86136\.dsh\skins\nightcord-at-25`（已安装）
+- 目录：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（已安装）
 - 汇总：pass=38 fail=0 warn=2 info=11
 
 - [WARN] `S1.preview` preview/ 不存在（P0 可占位，但试穿卡片会没图）
 - [WARN] `S10.hex` CSS 中 3 个基色 hex 未在 design-facts.md 出现：#182b22, #2b181d, #b49fd0
 
 ## 全部结果
-- [INFO] `S0.path` 检查目录：C:\Users\86136\.dsh\skins\nightcord-at-25（已安装）
+- [INFO] `S0.path` 检查目录：%USERPROFILE%\.dsh\skins\nightcord-at-25（已安装）
 - [PASS] `S1.required.skin.json` 存在
 - [PASS] `S1.required.skin.css` 存在
 - [PASS] `S1.forbidden.hooks.mjs` 未出现
@@ -26,7 +26,7 @@
 - [PASS] `S4.import` 无 @import
 - [PASS] `S4.remote` 无远程资源引用（$schema 元数据除外）
 - [PASS] `S4.abspath` 无绝对/越界 url()
-- [INFO] `S5.whitelist` 白名单来源=contracts:C:\Users\86136\.dsh\profiles\desktop\node_modules\@linxin666\dsh-client-ui-skin-center\contracts\official-tokens-v1.json，共 335 条
+- [INFO] `S5.whitelist` 白名单来源=contracts:%USERPROFILE%\.dsh\profiles\desktop\node_modules\@linxin666\dsh-client-ui-skin-center\contracts\official-tokens-v1.json，共 335 条
 - [INFO] `S5.exempt` token-map §E 豁免（白名单外、官方现行、走 patches.css）4 条：--dsw-alias-hovercard-bg, --dsw-alias-hovercard-label-, --dsw-alias-toast-action, --dsw-alias-tooltip-label
 - [INFO] `S5.patches.css.declared` 声明 --dsw-* 2 个，非 --dsw 自定义变量 0 个
 - [INFO] `S5.patches.css.exempt` 其中 2 个属 token-map §E 豁免：--dsw-alias-hovercard-bg, --dsw-alias-toast-action

@@ -3,7 +3,7 @@
 > 负责人：reviewer（代码评审）· 交付：`.team/reviewer/review.md`
 > 评审时间：2026-11-27 · 评审对象 HEAD：`43650a4`
 > 评审范围：`24e0d81`..`43650a4`（8 个 commit：24e0d81 / 620b508 / b808b48 / 4ac0cb8 / f29333e / 2a60c64 / 59a8e79 / 43650a4）
-> 成品：`D:\remove\dsh-nightcord-skin\skin\` = skin.json + skin.css + patches.css（3 文件），部署副本 `%USERPROFILE%\.dsh\skins\nightcord-at-25\` 与仓库逐字节一致。
+> 成品：`<repo>\skin\` = skin.json + skin.css + patches.css（3 文件），部署副本 `%USERPROFILE%\.dsh\skins\nightcord-at-25\` 与仓库逐字节一致。
 
 ## 0. 结论
 
@@ -26,12 +26,12 @@
 
 ```powershell
 # 1) 静态契约/边界/出处/版权/部署一致（自写）
-python .team\reviewer\tools\check_skin.py --skin-dir D:\remove\dsh-nightcord-skin\skin `
-  --repo D:\remove\dsh-nightcord-skin --deploy-dir "$env:USERPROFILE\.dsh\skins\nightcord-at-25" `
-  --token-file D:\remove\_upstream\dsh-skins\contracts\official-tokens-v1.json `
-  --baseline D:\remove\_upstream\dsh-skins\skins\observatory `
-  --design-facts D:\remove\dsh-nightcord-skin\docs\design-facts.md `
-  --token-map D:\remove\dsh-nightcord-skin\docs\token-map.md --json .team\reviewer\out\final-check.json
+python .team\reviewer\tools\check_skin.py --skin-dir <repo>\skin `
+  --repo <repo> --deploy-dir "$env:USERPROFILE\.dsh\skins\nightcord-at-25" `
+  --token-file <upstream>\dsh-skins\contracts\official-tokens-v1.json `
+  --baseline <upstream>\dsh-skins\skins\observatory `
+  --design-facts <repo>\docs\design-facts.md `
+  --token-map <repo>\docs\token-map.md --json .team\reviewer\out\final-check.json
 # 2) 生成器/仓库测试（builder 自己的构建+测试入口）
 python tools\gen_skin_css.py --check
 python tools\test_skin.py

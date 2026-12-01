@@ -5,7 +5,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-OUT = r"D:\remove\dsh-nightcord-skin\refs\discord\_candidates"
+OUT = r"<repo>\refs\discord\_candidates"
 PAGES = [
     "https://www.theverge.com/news/635435/discord-ui-refresh-dark-mode-new-overlay",
     "https://www.engadget.com/gaming/pc/discords-redesigned-pc-app-has-multiple-dark-modes-a-new-overlay-and-more-160019822.html",

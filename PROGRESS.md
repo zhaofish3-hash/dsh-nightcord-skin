@@ -14,7 +14,7 @@
 | 2026-11-27 | 皮肤 id 固定 `nightcord-at-25`，不复用任何工坊皮肤 id | 底稿 R5 |
 | 2026-11-27 | 只加载皮肤中心，`dsh-bloom-theme` 让位（临时禁用，可恢复） | 底稿 R4，两个主题抢 token |
 | 2026-11-27 | **token 口径（architect 拍 B+）**：skin.css 只声明 335 白名单内名字；保留底座 97 个白名单内名 + 补齐 39 个底座漏掉的官方 token（link/illustration/menu-icon/settings-card/turn-trigger/toast-label/tooltip-key-bg/state-done·idle/code-diff/file-diff/bg-layer-4/bg-document/label-error·shimmer/switch-thumb/menu-group-header-fill/onboarding-4/focus-ring-color）= **136 个唯一名，单 `:root` 块**；底座 19 个 legacy 全删（architect 在 app.asar 实测 0 命中，现行 shell 不消费）；官方现行但 335 快照没有的 2 个名（`--dsw-alias-hovercard-bg`→#1B1030、`--dsw-alias-toast-action`→#B98BC9）放 patches.css `body{}`；不补 tooltip-label | 白名单硬边界 + P0「无残留默认蓝」；color-mix 兜底只覆盖 5 组，补不到的那批必须显式给值 |
-| 2026-11-27 | **git 拓扑（Lead 拍板）**：`D:\remove\dsh-nightcord-skin\` 独立 git 仓库；父仓库由 Lead 处理；本仓 `.gitignore` 排除 `refs/`（只内部分析、不进分发） | 父仓库忽略 `*.png/assets//preview/`，会吞皮肤资产 |
+| 2026-11-27 | **git 拓扑（Lead 拍板）**：`<repo>\` 独立 git 仓库；父仓库由 Lead 处理；本仓 `.gitignore` 排除 `refs/`（只内部分析、不进分发） | 父仓库忽略 `*.png/assets//preview/`，会吞皮肤资产 |
 | 2026-11-27 | patch 里不走 `[class*=]` 哈希类名，优先 `[data-*]` 语义锚点 | 底稿 R2 |
 | 2026-11-27 | **P2 明暗双主题（Lead 拍板）**：同一皮肤单 stylesheet，`:root` = light（`#F5F5F9` 苍白淡紫底、深墨紫字 `#2A2440`，不许反色）+ `body[data-ds-dark-theme]` = dark；成员色 light 变体 **A**（`#B14A70/#6B6BB8/#A67A3F/#B26B9B`）；focus 保留 `#9B6BFF`（3.05–3.53 过 3:1）；hero 底纹 light α **.30** / dark **.08**；代码块 **方案 B**（两主题同深底 + 官方 dark shiki 9 色，light 读作「屏幕」）；manifest `preview` = 空态一对；README 放 `skin/` + 仓库根 | 用户拍板「开灯不反色」；角色不变、最小偏差；沿用 P1「语法色不映射」 |
 | 2026-11-27 | **P2 例外口径**：toast/tooltip/hovercard 两主题保持深底（官方静态浅色标签，浅底不可读）；light 下代码块 banner 标签/图标由 patches 钉 `#EDEAF7`/`#C9C2DC`（锚点 `[data-code-block-banner='true']`） | 机制约束 + 实测对比度（banner 2.13/3.47 → 11.5/16.64） |

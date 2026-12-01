@@ -9,7 +9,7 @@ PAGES = [
     "https://discord.com/download",
     "https://discord.com/nitro",
 ]
-OUT_DIR = r"D:\remove\dsh-nightcord-skin\refs\discord"
+OUT_DIR = r"<repo>\refs\discord"
 
 
 def main() -> None:

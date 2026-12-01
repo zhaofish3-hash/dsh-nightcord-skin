@@ -88,7 +88,7 @@ live computed「有规则 → CSSOM `deleteRule` 后（=宿主原值）」两列
 - 最终验收截图（1440×900）：`shots/p1b-final-hero.png`、`shots/p1b-final-session.png`
 - token 快照：`shots/tokens-p1b-final.json`（body 335 / 官方缺失 0 / 颜色语义残留 0）
 - 报告：`docs/reviews/review-p1b-final.md`（reviewer）、`docs/reviews/verifier-p1b-final.md`（verifier A–J）
-- 过程证据（`D:\remove\.team`，不进分发）：builder `p1b-n9.md`、`n9-matrix.json`、`n9-live-final.json`；verifier `reports/final/`（`p1b-final.json`、`probe-p1b-final.json`、`tokens-p1b-final.residual.json`、`contrast-p1b-final.json`、`evidence-static.txt`）；边界/对照图 `.team/verifier/shots/p1b-final/`
+- 过程证据（`<team>`，不进分发）：builder `p1b-n9.md`、`n9-matrix.json`、`n9-live-final.json`；verifier `reports/final/`（`p1b-final.json`、`probe-p1b-final.json`、`tokens-p1b-final.residual.json`、`contrast-p1b-final.json`、`evidence-static.txt`）；边界/对照图 `.team/verifier/shots/p1b-final/`
 
 ## 5. 独立验收（verifier，已回填）
 

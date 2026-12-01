@@ -1,7 +1,7 @@
 # P2 复审报告（明暗双主题 + preview + README）· task-11
 
 > 负责人：reviewer-p2 · 复审时间：2026-11-27 22:45–23:16
-> 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 复审对象 HEAD **`f1b2a2f`**（工作区干净，核对时 `git status --porcelain` 空）
+> 仓库：`<repo>`（独立 git）· 复审对象 HEAD **`f1b2a2f`**（工作区干净，核对时 `git status --porcelain` 空）
 > 复审范围（P2 全量增量，按 commit）：`5bd90aa` / `e6fd48f`（architect docs）→ `fb4548a` / `23b9e57` / `05470fc`（builder 实现）→ `c8d10a4`（architect v2.5.2 登记）→ `fd1a52c`（preview + manifest 0.2.0）→ `f1b2a2f`（README + NOTICE）
 > 依据：task-11 判据、`docs/p2-delivery-spec.md`、`docs/design-facts.md` v2.5.2、`docs/token-map.md`/`.json` v2.0、Lead 拍板 4 项
 > 环境：DSH 0.2.2-rc.5 + skin-center 0.4.22 · GUI `http://127.0.0.1:59165` · skin=`nightcord-at-25`（live `data-dsh-skin` 实测）· playwright python · **交付时 GUI 已恢复 dark（实测 `data-ds-theme-source=dark`、body 有 `data-ds-dark-theme`）**
@@ -17,7 +17,7 @@
 
 ```powershell
 $env:DSH_GUI_URL='http://127.0.0.1:59165'
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 python tools\check_skin.py --skin skin        # PASS 0 error（4 条白名单 WARN）
 python tools\test_skin.py                     # 32 通过 / 0 失败
 python tools\gen_skin_css.py --check          # PASS 139×2 / 字节可复现
@@ -26,17 +26,17 @@ python tools\dump_tokens.py --theme light --out .team\reviewer\out\tokens-p2-lig
 python tools\classify_residual.py .team\reviewer\out\tokens-p2-dark.residual.json
 python tools\classify_residual.py .team\reviewer\out\tokens-p2-light.residual.json
 # reviewer 独立探针（全部只读：不改 skin/、不改 docs/、不改会话内容；主题切换走 tools/gui_theme.py，light 跑完自动恢复 dark）
-python D:\remove\.team\reviewer\tools\check_static_p2.py       # 静态纪律 + 双块 + 生成器字节复现
-python D:\remove\.team\reviewer\tools\p2_wcag.py               # WCAG token 模型 + light 实际口径校正
-python D:\remove\.team\reviewer\tools\check_doc_wcag.py        # design-facts §P2.3 声称值 108 条复算
-python D:\remove\.team\reviewer\tools\probe_p2_live.py --theme dark
-python D:\remove\.team\reviewer\tools\probe_p2_live.py --theme light
-python D:\remove\.team\reviewer\tools\probe_p2_final.py        # 收尾：主题已恢复 dark / CSSOM / reduced-motion
-python D:\remove\.team\reviewer\tools\probe_cssom_rules.py / dbg_skin_sheets.py   # scope 后的 patches 规则
-python D:\remove\.team\reviewer\tools\probe_tooltip_live.py --theme dark|light     # 真实 tooltip（role=tooltip）
-python D:\remove\.team\reviewer\tools\check_preview.py         # 4 图 + manifest schema + PNG→JPG
-python D:\remove\.team\reviewer\tools\check_catalog.py         # catalog / preview HTTP
-python D:\remove\.team\reviewer\tools\p2_pixel_stats.py        # §P2.4 截图亮度（我的截图）
+python <team>\reviewer\tools\check_static_p2.py       # 静态纪律 + 双块 + 生成器字节复现
+python <team>\reviewer\tools\p2_wcag.py               # WCAG token 模型 + light 实际口径校正
+python <team>\reviewer\tools\check_doc_wcag.py        # design-facts §P2.3 声称值 108 条复算
+python <team>\reviewer\tools\probe_p2_live.py --theme dark
+python <team>\reviewer\tools\probe_p2_live.py --theme light
+python <team>\reviewer\tools\probe_p2_final.py        # 收尾：主题已恢复 dark / CSSOM / reduced-motion
+python <team>\reviewer\tools\probe_cssom_rules.py / dbg_skin_sheets.py   # scope 后的 patches 规则
+python <team>\reviewer\tools\probe_tooltip_live.py --theme dark|light     # 真实 tooltip（role=tooltip）
+python <team>\reviewer\tools\check_preview.py         # 4 图 + manifest schema + PNG→JPG
+python <team>\reviewer\tools\check_catalog.py         # catalog / preview HTTP
+python <team>\reviewer\tools\p2_pixel_stats.py        # §P2.4 截图亮度（我的截图）
 ```
 
 ## 2. 静态契约 / commit 范围（独立实跑，非转述）
@@ -232,7 +232,7 @@ light 抽样值与 Lead 拍板一致：bg-base `#F5F5F9`、label-primary `#2A244
    - `docs/p2-delivery-spec.md:149` 写「JPG **quality 90**」，实际 `capture_preview.py` 用 **q100 + 4:4:4**（体积仍落 150–450KB，无质量问题）；
    - `docs/p2-delivery-spec.md:150` 建议长对话场景用「【任务】DSH…」会话，实际用演示会话「25分钟倒计时Python程序」（构图/可读性更好，已归档清理）。
    建议：spec 改为 q100/4:4:4 并注明「实现用演示会话（已归档）」；或至少在 spec 标「实现偏差见 builder 报告」。
-5. **preview 商店图内容暴露本地会话标题/路径（隐私向，非阻断）**：4 张图侧栏可见用户真实会话标题（`DSH Nightcord 皮肤 P1 收…`、`复用PPTX…`、`凌晨一点空房间对话` 等）与演示会话名「25分钟倒计时Python程序」；长对话正文可见内部路径 `D:\remove\empty_room_countdown.py` 和「git/index.lock」自述（Lead 已知该句为真实内容、已记 nice-to-have）。若这批图用于对外商店/分发，建议：裁掉或模糊侧栏会话区、或换干净 profile 拍空态；不裁也不影响验收（当前是真实自拍界面、不含 secret）。
+5. **preview 商店图内容暴露本地会话标题/路径（隐私向，非阻断）**：4 张图侧栏可见用户真实会话标题（`DSH Nightcord 皮肤 P1 收…`、`复用PPTX…`、`凌晨一点空房间对话` 等）与演示会话名「25分钟倒计时Python程序」；长对话正文可见内部路径 `<work>\empty_room_countdown.py` 和「git/index.lock」自述（Lead 已知该句为真实内容、已记 nice-to-have）。若这批图用于对外商店/分发，建议：裁掉或模糊侧栏会话区、或换干净 profile 拍空态；不裁也不影响验收（当前是真实自拍界面、不含 secret）。
 
 ## 13. 未覆盖 / 交 verifier 的复测重点
 

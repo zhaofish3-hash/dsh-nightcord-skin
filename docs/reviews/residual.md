@@ -1,5 +1,5 @@
 # 默认色残留报告 20261127-045814
-- 皮肤：'nightcord-at-25'   快照：`D:\remove\.team\verifier\reports\round-final/tokens-final.json`   基线：`D:\remove\.team\verifier\tools\..\data\tokens-default-dark.json`
+- 皮肤：'nightcord-at-25'   快照：`<team>\verifier\reports\round-final/tokens-final.json`   基线：`<team>\verifier\tools\..\data\tokens-default-dark.json`
 - R1 token 值仍等于默认主题（颜色类）：**0** 条
 - R1 token 值仍等于默认主题（字体/圆角等元数据类型）：191 条（允许）
 

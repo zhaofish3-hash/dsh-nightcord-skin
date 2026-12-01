@@ -1,6 +1,6 @@
 # WCAG 对比度验收 20261127-045844
-- 被测快照：`D:\remove\.team\verifier\reports\round-final/tokens-final.json`  skin='nightcord-at-25' dark=True
-- 基线快照：`D:\remove\.team\verifier\tools\..\data\tokens-default-dark.json`
+- 被测快照：`<team>\verifier\reports\round-final/tokens-final.json`  skin='nightcord-at-25' dark=True
+- 基线快照：`<team>\verifier\tools\..\data\tokens-default-dark.json`
 - 阈值：正文 4.5:1；大字/图标/信息性边界 3.0:1
 - 汇总：required-fail=0 / pass=40 / observe=2 / skip=0；基线自身 required 违规 3 条；劣化于基线 17 条
 

@@ -1,7 +1,7 @@
 """probe: 进 Sekai Viewer「组合剧情」→ 25 时，列剧集并截图。"""
 from playwright.sync_api import sync_playwright
 
-OUT_LIST = r"D:\remove\dsh-nightcord-skin\refs\sekai_unit_list_25ji.png"
+OUT_LIST = r"<repo>\refs\sekai_unit_list_25ji.png"
 
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)

@@ -2,7 +2,7 @@
 import sys
 from playwright.sync_api import sync_playwright
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else r"D:\remove\dsh-nightcord-skin\refs\probe_unit_list.png"
+OUT = sys.argv[1] if len(sys.argv) > 1 else r"<repo>\refs\probe_unit_list.png"
 
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)

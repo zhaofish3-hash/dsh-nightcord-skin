@@ -1,7 +1,7 @@
 # 交接文档 · DSH「25时、Nightcord见。」皮肤（P0 完成 / P1 进行中）
 
 > 写于 2026-11-27 19:3x · lead · 供新会话接手
-> 仓库：`D:\remove\dsh-nightcord-skin`（独立 git）· 暂停点 HEAD `0d589d8`
+> 仓库：`<repo>`（独立 git）· 暂停点 HEAD `0d589d8`
 > 规格文档（唯一事实源）：`docs/token-map.md`（v1.2 冻结）· `docs/design-facts.md`（v2.4.1）· `PROGRESS.md`（含「暂停点」一节）
 
 ---
@@ -118,7 +118,7 @@ P0 暗色皮肤已完成并验收（tag `p0-v0.1.0`），正在跑的环境就�
 ## 9. 一句话开工
 
 ```powershell
-cd D:\remove\dsh-nightcord-skin
+cd <repo>
 $env:DSH_GUI_URL='http://127.0.0.1:<本会话端口>'
 python tools\gui_shot.py shots\_hello.png       # 能出图 = 环境活着
 git log --oneline -5 ; Get-Content PROGRESS.md -Tail 30
