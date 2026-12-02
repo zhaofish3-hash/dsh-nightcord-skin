@@ -125,12 +125,13 @@
       "item": "focus-ring-color light 值",
       "status": "decided-by-lead",
       "date": "2026-11-27",
-      "decided": "保留 #9B6BFF（值不变）",
+      "decided": "light 保留 #9B6BFF；dark 改 #D9CCFF（2026-12-03 整改）",
       "values": [
-        "#9B6BFF"
+        "#9B6BFF",
+        "#D9CCFF"
       ],
-      "rationale": "3.05–3.37 过 WCAG 1.4.11 的 3:1；维持「焦点只给 #9B6BFF」的已定口径，不为余量改值。",
-      "affects": "无改动（token 值 = dark 值）"
+      "rationale": "light #9B6BFF 对 light 三面 3.05–3.37，过 WCAG 1.4.11 的 3:1；dark 原值对 P3 紫阶暗面只 2.41（P600）/1.55（P400）/1.78（#884499）/3.16（P700）/2.11（P500），除 P700 外全不过 3:1 → dark 改 #D9CCFF：5.70/3.66/4.21/7.46/4.98，五个暗面全过（P400 余量 0.66）。",
+      "affects": "token-map dark 值 + 生成的 skin.css（light 不变）。宿主 app.asar 实测 247 处引用：243 处在焦点样式（outline/outline-color 211、box-shadow 28、border-color 2、::before 背景 2），另 4 处 = 2 条文档串 + 2 条 pointer 模态把环置 transparent 的抑制规则 → 全是焦点语义，无装饰用途，改 dark 值不波及非焦点外观。"
     },
     {
       "id": "hero-alpha",
@@ -1078,9 +1079,9 @@
     },
     "--dsw-focus-ring-color": {
       "light": "#9B6BFF",
-      "dark": "#9B6BFF",
-      "role": "键盘焦点环（light 值 = dark 值，Lead 已拍板保留）",
-      "source": "【有据】焦点辅助紫 #9B6BFF（Lead 拍板保留，值不变；light 3.05–3.37:1，§I）",
+      "dark": "#D9CCFF",
+      "role": "键盘焦点环（light #9B6BFF / dark #D9CCFF）",
+      "source": "【有据】焦点辅助紫 #9B6BFF（light 保留，3.05–3.37:1）；dark 2026-12-03 整改为 #D9CCFF（对 P700/P600/P500/P400/#884499 = 7.46/5.70/4.98/3.66/4.21，§P10）",
       "section": "B5"
     },
     "--dsw-mask-blur": {
