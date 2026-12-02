@@ -49,7 +49,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 
 ### 1.3 当前交付物
 
-`skin/` 目录（**15 个文件**，其中 13 个为纯 CSS 分发物——含 `LICENSE` / `NOTICE`，2 个为 P9 受信通道）：
+`skin/` 目录（main = **13 个文件**的纯 CSS 公开版，含 `LICENSE` / `NOTICE`；`v0.5.0` 分支另加 `hooks.mjs` + provenance，共 15）：
 
 ```
 skin/skin.json                 manifest v2，version 0.5.0，preview 空态一对，attribution，facets.client
@@ -66,7 +66,7 @@ skin/preview/dark-long.jpg     395.3 KB
 skin/README.md + README.zh.md  分发说明（中英）
 ```
 
-部署副本：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（与仓库 `skin/` **逐字节一致**，15 文件 SHA256 全同）。
+部署副本：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（等于 `v0.5.0` 分支的 15 文件；与 main 的 13 文件逐字节一致，多出 hooks + provenance）。
 
 **两个分发包**（`dist/`，不入库）：
 

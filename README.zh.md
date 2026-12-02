@@ -12,7 +12,8 @@
 
 ## 是什么
 
-一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的**纯资产皮肤**（无构建、无远程资源；含一份受信 `hooks.mjs`）。
+一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的**纯 CSS 皮肤**（无构建、无 JS、无 hooks、无远程资源）。
+本分支 `main` 是 v0.4.0 公开版；三色点一键换肤在 `v0.5.0` 分支。
 气质取材自 25 时（Nightcord）的「空 SEKAI」：深紫夜色、细线、大留白；白天的版本是同一间房间开了灯——
 `#F5F5F9` 苍白淡紫底、深墨紫字，**不反色**。
 
@@ -45,6 +46,16 @@
 2. GUI → 设置 → Web 扩展 → 皮肤（Skin Center）→ 选中「25时·Nightcord见」→ 应用；
 3. 切换明暗：设置 → 通用设置 → 外观 → 浅色 / 深色 / 跟随系统（皮肤跟随宿主主题）。
 
+## 分支
+
+| 分支 | 内容 | 用途 |
+|---|---|---|
+| `main` | v0.4.0 公开版：13 个文件，纯 CSS，无 JS | 对外分享 / 分发 |
+| `v0.5.0` | 同一套皮肤 + `hooks.mjs` + **自签**的 `dsh-market.provenance.json` | 本机自用 |
+
+`hooks.mjs` 把标题栏三色点变成一键换暗/亮的按钮。宿主对用户目录皮肤的 hooks 有信任门禁，
+本仓库的锁是**自签**的——不等于经过官方市场审查，所以它单独放一个分支，不随 Release 下载。
+
 ## 目录结构
 
 ```
@@ -52,8 +63,6 @@ skin/               皮肤本体（可直接分发）
   skin.json         清单 v2：明暗说明、preview 空态一对、attribution、facets.client（P9）
   skin.css          生成物：:root（light 139 条）+ body[data-ds-dark-theme]（dark 139 条）
   patches.css       L3 结构补丁（light 基础 + dark 覆盖，无 [class*=] 哈希类名）
-  hooks.mjs         P9 受信脚本：三色点一键切换宿主明暗（唯一 JS 通道）
-  dsh-market.provenance.json  可执行身份锁（宿主 hooks 信任门禁需要，自签）
   assets/           自绘 empty-sekai.svg（空态线稿，17,316 B）+ nightcord-moon.svg（月牙笑脸）
   preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
   LICENSE           本项目 BSD 3-Clause 许可原文（随皮肤分发）
@@ -125,14 +134,14 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 
 | | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
 |---|---|---|
-| 标签 | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
+| 分支 | `main`（本分支） | `v0.5.0` |
 | 文件数 | **13**（纯 CSS） | **15**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
 | 主题切换 | 跟随宿主外观设置 | **三色点一键切换暗/亮** |
 | 适合 | **对外分发 / 分享** | **本机自用** |
 
 ```powershell
 # 打 v0.4.0 分发版（从 git 标签复现，不动工作区与当前安装版）
-python tools/release.py pack --ref p4-v0.4.0-sanitized
+python tools/release.py pack --ref main
 
 # 装指定版本
 python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip

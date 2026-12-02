@@ -14,6 +14,7 @@
 |---|---|
 | 当前远程 | `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`（公开） |
 | 远端内容 | 只有 `main` 一条线性历史，起点是**脱敏快照**；本地开发史不在远端 |
+| 分支布局 | `main` = **v0.4.0 公开版**（13 文件，纯 CSS）；`v0.5.0` = 自用版（15 文件，含 hooks + 自签 provenance） |
 | 本地分支 | `main`（完整开发史，**不推**）/ `public`（对外快照，最新一条已在远端） |
 | 标签 | 本地 `p0-v0.1.0` / `p2-v0.2.0` / `p4-v0.4.0` / `p9-v0.5.0` —— **不推**（指向的旧提交里带真实截图） |
 | 分发包 | `dist/nightcord-at-25-v0.4.0.zip`（13 文件，纯 CSS，无 hooks，含 LICENSE/NOTICE） |

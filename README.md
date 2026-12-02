@@ -12,8 +12,8 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## What this is
 
-A **pure-asset (CSS + one trusted `hooks.mjs`) skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no JS, no hooks,
-no remote resources. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
+A **pure-CSS skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — no JS, no hooks, no remote
+resources. This branch (`main`) is the v0.4.0 public build; the one-click theme toggle lives on branch `v0.5.0`. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
 generous whitespace. The daytime variant is the same room with the lights on — pale `#F5F5F9` lavender-grey
 ground with deep ink-purple text, **not an inverted dark theme**.
 
@@ -54,6 +54,18 @@ Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 2. GUI → Settings → Web Extensions → Skin Center → select "25时·Nightcord见" → Apply;
 3. Switch light/dark: Settings → General → Appearance → Light / Dark / Follow system (the skin follows the host).
 
+## Branches
+
+| Branch | Contents | Use |
+|---|---|---|
+| `main` | v0.4.0 public build — 13 files, pure CSS, no JS | share / distribute |
+| `v0.5.0` | the same skin + `hooks.mjs` + a **self-signed** `dsh-market.provenance.json` | this machine only |
+
+`hooks.mjs` turns the title-bar three dots into a one-click dark/light toggle. The host refuses to run hooks
+from a user-directory skin unless the executable identity is pinned, and the lock in this repo is
+self-signed — it does **not** mean the skin passed an official marketplace review. That is why it lives on
+a separate branch and is not part of the release download.
+
 ## Layout
 
 ```
@@ -61,8 +73,6 @@ skin/               The skin itself (distributable as-is)
   skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution, facets.client (P9)
   skin.css          Generated: :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 decls)
   patches.css       L3 structural patches (light base + dark override, no [class*=] hash classes)
-  hooks.mjs         P9 trusted script: one-click dark/light toggle on the three dots (the only JS channel)
-  dsh-market.provenance.json  Executable-identity lock (host hooks trust gate; self-signed)
   assets/           Self-drawn empty-sekai.svg (17,316 B) + nightcord-moon.svg (crescent face)
   preview/          4 previews at 1440×900: light/dark × empty/long conversation
   LICENSE           BSD 3-Clause licence of this project (ships with the skin)
@@ -136,7 +146,7 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 
 | | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
 |---|---|---|
-| Tag | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
+| Branch | `main` (this branch) | `v0.5.0` |
 | Files | **13** (pure CSS) | **15** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
 | Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
 | Best for | **sharing / distribution** | **this machine** |
@@ -144,7 +154,7 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 ```powershell
 # Pack the v0.4.0 distributable (reproduced from the git tag; leaves the worktree and the
 # installed build untouched)
-python tools/release.py pack --ref p4-v0.4.0-sanitized
+python tools/release.py pack --ref main
 
 # Install a specific build
 python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
