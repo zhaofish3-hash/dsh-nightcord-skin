@@ -68,7 +68,7 @@ refs/               内部参考图（.gitignore，不随仓库与皮肤分发�
 
 ```powershell
 python tools\check_skin.py --skin skin          # 契约校验（manifest / token 白名单 / URL / 计数）
-python tools\test_skin.py                       # 本地断言（32 项）
+python tools\test_skin.py                       # 本地断言（38 项）
 python tools\gen_skin_css.py --check            # skin.css 与 token-map.json 逐字节一致
 python tools\gen_skin_css.py                    # 由 docs/token-map.json v2.0 重新生成双块 skin.css
 python tools\dump_tokens.py --theme dark|light  # token 快照（官方缺失 / 颜色语义残留）
@@ -123,14 +123,14 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 
 | | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
 |---|---|---|
-| 标签 | `p4-v0.4.0` | `p9-v0.5.0` |
+| 标签 | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
 | 文件数 | **11**（纯 CSS） | **13**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
 | 主题切换 | 跟随宿主外观设置 | **三色点一键切换暗/亮** |
 | 适合 | **对外分发 / 分享** | **本机自用** |
 
 ```powershell
 # 打 v0.4.0 分发版（从 git 标签复现，不动工作区与当前安装版）
-python tools/release.py pack --ref p4-v0.4.0
+python tools/release.py pack --ref p4-v0.4.0-sanitized
 
 # 装指定版本
 python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
@@ -151,9 +151,16 @@ python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
 | P0 | 暗色配色皮（139 token / 双零残留） | **PASS**，tag `p0-v0.1.0` |
 | P1 | 25:00 / 输入卡线 / 用户轮条 / 成员点 / 空态母题 / 微动效 / shiki 前景 | **PASS**（批次1 22/22；批次2 A–J 全过） |
 | P2 | 明暗双主题 + 4 张 preview + README / 非官方声明 / attribution | **PASS**（A–J 全过；`docs/p2-acceptance.md`） |
-| P3 | 官方实测紫阶重铸 dark + Nightcord 母题层（三色点 / 描边语法 / 「>」分组 / 官方字体栈 / 缺口环） | 实现完成，静态 32/32、双主题 live 核对通过（依据 `docs/design-facts.md §P3`） |
+| P3 | 官方实测紫阶重铸 dark + Nightcord 母题层（三色点 / 描边语法 / 「>」分组 / 官方字体栈 / 缺口环） | 实现完成，静态 38/38、双主题 live 核对通过（依据 `docs/design-facts.md §P3`） |
 | P4 | 侧栏字标替换为 `nightcord`（先判定来源：宿主字标是矢量图 → CSS 原位生成纯文本） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P4` |
 | P5 | 三日月图标（自绘资产）+ 空态标题换成官方原文「25時、ナイトコードで」 | 两轮验收通过，依据 `docs/design-facts.md §P5` |
 | P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
 
 版本 `skin.json` = `0.5.0`（P9 三色点一键换肤）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
+
+## 许可证
+
+[BSD 3-Clause](LICENSE) © 2026 zhaofish3-hash（25ji skin project）。
+
+底座 observatory 部分保留其 BSD-3 声明，全文见 [`NOTICE`](NOTICE)。
+PJSK 及其角色、名称归其权利人所有；本项目为非官方同人作品，与 SEGA / Colorful Palette / DeepSeek 无关联。
