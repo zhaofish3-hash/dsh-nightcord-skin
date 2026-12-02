@@ -45,7 +45,21 @@ ground with deep ink-purple text, **not an inverted dark theme**.
   `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the secondary
   violet `#9B6BFF` is for focus only.
 
-## Install
+### Quick install (recommended)
+
+Grab `nightcord-at-25-v<version>-setup.zip` from [Releases](https://github.com/zhaofish3-hash/dsh-nightcord-skin/releases), unzip it anywhere and double-click
+`install.cmd`. It copies the skin to `%USERPROFILE%\.dsh\skins\nightcord-at-25` and unpacks the bundled
+**Skin Center** plugin (Apache-2.0, third-party) to
+`%USERPROFILE%\.dsh\bundles\@linxin666\dsh-client-ui-skin-center`, so nothing else needs downloading.
+Then, inside DSH:
+
+1. **Settings → Plugins → Add plugin** → pick that `dsh-client-ui-skin-center` folder
+   (skip this if Skin Center is already installed);
+2. **Settings → Skin Center** → "25时·Nightcord见" → Apply.
+
+Already have Skin Center? The plain `nightcord-at-25-v<version>.zip` (skin only, 13 files) is enough.
+
+## Install (manual)
 
 Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 [`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`.

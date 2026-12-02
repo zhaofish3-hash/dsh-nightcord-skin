@@ -37,7 +37,19 @@
 - **token 纪律**：`skin.css` 只声明官方 335 白名单内的 139 个 token，不新增 `--dsw-*` 名字。
 - 主强调 `#884499` 只给选中态 / 当前项 / 徽标；辅助紫 `#9B6BFF` 只给焦点。
 
-## 安装
+### 一键安装（推荐）
+
+从 [Releases](https://github.com/zhaofish3-hash/dsh-nightcord-skin/releases) 下载 `nightcord-at-25-v<版本>-setup.zip`，完整解压后双击 `install.cmd`：
+它会把皮肤放进 `%USERPROFILE%\.dsh\skins\nightcord-at-25`，并把随包的**皮肤中心**插件（Apache-2.0，第三方）
+解到 `%USERPROFILE%\.dsh\bundles\@linxin666\dsh-client-ui-skin-center`，不用另外下载任何东西。
+然后在 DSH 里点两下：
+
+1. **设置 → 插件 → 添加插件** → 选上面那个 `dsh-client-ui-skin-center` 目录（已装皮肤中心就跳过）；
+2. **设置 → 皮肤中心** → 「25时·Nightcord见」→ 应用。
+
+已经装了皮肤中心的，用 `nightcord-at-25-v<版本>.zip`（只有皮肤，13 个文件）就够。
+
+## 手动安装
 
 前置：DSH Web GUI（实测 `0.2.2-rc.5`）+ 皮肤中心
 [`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`。
