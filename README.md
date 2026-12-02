@@ -172,7 +172,7 @@ FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
 | P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
 
-`skin.json` version `0.5.0` (P9 three-dot theme toggle). Code and palette are this project's own; BSD-3 base portion
+`skin.json` version `0.5.1` (P9 three-dot theme toggle; 0.5.1 = dark focus ring `#D9CCFF` + colour reclaim + gates). Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.
 
 ## License

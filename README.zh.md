@@ -158,7 +158,7 @@ python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
 | P5 | 三日月图标（自绘资产）+ 空态标题换成官方原文「25時、ナイトコードで」 | 两轮验收通过，依据 `docs/design-facts.md §P5` |
 | P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
 
-版本 `skin.json` = `0.5.0`（P9 三色点一键换肤）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
+版本 `skin.json` = `0.5.1`（P9 三色点一键换肤；0.5.1 = dark 焦点环 `#D9CCFF` + 颜色回收 + 门禁）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
 
 ## 许可证
 

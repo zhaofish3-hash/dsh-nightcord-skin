@@ -591,7 +591,7 @@ body[data-ds-dark-theme] [data-dsh-surface='sidebar'] [data-window-drag='true']:
    几何与 §26 的 ::after 完全一致（right:36px / top:50% / 27×7）→ 零位移。
    命中区：按钮盒只有 7px 高（就是三颗点），点不准 → 用 ::before 向外扩到 39×21，
    伪元素上的点击仍派发给按钮本体（浏览器行为），视觉盒完全不变。
-   焦点环：走 token --dsw-focus-ring-color（§P2.5 #15 口径：焦点只给 #9B6BFF）。 */
+   焦点环：走 token --dsw-focus-ring-color（0.4.1 起 light #9B6BFF / dark #D9CCFF）。 */
 body [data-nightcord-theme-toggle] {
   position: absolute;
   right: 36px;
@@ -636,7 +636,7 @@ body [data-nightcord-theme-toggle]:hover {
   filter: brightness(1.18);
 }
 
-/* 焦点环：走 token，深浅主题同值 #9B6BFF（light 3.05–3.37:1，过 3:1） */
+/* 焦点环：走 token，light #9B6BFF（3.05–3.37）/ dark #D9CCFF（3.66–7.46），过 3:1 */
 body [data-nightcord-theme-toggle]:focus-visible {
   outline: 2px solid var(--dsw-focus-ring-color);
   outline-offset: 2px;
