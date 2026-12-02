@@ -42,8 +42,10 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #f5f5f9;
-  background-image: radial-gradient(120% 80% at 50% -8%, #FCFBFF 0%, #F7F6FA 38%, #F5F5F9 72%);
+  /* 0.4.1：底色与渐变末端都走 --dsw-alias-bg-base（live 实测 body 祖先可解析到 ::after），
+     不再写死 #F5F5F9 —— 与 token 同值的硬编码由 tools/lint_patches_colors.py 兜住。 */
+  background-color: var(--dsw-alias-bg-base);
+  background-image: radial-gradient(120% 80% at 50% -8%, #FCFBFF 0%, #F7F6FA 38%, var(--dsw-alias-bg-base) 72%);
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
@@ -52,8 +54,9 @@ body[data-ds-dark-theme]::after {
   /* P3：暗色画布换成官方实测紫阶（§P3.1）。实测：消息区 #4F4869、侧栏/标题栏/输入条 #3E365A。
      画布 = 主区（消息区色 P600），侧栏由 --dsw-specific-sidebar-fill 单独刷 P700。
      顶光形状与 light 侧一致（120% 80% at 50% -8%），只换色。 */
-  background-color: #4f4869;
-  background-image: radial-gradient(120% 80% at 50% -8%, #544d70 0%, #4f4869 38%, #453e63 72%);
+  /* 0.4.1：画布色走 --dsw-alias-bg-base（live 实测解析成功），中间 stop 与底色同源。 */
+  background-color: var(--dsw-alias-bg-base);
+  background-image: radial-gradient(120% 80% at 50% -8%, #544d70 0%, var(--dsw-alias-bg-base) 38%, #453e63 72%);
 }
 
 /* ── 3. 用户开壁纸时让出画布（加载器自己打 data-we-wallpaper / data-dsh-backdrop-active）
@@ -128,14 +131,17 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] {
 
 /* ── 8. 文本选区：强调色 30%
    依据：design-facts §1.4 / §5 #5 `#8844994D`（30%）。两主题同值（§P2.5 #8：
-   同 alpha 档落在浅底上合成 #D8C2DF，ink-1 上 8.91:1，不用另造第二套）。 */
+   同 alpha 档落在浅底上合成 #D8C2DF，ink-1 上 8.91:1，不用另造第二套）。
+   0.4.1：改走 --dsw-alias-bg-multi-select（两主题都是 #8844994D，等价回收）。 */
 body ::selection {
-  background-color: #8844994d;
+  background-color: var(--dsw-alias-bg-multi-select);
 }
 
 /* ── 9. 滚动条：light 用墨 40%、dark 用 ink-3 40%（§P2.5 #9：浅底上浅灰看不见）
    依据：design-facts §1.2 / §5 #6；light `#2A244066` / dark `#9C93B866`，同 alpha 档。
-   P3：dark 的 ink-3 换成官方 P100 #D7D4E2 → 滚动条跟着换 #D7D4E866（否则还是旧灰紫）。 */
+   P3：dark 的 ink-3 换成官方 P100 #D7D4E2 → 滚动条跟着换 #D7D4E866（否则还是旧灰紫）。
+   0.4.1 决策：light 的 #2A244066 保持字面量、不换 --dsw-alias-bg-mask-3 —— 语义是
+   「墨 40% 滚动条」而非遮罩，换 token 只是碰巧等价；已在 tools/patches-color-allowlist.txt 登记。 */
 body * {
   scrollbar-color: #2a244066 transparent;
 }
@@ -259,13 +265,15 @@ body [data-composer-card='true']:focus-within {
    2px/#884499 来自底稿 §7.2 原文；§P2.5 #16：light 对 bg-1 6.01:1，两主题同值不改。
    P3（§P3.4）：dark 画布换成官方紫后，#884499 对输入卡底 P700 只有 1.78:1（几乎看不见）
    → dark 改用本皮肤自己的 accent-ink 档 #D9B0E6（对 P700 6.01:1，色相仍是强调紫，
-   不引入新色相，符合视觉系统 §1.1 的「不引入新色相」约束）。light 保持 #884499 不变。 */
+   不引入新色相，符合视觉系统 §1.1 的「不引入新色相」约束）。light 保持 #884499 不变。
+   0.4.1：两值改走 token（light --dsw-alias-brand-primary = #884499 / dark
+   --dsw-alias-brand-text = #D9B0E6，同名同值）。 */
 body [data-chat-flow-kind='user'] [data-message-bubble] {
-  box-shadow: inset 2px 0 0 #884499;
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
 }
 
 body[data-ds-dark-theme] [data-chat-flow-kind='user'] [data-message-bubble] {
-  box-shadow: inset 2px 0 0 #d9b0e6;
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-text);
 }
 
 /* ── 17. P1-4 成员身份「点」（§P1.4 / §P1.7 P1-8）
