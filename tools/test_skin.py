@@ -187,10 +187,14 @@ def check_patches_scale() -> None:
         ok("patches.css [class*=] 数 0")
     else:
         fail(f"patches.css 含 {class_star} 个 [class*=] 哈希选择器")
-    if dark_rules == 16:
-        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5 10 + §P3 5 + §P9 1：按钮本体 dark）")
+    # public 分发版删掉 P9 按钮规则（0.4.1 C1）→ 15；dev 自用版保留 P9（三色点按钮）→ 16
+    has_toggle = "[data-nightcord-theme-toggle]" in stripped
+    expected_dark = 16 if has_toggle else 15
+    if dark_rules == expected_dark:
+        ok(f"patches.css dark 覆盖规则 {dark_rules} 条（§P2.5 10 + §P3 5"
+           + (" + §P9 1：按钮本体 dark）" if has_toggle else "；公开版无 P9 按钮规则）"))
     else:
-        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 16")
+        fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 {expected_dark}")
 
 
 def check_skin_dir() -> None:
