@@ -218,7 +218,11 @@ def check_skin_dir() -> None:
             ok(f"skin.json preview 成对且文件存在（light={preview['light']} / dark={preview['dark']}）")
     else:
         fail(f"skin.json preview 必须是含 light+dark 相对路径的对象，实际 {preview!r}")
-    if not (SKIN / "hooks.mjs").exists():
+    manifest_probe = json.loads((SKIN / "skin.json").read_text(encoding="utf-8"))
+    has_hooks_facet = bool((manifest_probe.get("facets") or {}).get("client"))
+    if not has_hooks_facet and not (SKIN / "hooks.mjs").exists():
+        ok("公开版：无 hooks.mjs / facets.client（v0.4.0 分支形态）")
+    elif not (SKIN / "hooks.mjs").exists():
         fail("skin/ 缺 hooks.mjs（P9：三色点按钮的受信通道）")
     else:
         ok("skin/ 有 hooks.mjs（P9：三色点按钮）")

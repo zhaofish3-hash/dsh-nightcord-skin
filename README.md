@@ -89,7 +89,7 @@ refs/               Internal reference images (.gitignore; never distributed)
 
 ```powershell
 python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
-python tools\test_skin.py                       # local assertions (38)
+python tools\test_skin.py                       # local assertions (this branch 32, `v0.5.0` 38)
 python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
 python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0
 python tools\dump_tokens.py --theme dark|light  # token snapshot (missing official tokens / colour-semantic residue)

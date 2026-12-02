@@ -79,7 +79,7 @@ refs/               内部参考图（.gitignore，不随仓库与皮肤分发�
 
 ```powershell
 python tools\check_skin.py --skin skin          # 契约校验（manifest / token 白名单 / URL / 计数）
-python tools\test_skin.py                       # 本地断言（38 项）
+python tools\test_skin.py                       # 本地断言（本分支 32 项，`v0.5.0` 分支 38 项）
 python tools\gen_skin_css.py --check            # skin.css 与 token-map.json 逐字节一致
 python tools\gen_skin_css.py                    # 由 docs/token-map.json v2.0 重新生成双块 skin.css
 python tools\dump_tokens.py --theme dark|light  # token 快照（官方缺失 / 颜色语义残留）

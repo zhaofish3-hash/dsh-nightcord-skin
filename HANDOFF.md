@@ -18,7 +18,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 - `skin/skin.css` is **generated** from `docs/token-map.json` (139 tokens × `{light, dark}` → `:root` + `body[data-ds-dark-theme]`); never hand-edit it. Regenerate: `python tools/gen_skin_css.py`.
 - `skin/patches.css` is hand-written L3 CSS: light base rules + `body[data-ds-dark-theme]` overrides; only official `data-*` anchors, no `[class*=]`. **P3 added sections 26–30** (three-dot motif / hover-press hairline grammar / `>` group prefix / official Noto font stack / static gap ring).
 - Numbers live in `docs/design-facts.md` (v2.5.3); machine-readable source is `docs/token-map.{md,json}` (v2.0).
-- Verify: `python tools/check_skin.py --skin skin` (PASS + 4 known WARN), `python tools/test_skin.py` (38/38), `python tools/gen_skin_css.py --check` (byte-identical), token dumps in both themes (body 335 / missing 0 / colour-semantic residue 0).
+- Verify: `python tools/check_skin.py --skin skin` (PASS + 4 known WARN), `python tools/test_skin.py` (本分支 32/32；`v0.5.0` 分支 38/38), `python tools/gen_skin_css.py --check` (byte-identical), token dumps in both themes (body 335 / missing 0 / colour-semantic residue 0).
 - GUI is a moving target: the DSH Web GUI URL/port **changes on every launch** (this run: `http://127.0.0.1:60323`). Set `$env:DSH_GUI_URL='http://127.0.0.1:<port>'` in the *same* shell command; playwright is Python-only.
 - Do not touch: DSH app files, `node_modules`, profile `cordis.patch.yml`, `refs/`, credentials; do not add new `--dsw-*` names.
   **P9 变更**：允许（且仅允许）`skin/hooks.mjs` 这一个受信文件 —— 宿主架构下纯 CSS 无法实现主题切换（证据见 `docs/design-facts.md` §P9.1）；
@@ -441,7 +441,7 @@ DSH 升级会换宿主 DOM/CSS，皮肤**静默失效**（不报错、只是样�
 ```powershell
 cd <repo>
 python tools\check_skin.py --skin skin      # exit 0 = PASS；预期 4 条 WARN（见下）
-python tools\test_skin.py                   # 38 通过 / 0 失败
+python tools\test_skin.py                   # 32 通过 / 0 失败（本分支）
 python tools\gen_skin_css.py --check        # PASS：双块 139×2，字节可复现
 ```
 
@@ -654,7 +654,7 @@ foreach ($p in $ports) {
 | preview | 4 张 1440×900 RGB，210.2–395.3 KB（P8 重拍，四张互不相同）；manifest 只引用空态一对 |
 | 部署 | repo ↔ `~/.dsh/skins/nightcord-at-25` 10 文件 SHA256 全同 |
 | console | 皮肤归属 error 0（宿主 present.open 500 是环境噪声） |
-| test | check_skin PASS（4 WARN）；test_skin 38/38；gen --check PASS |
+| test | check_skin PASS（4 WARN）；test_skin 32/32（本分支）、38/38（`v0.5.0`）；gen --check PASS |
 
 ---
 

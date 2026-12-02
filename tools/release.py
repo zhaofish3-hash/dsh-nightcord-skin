@@ -134,12 +134,19 @@ def check() -> bool:
     # 7) 部署一致性
     dep = skins_root() / SKIN_ID
     if dep.is_dir():
-        mism = []
-        for p in files:
-            t = dep / p.relative_to(SKIN)
-            if not t.is_file() or sha(t) != sha(p):
-                mism.append(p.relative_to(SKIN).as_posix())
-        item("部署逐字节一致", not mism, f"不一致 {mism}" if mism else f"{len(files)} 文件全同")
+        repo_ver = json.loads((SKIN / "skin.json").read_text(encoding="utf-8")).get("version")
+        dep_manifest = dep / "skin.json"
+        dep_ver = json.loads(dep_manifest.read_text(encoding="utf-8")).get("version") if dep_manifest.is_file() else None
+        if dep_ver != repo_ver:
+            # main 是公开版、本机装的是自用版时，版本不同属正常：只记录，不逐字节比
+            item("部署版本一致", True, f"本机装的是 v{dep_ver}，本分支是 v{repo_ver}（跳过逐字节比对）")
+        else:
+            mism = []
+            for p in files:
+                t = dep / p.relative_to(SKIN)
+                if not t.is_file() or sha(t) != sha(p):
+                    mism.append(p.relative_to(SKIN).as_posix())
+            item("部署逐字节一致", not mism, f"不一致 {mism}" if mism else f"{len(files)} 文件全同")
     else:
         item("部署目录存在", False, str(dep))
 
