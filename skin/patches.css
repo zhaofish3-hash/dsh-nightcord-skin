@@ -221,7 +221,8 @@ body [data-conversation-header-corner]::before {
    锚点 live 实测：卡片本体 [data-composer-card='true']（宿主 radius 28px = --dsw-radius-panel）。
    只加 border-bottom、不整圈（28px 圆角是宿主的）；**不写 box-shadow**，
    宿主原有的 --dsw-elevation-soft 三层柔影原样保留（实测 computed 不变）。
-   线/focus 都走 token（§P2.5 #15 不改：focus #9B6BFF 对 light 面 3.05–3.37，过 3:1）。
+   线/focus 都走 token（§P2.5 #15）；0.4.1 起 focus 色改用自开的 --nc-composer-focus
+   （见下），不再复用焦点环 token。
    P3（§P3.3）：官方输入条圆角实测 10px（--nc-r-md），宿主 28px 太「胶囊」；
    宿主圆角 token 阶梯里没有 10px，最近的是 --dsw-radius-md = 12px → 取它（几何走 token，不自造 px）。
    柔影保留（宿主组件阴影，Nightcord 的扁平感来自「无投影的输入条」，但宿主卡片阴影是宿主组件样式，
@@ -232,11 +233,20 @@ body [data-composer-card='true'] {
   border-radius: var(--dsw-radius-md); /* P3-3：12px（官方 10px 的 token 最近档） */
 }
 
+/* 0.4.1（评审 P1-1 的连带项）：输入卡 focus 色拆出独立变量，不复用 --dsw-focus-ring-color。
+   为什么单开 --nc-* 命名空间：焦点环是「键盘焦点」语义，dark 已改 #D9CCFF；
+   输入卡底缘线是「静默线亮一档」的装饰语义，两主题都该留 #9B6BFF —— 两者只是碰巧同值，
+   共用会让 dark 的输入卡凭空亮一道近白紫边。check_skin.py 只校验 --dsw-*，不拦 --nc-*。 */
+body {
+  --nc-composer-focus: #9B6BFF;
+}
+
 body [data-composer-card='true']:focus-within {
   /* fix 轮（review M1）：底稿 §7.2 的 #884499 对卡片底只有 3.04:1，
-     贴 3:1 无余量 → 改用 token --dsw-focus-ring-color（dark 5.42:1 / light 3.05–3.37:1）；
-     §P1.7 P1-6（fix 轮）+ design-facts §P1.2 同步由 architect 更新。 */
-  border-bottom-color: var(--dsw-focus-ring-color);
+     贴 3:1 无余量 → 改用辅助紫 #9B6BFF；
+     0.4.1 实测：对 dark 输入卡底 P700 #3E365A 3.16:1、light 卡片底 bg-1 #FAF9FD 3.37:1，过 1.4.11 的 3:1。
+     §P1.7 P1-6（fix 轮）+ design-facts §P1.2 / §P10 同步。 */
+  border-bottom-color: var(--nc-composer-focus);
 }
 
 /* ── 16. P1-3 用户轮左缘 2px 信号条（§P1.3 / §P1.7 P1-7）
