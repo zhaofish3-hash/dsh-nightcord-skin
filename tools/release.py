@@ -82,15 +82,18 @@ def check() -> bool:
     # 2) 分发物清单（skin/ 是唯一分发物）
     files = skin_files()
     rel = [p.relative_to(SKIN).as_posix() for p in files]
-    expected = {
+    expected_base = {
         "skin.json", "skin.css", "patches.css", "README.md", "README.zh.md", "LICENSE", "NOTICE",
-        "hooks.mjs", "dsh-market.provenance.json",
         "assets/empty-sekai.svg", "assets/nightcord-moon.svg",
         "preview/light-empty.jpg", "preview/dark-empty.jpg",
         "preview/light-long.jpg", "preview/dark-long.jpg",
     }
-    item("分发物清单", set(rel) == expected, f"{len(rel)} 个文件" +
-         ("" if set(rel) == expected else f"，差异 {set(rel) ^ expected}"))
+    # P9 的受信通道只在 v0.5.0（自用分支）存在；main 是 v0.4.0 公开版，没有这两个文件
+    optional = {"hooks.mjs", "dsh-market.provenance.json"}
+    actual = set(rel)
+    allowed = (actual == expected_base) or (actual == expected_base | optional)
+    item("分发物清单", allowed, f"{len(rel)} 个文件" +
+         ("" if allowed else f"，差异 {actual ^ (expected_base | optional)}"))
 
     # 3) 仓库里不得混入非分发物
     # P9 起 skin/hooks.mjs 是合法分发物（受信主题切换通道），但仓库根/其它目录不得有 hooks.mjs
