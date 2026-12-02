@@ -4,6 +4,8 @@
 「プロジェクトセカイ カラフルステージ！ feat. 初音ミク」（PJSK）及其角色、名称、设定、
 游戏内画面的权利归其权利人所有。
 
+- 本项目自身以 **BSD 3-Clause** 授权，全文见仓库根 `LICENSE`（Copyright (c) 2026 zhaofish3-hash / 25ji skin project）；
+  下方「BSD 3-Clause License」一节是底座 observatory 的原始版权声明，按许可证要求原样保留。
 - 本仓库的 `skin/` 只含自写 CSS 与配色数值，**不含**官方立绘、logo、游戏截图、图标字体。
 - `skin/hooks.mjs`：本项目自写的受信脚本，唯一职责是让侧栏顶栏的三色点成为「一键切换宿主明暗主题」的按钮
   （宿主架构下纯 CSS 无法切换服务端持久化的外观状态，证据见 `docs/design-facts.md` §P9.1）。

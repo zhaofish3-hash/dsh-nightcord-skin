@@ -77,7 +77,7 @@ refs/               Internal reference images (.gitignore; never distributed)
 
 ```powershell
 python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
-python tools\test_skin.py                       # local assertions (32)
+python tools\test_skin.py                       # local assertions (38)
 python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
 python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0
 python tools\dump_tokens.py --theme dark|light  # token snapshot (missing official tokens / colour-semantic residue)
@@ -134,7 +134,7 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 
 | | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
 |---|---|---|
-| Tag | `p4-v0.4.0` | `p9-v0.5.0` |
+| Tag | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
 | Files | **11** (pure CSS) | **13** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
 | Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
 | Best for | **sharing / distribution** | **this machine** |
@@ -142,7 +142,7 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 ```powershell
 # Pack the v0.4.0 distributable (reproduced from the git tag; leaves the worktree and the
 # installed build untouched)
-python tools/release.py pack --ref p4-v0.4.0
+python tools/release.py pack --ref p4-v0.4.0-sanitized
 
 # Install a specific build
 python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
@@ -165,10 +165,18 @@ FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 | P0 | Dark palette skin (139 tokens / zero colour-semantic residue) | **PASS**, tag `p0-v0.1.0` |
 | P1 | 25:00 / composer hairline / user-turn bar / member dots / empty-state motif / micro-motion / shiki foreground | **PASS** (batch 1: 22/22; batch 2: A–J all pass) |
 | P2 | Light/dark dual theme + 4 previews + README / unofficial notice / attribution | **PASS** (A–J all pass; `docs/p2-acceptance.md`) |
-| P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 32/32, live-verified in both themes (`docs/design-facts.md §P3`) |
+| P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 38/38, live-verified in both themes (`docs/design-facts.md §P3`) |
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
 | P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
 
 `skin.json` version `0.5.0` (P9 three-dot theme toggle). Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.
+
+## License
+
+[BSD 3-Clause](LICENSE) © 2026 zhaofish3-hash (25ji skin project).
+
+The base-skin portion derived from *observatory* keeps its own BSD-3 notice, reproduced in
+[`NOTICE`](NOTICE). PJSK names and characters belong to their respective rights holders —
+this is an unofficial fan work, not affiliated with SEGA / Colorful Palette / DeepSeek.
