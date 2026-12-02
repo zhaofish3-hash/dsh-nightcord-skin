@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """P3 · Nightcord 实测色板落地：把 docs/token-map.json 的 dark 值改写为官方紫阶。
 
+⚠️ **P3 一次性脚本，已归档，勿重跑。** 本文件是 token-map 的第二个作者口：重跑会用
+P3 当时的 dark 值覆盖整份 token-map，把之后所有手改（如 0.4.1 的 focus 环 #D9CCFF）
+抹回去。改色只走 docs/token-map.json（或用 tools/gen_skin_css.py 重生成 skin.css）。
+
 依据（全部为官方画面像素采样，见 docs/design-facts.md §P3.1）：
   P700 #3E365A 侧栏/标题栏/输入条   P600 #4F4869 消息区/选中填充
   P500 #575170 hover 面            P400 #6B6680 浮起层/文件卡/菜单/toast
@@ -96,7 +100,7 @@ DARK_ROLE = {
     "自定 #182b22": "#182B22",
     "自定 #241419": "#241419",
     "自定 #2b181d": "#2B181D",
-    "键盘焦点环（light 值 = dark 值，Lead 已拍板保留）": "#9B6BFF",
+    "键盘焦点环（light #9B6BFF / dark #D9CCFF）": "#D9CCFF",  # 0.4.1 起 dark 单独值
     "toast 底（两主题同深，例外）": "#6B6680",
     "toast 文字（深底上的浅字，两主题同值）": "#FFFFFF",
     "tooltip 底（两主题同深，例外）": "#191528",
