@@ -1,0 +1,70 @@
+# NOTICE · DSH「25时、Nightcord见。」皮肤
+
+本项目是**非官方同人作品**，与 SEGA / Colorful Palette / Crypton Future Media 均无关联。
+「プロジェクトセカイ カラフルステージ！ feat. 初音ミク」（PJSK）及其角色、名称、设定、
+游戏内画面的权利归其权利人所有。
+
+- 本项目自身以 **BSD 3-Clause** 授权，全文见仓库根 `LICENSE`（Copyright (c) 2026 zhaofish3-hash / 25ji skin project）；
+  下方「BSD 3-Clause License」一节是底座 observatory 的原始版权声明，按许可证要求原样保留。
+- 本仓库的 `skin/` 只含自写 CSS 与配色数值，**不含**官方立绘、logo、游戏截图、图标字体。
+- `skin/hooks.mjs`：本项目自写的受信脚本，唯一职责是让侧栏顶栏的三色点成为「一键切换宿主明暗主题」的按钮
+  （宿主架构下纯 CSS 无法切换服务端持久化的外观状态，证据见 `docs/design-facts.md` §P9.1）。
+- `skin/dsh-market.provenance.json`：**由本项目自签**的可执行身份锁（宿主皮肤中心要求用户目录皮肤的
+  `hooks.mjs` 必须被 sha256 钉住才放行）。它**不代表本皮肤来自官方市场**，只表示「本目录的可执行身份由
+  本项目自签并锁定」；格式与宿主 `repairSkinFromMarket` 写出的完全一致。
+- `refs/` 下的参考图只作内部分析，**不进 `skin/`、不随皮肤目录分发、不上架**。
+- 气质参考来自公开作品画面，具体数值见 `docs/design-facts.md` 的采样记录。
+- 侧栏顶栏字标：宿主原字标「DeepSeek HARNESS」是矢量图，本皮肤用 CSS 隐藏它并在原位生成
+  纯文本 `nightcord`（字阶沿用原槽位计算值）；**不修改宿主任何文件、不打包任何宿主图形**，
+  宿主品牌图形（鲸鱼标）保持原样，仅作本地换肤用途。
+- 素材归属：空态线稿 `skin/assets/empty-sekai.svg` 与月牙笑脸图标 `skin/assets/nightcord-moon.svg` 均为**自绘**（前者源自本项目 ppt-25ji，后者按用户定稿构图自绘：大圆被小圆内切覆盖、双眼落在小圆中心，不描摹官方像素），可随皮肤分发；
+  `skin/preview/*.jpg` 为本项目自拍界面截图；`shots/` 为验收证据，不随皮肤分发。
+
+## 底座 / Base skin
+
+`skin/` 的目录形态、L1 token 清单与 L3 锚点体系基于 observatory（天文台）皮肤：
+
+- 来源：https://github.com/zhu1090093659/dsh-skins/tree/main/skins/observatory
+- 作者：stushansusu / zhu1090093659
+- 许可证：BSD 3-Clause（全文见下）
+- 改动：我们重写了全部 token 取值、移除了装饰性背景资产与 `--ob-*` 主题变量，
+  只保留结构性的锚点规则；原皮肤的语义锚点（`data-dsh-surface` / `data-pane` /
+  `data-slot` / `data-chat-flow-kind` / `data-composer-card`）沿用。
+
+## 皮肤中心 / Skin center
+
+皮肤由第三方插件 `@linxin666/dsh-client-ui-skin-center`（Apache-2.0）加载，
+本项目只依赖其 `contracts/skin-manifest-v2.schema.json` 与
+`contracts/official-tokens-v1.json`，不修改该插件任何文件。
+
+---
+
+## BSD 3-Clause License
+
+Copyright (c) 2026, zhu1090093659
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -49,7 +49,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 
 ### 1.3 当前交付物
 
-`skin/` 目录（**13 个文件**，其中 11 个为纯 CSS 分发物、2 个为 P9 受信通道）：
+`skin/` 目录（**15 个文件**，其中 13 个为纯 CSS 分发物——含 `LICENSE` / `NOTICE`，2 个为 P9 受信通道）：
 
 ```
 skin/skin.json                 manifest v2，version 0.5.0，preview 空态一对，attribution，facets.client
@@ -66,14 +66,14 @@ skin/preview/dark-long.jpg     395.3 KB
 skin/README.md + README.zh.md  分发说明（中英）
 ```
 
-部署副本：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（与仓库 `skin/` **逐字节一致**，13 文件 SHA256 全同）。
+部署副本：`%USERPROFILE%\.dsh\skins\nightcord-at-25`（与仓库 `skin/` **逐字节一致**，15 文件 SHA256 全同）。
 
 **两个分发包**（`dist/`，不入库）：
 
 | 包 | 内容 | 用途 |
 |---|---|---|
-| `nightcord-at-25-v0.4.0.zip` | 11 文件，**纯 CSS**（无 hooks/provenance） | **对外分发**（tag `p4-v0.4.0-sanitized`） |
-| `nightcord-at-25-v0.5.0.zip` | 13 文件，含受信 hooks + 自签 provenance | **本机自用**（tag `p9-v0.5.0`） |
+| `nightcord-at-25-v0.4.0.zip` | 13 文件，**纯 CSS**（无 hooks/provenance，含 LICENSE/NOTICE） | **对外分发**（tag `p4-v0.4.0-sanitized`） |
+| `nightcord-at-25-v0.5.0.zip` | 15 文件，含受信 hooks + 自签 provenance | **本机自用**（tag `p9-v0.5.0`） |
 
 打 v0.4.0 分发版：`python tools/release.py pack --ref p4-v0.4.0-sanitized`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
 推送指南：`docs/git-push.md`；任务报告：`docs/task-report.md`。

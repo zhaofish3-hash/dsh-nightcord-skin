@@ -16,8 +16,8 @@
 | 远端内容 | 只有 `main` 一条线性历史，起点是**脱敏快照**；本地开发史不在远端 |
 | 本地分支 | `main`（完整开发史，**不推**）/ `public`（对外快照，最新一条已在远端） |
 | 标签 | 本地 `p0-v0.1.0` / `p2-v0.2.0` / `p4-v0.4.0` / `p9-v0.5.0` —— **不推**（指向的旧提交里带真实截图） |
-| 分发包 | `dist/nightcord-at-25-v0.4.0.zip`（11 文件，纯 CSS，无 hooks） |
-| 本地自用 | `dist/nightcord-at-25-v0.5.0.zip`（13 文件，含受信 hooks.mjs） |
+| 分发包 | `dist/nightcord-at-25-v0.4.0.zip`（13 文件，纯 CSS，无 hooks，含 LICENSE/NOTICE） |
+| 本地自用 | `dist/nightcord-at-25-v0.5.0.zip`（15 文件，含受信 hooks.mjs） |
 | **不推的东西** | `dist/`、`shots/`（整目录，截图含真实会话标题与工作区名）、`refs/`、`docs/research-prompts.md` |
 | 推之前必跑 | `python tools/release.py check`（31 项完整性巡检） |
 
@@ -125,7 +125,7 @@ pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
 | | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
 |---|---|---|
 | 标签 | `p4-v0.4.0-sanitized`（= `p4-v0.4.0` 树 + 脱敏预览） | `p9-v0.5.0`（= commit `a855c30`） |
-| 文件数 | **11** | **13** |
+| 文件数 | **13** | **15** |
 | 组成 | skin.json / skin.css / patches.css / README×2 / assets×2 / preview×4 | 上述 + `hooks.mjs` + `dsh-market.provenance.json` |
 | 主题切换 | 跟随宿主外观设置（无按钮） | **三色点一键切换暗/亮** |
 | JS | 无（纯 CSS） | 一份受信 `hooks.mjs` |

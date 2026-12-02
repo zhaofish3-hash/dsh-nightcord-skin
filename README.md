@@ -65,6 +65,8 @@ skin/               The skin itself (distributable as-is)
   dsh-market.provenance.json  Executable-identity lock (host hooks trust gate; self-signed)
   assets/           Self-drawn empty-sekai.svg (17,316 B) + nightcord-moon.svg (crescent face)
   preview/          4 previews at 1440×900: light/dark × empty/long conversation
+  LICENSE           BSD 3-Clause licence of this project (ships with the skin)
+  NOTICE            Unofficial fan-work notice + base skin's BSD-3 text
 docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
@@ -135,7 +137,7 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 | | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
 |---|---|---|
 | Tag | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
-| Files | **11** (pure CSS) | **13** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
+| Files | **13** (pure CSS) | **15** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
 | Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
 | Best for | **sharing / distribution** | **this machine** |
 
