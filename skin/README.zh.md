@@ -55,6 +55,8 @@ skin.css      ：root 浅色 139 条 + body[data-ds-dark-theme] 暗色 139 条
 patches.css   L3 结构补丁（浅色基础 + 暗色覆盖；无 [class*=] 哈希类名）
 assets/       empty-sekai.svg（空态线稿，自绘）
 preview/      4 张 1440×900 预览
+LICENSE       本项目 BSD 3-Clause 许可原文
+NOTICE        非官方同人声明 + 底座 observatory 的 BSD-3 原文
 ```
 
 ## 兼容性与已知限制
@@ -70,4 +72,4 @@ preview/      4 张 1440×900 预览
 - 空态线稿 `assets/empty-sekai.svg`：**自绘**（源自本项目 ppt-25ji），可随皮肤分发。
 - 底座：observatory（BSD 3-Clause，stushansusu / zhu1090093659）。
 - 皮肤中心：`@linxin666/dsh-client-ui-skin-center`（Apache-2.0），未修改。
-- 完整声明与 BSD-3 全文见本项目仓库 `NOTICE`。
+- 许可证：本项目为 BSD 3-Clause，原文随皮肤放在 `LICENSE`；底座 observatory 的 BSD-3 声明在 `NOTICE`。

@@ -61,6 +61,8 @@ skin.css      :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 dec
 patches.css   L3 structural patches (light base + dark override; no [class*=] hash classes)
 assets/       empty-sekai.svg (self-drawn empty-state line art)
 preview/      four 1440×900 previews
+LICENSE       BSD 3-Clause licence of this project
+NOTICE        Unofficial fan-work notice + the base skin's BSD-3 text
 ```
 
 ## Compatibility & known limits
@@ -79,4 +81,5 @@ preview/      four 1440×900 previews
 - `assets/empty-sekai.svg`: **self-drawn** (from this project's ppt-25ji), distributable with the skin.
 - Base skin: observatory (BSD 3-Clause, stushansusu / zhu1090093659).
 - Skin loader: `@linxin666/dsh-client-ui-skin-center` (Apache-2.0), not modified.
-- Full notice and BSD-3 text: see `NOTICE` in the project repo.
+- License: this project is BSD 3-Clause — the text ships as `LICENSE` next to this README;
+  the base skin's BSD-3 notice is reproduced in `NOTICE`.

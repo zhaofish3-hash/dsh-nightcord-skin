@@ -83,7 +83,7 @@ def check() -> bool:
     files = skin_files()
     rel = [p.relative_to(SKIN).as_posix() for p in files]
     expected = {
-        "skin.json", "skin.css", "patches.css", "README.md", "README.zh.md",
+        "skin.json", "skin.css", "patches.css", "README.md", "README.zh.md", "LICENSE", "NOTICE",
         "hooks.mjs", "dsh-market.provenance.json",
         "assets/empty-sekai.svg", "assets/nightcord-moon.svg",
         "preview/light-empty.jpg", "preview/dark-empty.jpg",

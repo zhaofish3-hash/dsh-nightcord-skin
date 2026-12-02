@@ -16,8 +16,8 @@
 
 | 版本 | 标签 | 文件数 | 定位 | 状态 |
 |---|---|---|---|---|
-| **v0.4.0** | `p4-v0.4.0` | 11 | **对外分发版**（纯 CSS，无 JS） | 已打包 `dist/nightcord-at-25-v0.4.0.zip` |
-| **v0.5.0** | `p9-v0.5.0` | 13 | **本地自用版**（含三色点一键换肤） | 已装在 `~/.dsh/skins/nightcord-at-25` |
+| **v0.4.0** | `p4-v0.4.0-sanitized` | 13 | **对外分发版**（纯 CSS，无 JS） | 已打包 `dist/nightcord-at-25-v0.4.0.zip` |
+| **v0.5.0** | `p9-v0.5.0` | 15 | **本地自用版**（含三色点一键换肤） | 已装在 `~/.dsh/skins/nightcord-at-25` |
 
 全过程 **70 次提交**，静态校验 **38/38 通过**，契约校验 PASS（4 条已知 WARN），
 P9 两轮验收 22/22 通过，v0.4.0 分发版实机验收 21/21 通过。
@@ -170,11 +170,11 @@ python tools/release.py check    → 21 项完整性巡检全过
 
 | 包 | 大小 | SHA256 | 内容 |
 |---|---|---|---|
-| `dist/nightcord-at-25-v0.4.0.zip` | 726.5 KB | `7e23db4ffd6cb7b367ed7f6ebec4c0626763d3c51271538db5635882531e46f3` | 11 文件，纯 CSS，**对外分发** |
-| `dist/nightcord-at-25-v0.5.0.zip` | 731.9 KB | `ab43bbf75669d75c5f53393e37f14a0c76a6bab2d2ce3f63c76aa61a3fdb6089` | 13 文件，含 hooks，**本机自用** |
+| `dist/nightcord-at-25-v0.4.0.zip` | 732.0 KB | `4858cf7b159f3f3724a6f3b6edddcb488666e128e2334a225025df9175c210fe` | 13 文件，纯 CSS + LICENSE/NOTICE，**对外分发** |
+| `dist/nightcord-at-25-v0.5.0.zip` | 736.1 KB | `37451d757597e9996d8f84c5011d27f9cfb4a5744633d4e5913758ee787dceae` | 15 文件，含 hooks，**本机自用** |
 
 v0.4.0 包由 `python tools/release.py pack --ref p4-v0.4.0-sanitized` 复现：该提交 =
-`p4-v0.4.0` 的树 + 4 张脱敏预览图，解压后 11 个文件与其 `skin/` 逐字节一致，行尾全 LF。
+`p4-v0.4.0` 的树 + 4 张脱敏预览图，解压后 13 个文件与其 `skin/` 逐字节一致，行尾全 LF；包内已带 `LICENSE` / `NOTICE`。
 两包的预览图已在 2026-12-02 换为占位内容重拍版（原图含真实会话标题），
 所以体积与 SHA256 与首版不同。
 

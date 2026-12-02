@@ -56,6 +56,8 @@ skin/               皮肤本体（可直接分发）
   dsh-market.provenance.json  可执行身份锁（宿主 hooks 信任门禁需要，自签）
   assets/           自绘 empty-sekai.svg（空态线稿，17,316 B）+ nightcord-moon.svg（月牙笑脸）
   preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
+  LICENSE           本项目 BSD 3-Clause 许可原文（随皮肤分发）
+  NOTICE            非官方同人声明 + 底座 BSD-3 原文
 docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、
                     git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
 tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
@@ -124,7 +126,7 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 | | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
 |---|---|---|
 | 标签 | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
-| 文件数 | **11**（纯 CSS） | **13**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
+| 文件数 | **13**（纯 CSS） | **15**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
 | 主题切换 | 跟随宿主外观设置 | **三色点一键切换暗/亮** |
 | 适合 | **对外分发 / 分享** | **本机自用** |
 
