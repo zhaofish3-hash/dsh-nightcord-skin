@@ -13,7 +13,7 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 ## What this is
 
 A **pure-CSS skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — no JS, no hooks, no remote
-resources. This branch (`main`) is the v0.4.0 public build; the one-click theme toggle lives on branch `v0.5.0`. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
+resources. This branch (`main`) is the v0.4.1 public build; the one-click theme toggle lives on branch `v0.5.0` (self-use build 0.5.1). The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
 generous whitespace. The daytime variant is the same room with the lights on — pale `#F5F5F9` lavender-grey
 ground with deep ink-purple text, **not an inverted dark theme**.
 
@@ -42,8 +42,8 @@ ground with deep ink-purple text, **not an inverted dark theme**.
 - **Restrained motion**: hover 80ms / press 40ms (official cadence), colour and hairline only, disabled under
   `prefers-reduced-motion`.
 - **Token discipline**: `skin.css` declares only 139 names from the official 335-token allowlist; no new
-  `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the secondary
-  violet `#9B6BFF` is for focus only.
+  `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the focus
+  violet is `#9B6BFF` (light) / `#D9CCFF` (dark).
 
 ### Quick install (recommended)
 
@@ -72,8 +72,8 @@ Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 
 | Branch | Contents | Use |
 |---|---|---|
-| `main` | v0.4.0 public build — 13 files, pure CSS, no JS | share / distribute |
-| `v0.5.0` | the same skin + `hooks.mjs` + a **self-signed** `dsh-market.provenance.json` | this machine only |
+| `main` | v0.4.1 public build — 13 files, pure CSS, no JS | share / distribute |
+| `v0.5.0` | self-use build 0.5.1 — the same skin + `hooks.mjs` + a **self-signed** `dsh-market.provenance.json` | this machine only |
 
 `hooks.mjs` turns the title-bar three dots into a one-click dark/light toggle. The host refuses to run hooks
 from a user-directory skin unless the executable identity is pinned, and the lock in this repo is
@@ -84,7 +84,7 @@ a separate branch and is not part of the release download.
 
 ```
 skin/               The skin itself (distributable as-is)
-  skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution, facets.client (P9)
+  skin.json         Manifest v2: dual-theme description, empty-state preview pair, attribution
   skin.css          Generated: :root (light, 139 decls) + body[data-ds-dark-theme] (dark, 139 decls)
   patches.css       L3 structural patches (light base + dark override, no [class*=] hash classes)
   assets/           Self-drawn empty-sekai.svg (17,316 B) + nightcord-moon.svg (crescent face)
@@ -94,7 +94,7 @@ skin/               The skin itself (distributable as-is)
 docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
-dist/               Packaged artifacts (not tracked): v0.4.0 distributable / v0.5.0 local build
+dist/               Packaged artifacts (not tracked): v0.4.1 distributable / v0.5.1 local build
 shots/              Acceptance screenshots (kept local, not committed)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
@@ -158,7 +158,7 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 
 ### Two versions: distributable vs local-only
 
-| | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
+| | **v0.4.1 (distributable)** | **v0.5.1 (local-only)** |
 |---|---|---|
 | Branch | `main` (this branch) | `v0.5.0` |
 | Files | **13** (pure CSS) | **15** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
@@ -166,15 +166,15 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 | Best for | **sharing / distribution** | **this machine** |
 
 ```powershell
-# Pack the v0.4.0 distributable (reproduced from the git tag; leaves the worktree and the
-# installed build untouched)
-python tools/release.py pack --ref main
+# Pack the v0.4.1 distributable (reproduced from the v0.4.1 tag; leaves the worktree and
+# the installed build untouched)
+python tools/release.py pack --ref v0.4.1
 
 # Install a specific build
-python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.1.zip
 ```
 
-> v0.4.0 is pure CSS (no JS) and is safe to hand to others. v0.5.0's `hooks.mjs` depends on a
+> v0.4.1 is pure CSS (no JS) and is safe to hand to others. v0.5.1's `hooks.mjs` depends on a
 > **self-signed** executable-identity lock (the host gates hooks from user-directory skins);
 > for public distribution the provenance should be minted by the official marketplace, so
 > v0.5.0 stays local.
@@ -194,9 +194,10 @@ FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 | P3 | Official-sampled purple ramp for dark + Nightcord motif layer (three dots / hairline hover grammar / `>` groups / official type stack / gap ring) | implemented, static 38/38, live-verified in both themes (`docs/design-facts.md §P3`) |
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
-| P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
+| P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | **`v0.5.0` branch only** — two acceptance rounds passed, `docs/design-facts.md §P9` |
 
-`skin.json` version `0.5.0` (P9 three-dot theme toggle). Code and palette are this project's own; BSD-3 base portion
+`skin.json` version `0.4.1` (dark focus ring `#D9CCFF`; the P9 three-dot toggle lives on the `v0.5.0` branch).
+Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.
 
 ## License

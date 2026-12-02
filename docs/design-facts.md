@@ -1,6 +1,6 @@
 # design-facts · 「25时、Nightcord见。」皮肤的唯一数值依据
 
-> 版本 **v2.5.3**（2026-11-27，reviewer P2 复审精度收尾：§P2 段头版本号、§P2.3.1 正文组数口径、preview 交付规格改为实现终值；无 token 值 / 作用范围变更）· 作者 architect
+> 版本 **v3.4**（2026-12-03，0.4.1 颜色整改：dark 焦点环 `#D9CCFF`、输入卡 focus 线拆 `--nc-composer-focus`、同值硬编码回收 + 画布断言/lint/对比度门禁；见 §P10）· 作者 architect
 > 口径：**skin/ 里每个非 token 数值必须能回指本文**（找不到就先补事实，不许凭感觉调）。
 > 数值来源分三类，每条都标：
 > - **【采样】** 从 `refs/` 图里用 PIL 量的（脚本 `measure_refs.py`，原始输出 `.team/architect/measure-out.md`，可重跑）；
@@ -333,9 +333,9 @@ body::after{
 |---|---|---|
 | 底缘线 | **`border-bottom: 1px solid #2A2440`（30% = `--dsw-alias-border-l1`）** | 【有据】底稿 §7.2 原文「输入卡：底缘 1px 静默线，focus 时亮 `#884499`」（该 focus 色在 fix 轮按对比度门槛改为 `#9B6BFF`，见下方 focus 行）；颜色角色 = token-map §A3 border-l1。refs 图 07 实测原版输入条**无独立描边**（列扫描 x=936：y=123 `#41444A` → y=124 `#37393E`，无中间色像素），说明这是 25ji 化补线、不是复刻 Discord |
 | 线宽 1px | 1px | 【有据】§5 #10（全局 1px 线档） |
-| focus 色 | **`#9B6BFF`（`var(--dsw-focus-ring-color)`）** | 【有据·fix 轮修正】底稿 §7.2 原文写 `#884499`；review M1 实测 `#884499` 对卡片底 `#120B22` 仅 **3.04:1**（贴 3:1 门槛无余量）→ fix 轮改为辅助紫 `#9B6BFF`（对 `#120B22` **5.42:1**；token-map §1.4 辅助紫 / §B5 `--dsw-focus-ring-color`）。**偏差记录**：与底稿 §7.2 的 `#884499` 不同，理由 = UI 对比度 3:1 门槛，Lead 拍板。 |
+| focus 色 | **输入卡底缘：`#9B6BFF`（`var(--nc-composer-focus)`，两主题同值）；键盘焦点环：light `#9B6BFF` / dark `#D9CCFF`（`var(--dsw-focus-ring-color)`）** | 【有据·fix 轮修正】底稿 §7.2 原文写 `#884499`；review M1 实测 `#884499` 对卡片底仅 **3.04:1**（贴 3:1 门槛无余量）→ fix 轮改为辅助紫 `#9B6BFF`。**0.4.1（§P10）**：输入卡线拆出 `--nc-composer-focus`（dark 输入卡底 P700 **3.16** / light 卡片底 bg-1 **3.37**）；键盘焦点环 dark 改 `#D9CCFF`（五暗面 **3.66–7.46**），light 不变（3.05–3.37）。**偏差记录**：与底稿 §7.2 的 `#884499` 不同，理由 = UI 对比度 3:1 门槛，Lead 拍板。 |
 | 实现边界 | 只加 `border-bottom`，不整圈 `border` | 卡片圆角 28px 是宿主定的，整圈描边会改变卡片外观（越界）；P1 只补一条底缘 |
-| 实现口径（builder 实测） | `border-bottom: 1px solid var(--dsw-alias-border-l1)`；`:focus-within` 时 `border-bottom-color: var(--dsw-focus-ring-color)`；**不叠写 box-shadow** | 实测宿主 computed `box-shadow` 三层柔影原样保留（不覆盖阴影）；idle 像素采样 = rgb(25,18,42)（= border-l1@30%），focus 像素 = rgb(155,107,255)（= #9B6BFF，重拍 `shots/p1-composer-focus.png`） |
+| 实现口径（builder 实测） | `border-bottom: 1px solid var(--dsw-alias-border-l1)`；`:focus-within` 时 `border-bottom-color: var(--nc-composer-focus)`（0.4.1 起；此前复用 `--dsw-focus-ring-color`）；**不叠写 box-shadow** | 实测宿主 computed `box-shadow` 三层柔影原样保留（不覆盖阴影）；idle 像素采样 = rgb(25,18,42)（= border-l1@30%），focus 像素 = rgb(155,107,255)（= #9B6BFF，重拍 `shots/p1-composer-focus.png`） |
 
 ### P1.3 用户轮左缘信号条
 
@@ -390,7 +390,7 @@ body::after{
 | P1-3 | `letter-spacing:0.08em` | 25:00 时钟 | refs 缝≈0.07em 同量级 + 取整【采样+自定】 |
 | P1-4 | `#857BA0` | 25:00 颜色 | token-map A2 label-caption【有据】 |
 | P1-5 | `border-bottom:1px`，色 `#2A2440` 30% | 输入卡底缘 | 底稿 §7.2 + token-map A3【有据】 |
-| P1-6 | focus `#9B6BFF`（`var(--dsw-focus-ring-color)`） | 输入卡 focus | fix 轮（review M1）：`#884499` on `#120B22` 仅 3.04:1 → 改辅助紫 `#9B6BFF`（5.42:1）；token-map §1.4 / §B5【有据·fix】 |
+| P1-6 | focus `#9B6BFF`（`var(--dsw-focus-ring-color)`；0.4.1 起输入卡走 `var(--nc-composer-focus)`，焦点环 light `#9B6BFF` / dark `#D9CCFF`，§P10） | 输入卡 focus | fix 轮（review M1）：`#884499` on `#120B22` 仅 3.04:1 → 改辅助紫 `#9B6BFF`（5.42:1）；token-map §1.4 / §B5【有据·fix】 |
 | P1-7 | 左缘 `2px`，色 `#884499` | 用户轮 | 底稿 §7.2 + 图 10 留白 18px【有据】 |
 | P1-8 | `4px` 圆点，四成员色 | 侧栏会话行 | 底稿 §2.3-5 + §1.5 + 图 11/12【有据】 |
 | P1-9 | 行距 `24px`（保持）；22 不采纳 | 输入卡 | 宿主实测 24px【有据】；22【无据不采纳】 |
@@ -981,7 +981,7 @@ light **17 个正文 token × 4 面 = 68 组实算全 PASS（含 wall 最差背�
 | link | `#A98BE0` | 6.80 |
 | 错误 / 成功 / 警告 | `#C4665A` / `#6F9E72` / `#C2A55A` | 4.92 / 6.21 / 8.05 |
 | accent 填充 | `#884499` | 3.04（只做 UI） |
-| focus | `#9B6BFF` | 5.42 |
+| focus | `#9B6BFF` → **`#D9CCFF`（0.4.1，§P10）** | 5.42（旧 bg-1 `#120B22`）；P3 画布下 P700 **7.46** / P400 **3.66** |
 | 代码块（同值） | `#0D0817` 底 + 官方 dark 9 色 | 7.97–13.38 |
 
 ### P2.4 「同一间房间开灯」气质判据（light 专属验收）
@@ -1067,7 +1067,7 @@ body[data-ds-dark-theme] [data-chat-flow-kind='context'] { background-color: #1B
 | # | 项 | dark | light | 为什么偏 | 分级 |
 |---|---|---|---|---|---|
 | 1 | 成员 4 色 | `#BB6688`/`#8888CC`/`#CCAA88`/`#DDAACC` | `#B14A70`/`#6B6BB8`/`#A67A3F`/`#B26B9B` | 原色在浅底 1.87–3.73:1，过不了非文本 3:1 | 【自定】Lead 已拍板（A） |
-| 2 | focus `#9B6BFF` | 5.42 on bg-1 | 3.05–3.37 on light 面 | 值不变仍过 1.4.11 的 3:1，但余量薄 | 【有据】Lead 已拍板（保留 #9B6BFF） |
+| 2 | focus `#9B6BFF` | 5.42 on bg-1 | 3.05–3.37 on light 面 | 值不变仍过 1.4.11 的 3:1，但余量薄 | 【有据】Lead 已拍板（保留 #9B6BFF）；**0.4.1 已改 dark 为 `#D9CCFF`（§P10.1）** |
 | 3 | hero 底纹 α | .08 | **.30**（推荐） | 浅色 SVG 在浅底 .08 对底 1.02 不可见；.30 线稿 1.50、雾 1.05 | 【自定】Lead 已拍板（.30） |
 | 4 | 代码块 | 深底 | **深底（同值）** | 官方 light 语法色 7/9 <4.5，自造 9 色违背 P1 决定；深底让代码读作「房间里的屏幕」 | 【自定】Lead 已拍板（B） |
 | 5 | toast/tooltip/hovercard | 深底 | **深底（同值）** | 官方标签/正文是静态浅色，浅底会不可读 | 【有据】机制约束 |
@@ -1568,7 +1568,7 @@ console error 0；明暗 token **335 / 官方缺失 0 / 颜色语义残留 0**�
   - 按钮盒与原 `::after` 装饰**几何完全一致**（`right:36px` / `top:50%` / 27×7）→ 零位移；
   - 命中区用 `::before` 向外扩到 39×21（伪元素点击仍派发给按钮本体），视觉盒不变；
   - hooks 就绪时宿主 `::after` 用 `:has()` 让位，避免两层点重叠；
-  - 焦点环走 token `--dsw-focus-ring-color`（§P2.5 #15 口径：焦点只给 `#9B6BFF`）。
+  - 焦点环走 token `--dsw-focus-ring-color`（0.4.1 起 light `#9B6BFF` / dark `#D9CCFF`，§P10.1）。
 - `skin/skin.json`：新增 `facets.client = { entry: "hooks.mjs", apiVersion: "x-org.linxin666.skin-center/v1alpha1" }`。
 
 ### P9.4 实测结果（部署后）
@@ -1596,6 +1596,43 @@ console error 0；明暗 token **335 / 官方缺失 0 / 颜色语义残留 0**�
 - 不新增 `--dsw-*` 名字；hooks 只做一件事（切主题），不夹带别的行为；
 - hooks 是同源 serve 的受信代码，import/apply 出错不会拖垮静态皮肤（宿主保证）。
 
+
+---
+
+## §P10 0.4.1 颜色整改（2026-12-03，评审 P1-1 / P1-2 / P1-3 / P1-4）
+
+### P10.1 dark 焦点环 `#9B6BFF → #D9CCFF`
+
+P3 把 dark 画布换成官方紫阶后，焦点环 token 还是 P2 时代的 `#9B6BFF`。实算对暗面：
+
+| 暗面 | P700 `#3E365A` | P600 `#4F4869` | P500 `#575170` | P400 `#6B6680` | 选中填充 `#884499` |
+|---|---|---|---|---|---|
+| 旧 `#9B6BFF` | 3.16 | 2.41 | 2.11 | **1.55** | 1.78 |
+| 新 `#D9CCFF` | 7.46 | 5.70 | 4.98 | 3.66 | 4.21 |
+
+旧值五个暗面里只有 P700 过 3:1（其余 1.55–2.41，键盘用户基本看不见焦点）；新值全过 WCAG 1.4.11 的 3:1，最紧的是浮起层 P400（余量 0.66）。light 保持 `#9B6BFF`（3.05–3.37，薄但过）。
+
+**宿主用途核查**（`app.asar` 全文检索 `focus-ring-color`，247 处）：243 处在焦点样式（`outline`/`outline-color` 211、`box-shadow` 28、`border-color` 2、`:focus-visible::before` 背景 2），其余 4 处 = 2 条文档串 + 2 条 pointer 模态把环置 transparent 的抑制规则。**没有非焦点装饰用途** → 改 dark 值不波及装饰面。
+
+落点：`docs/token-map.json`（`tokens["--dsw-focus-ring-color"]` + `decisions[id="focus"]`）→ `tools/gen_skin_css.py` 重生成 `skin/skin.css`，`--check` 字节可复现。
+
+### P10.2 输入卡 focus 线拆出 `--nc-composer-focus`
+
+输入卡底缘 focus 线原本复用 `--dsw-focus-ring-color`；焦点环改 dark 值后，dark 输入卡会凭空亮一道近白紫边（输入卡底是 P700，环在 P700 上 7.46）。
+→ `skin/patches.css §15` 的 `:focus-within` 改用新变量 `--nc-composer-focus: #9B6BFF`（两主题同值）。对 dark 输入卡底 P700 3.16、light 卡片底 bg-1 3.37，过 1.4.11 的 3:1。
+
+这是项目里第一条 `--nc-*` 声明：`check_skin.py` 只校验 `--dsw-*` 不拦它；`tools/lint_patches_colors.py` 跳过 `--*` 声明行（自定义属性的值必然与某个 token 同值，不跳过就是自己打自己）。
+
+### P10.3 同值硬编码回收 + 画布断言
+
+- **回收 3 处**（两主题同值、语义相同）：`::selection` `#8844994D → var(--dsw-alias-bg-multi-select)`；用户轮信号条 `#884499 → var(--dsw-alias-brand-primary)`；dark 信号条 `#D9B0E6 → var(--dsw-alias-brand-text)`（只在 dark 规则成立，light 的 brand-text 是 `#7E3F91`）。
+- **画布 4 处**：`body::after` / `body[data-ds-dark-theme]::after` 的底色与渐变同值 stop 改 `var(--dsw-alias-bg-base)`。live 实测（playwright + 本机 GUI）：token 在 `body` 上解析，`::after` 继承可用（探针把 fallback 设成哨兵色，读到的是 token 值而非哨兵）。
+- **保留字面量**：滚动条 `#2a244066` 不换 `--dsw-alias-bg-mask-3`（语义是「滚动条」不是「遮罩」），进 `tools/patches-color-allowlist.txt`。
+- **门禁**：`check_skin.py` 增画布断言（`body::after` 底色 = `--dsw-alias-bg-base` 或同值字面量）；`tools/lint_patches_colors.py` 拦「属性取值里与 token 同主题同值的裸 hex」；`tools/check_contrast.py` 19 组配对 + `--status-gate` / `--outline-offset` 两个口径参数。
+
+### P10.4 遗留（不改值）
+
+- light 的 `--dsw-alias-state-success-primary` 对画布 **4.41**（P1-4）：`check_contrast.py` 默认 `--status-gate 4.5` 会记 FAIL=1；CI 用 `--status-gate 4.4` 放行这笔已知债，正文/链接/提示仍按 4.5。
 
 ---
 
@@ -1635,3 +1672,4 @@ python .team\architect\measure_refs.py      # 输出 .team/architect/measure-out
 | v3.1 | 2026-12-01 | **P4 侧栏字标替换为 nightcord**：先做来源判定（live 实测：字标是 <svg> 矢量图，无文本节点；官方槽位 data-slot=sidebar.brand.name 可用），再「藏图 + ::after 生成字」，字阶沿用原槽位计算值（18px/600/ls .72px）、颜色 inherit 随主题；新增 patches §31；两轮验收（显示与位置 / 回归）全过，明暗 token 335-0-0、console 0、部署 10/10 一致；鲸鱼标、窗口标题未动 |
 | v3.2 | 2026-12-01 | **P5 三日月图标与官方标题**：新增自绘资产 `skin/assets/nightcord-moon.svg`（圆弧相减蛾眉月，开口朝右）；patches 新增 §32（两处鲸鱼标 → mask 三日月，颜色 currentColor 随主题）与 §33（隐藏原标题组）；§19 由 hero「25:00」改为官方标题原文「25時、ナイトコードで」（26/32/600，color inherit），P1 的 hero 25:00 随之作废；两轮验收通过 |
 | v3.3 | 2026-12-01 | **P9 三色点升级为一键切换明暗主题的按钮**：先做机制调查（live 实测：宿主明暗是服务端持久化状态，切换 = 写 `ui-theme` 设置命名空间；宿主自带的外观开关在设置模态内、模态关闭即被卸载；壳层无可复用状态载体 → 纯 CSS 做不到）→ 走皮肤契约受信通道 `hooks.mjs`；实测用户目录皮肤需 `dsh-market.provenance.json` 钉住可执行身份才放行 hooks（否则 403，静态部分照常加载）；三色点像素仍由 CSS 画、按钮盒与原装饰同位零位移，命中区用伪元素外扩；**纪律变更：项目由「纯 CSS」改为「CSS + 一份受信 hooks.mjs」**，原「不写 hooks.mjs」禁令被本轮用户诉求推翻 |
+| v3.4 | 2026-12-03 | **0.4.1 颜色整改（见 §P10）**：① dark 焦点环 `#9B6BFF → #D9CCFF`（旧值对 P400 仅 1.55:1 → 新值五暗面 3.66–7.46 全过 1.4.11）；宿主 247 处引用全为焦点语义，无非焦点装饰用途；② 输入卡 focus 线拆出 `--nc-composer-focus`（两主题 #9B6BFF），避免 dark 输入卡亮近白紫边；③ 回收 3 处同值硬编码（selection / 用户轮条 / dark 条）+ 4 处画布走 `--dsw-alias-bg-base`，滚动条 `#2a244066` 保留字面量并进白名单；④ 新增门禁：画布断言、patches hex lint、19 组对比度脚本 + CI workflow；⑤ 公开版删 P9 按钮规则（三色点回到纯 CSS 装饰，P9 版留在 `v0.5.0` 分支） |

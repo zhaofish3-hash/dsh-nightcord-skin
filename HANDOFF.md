@@ -2,7 +2,7 @@
 
 > 写于 **2026-12-01** · 交接对象：**任何能读写本机文件、执行 Python / PowerShell 的 agent 或 harness**
 > 仓库：`<repo>`（独立 git）· 写作时 HEAD **`75eae03`**（最新以 `git log -1` 为准） · tag **`p0-v0.1.0`** / **`p2-v0.2.0`**
-> 状态：**P0–P9 全部完成并验收 PASS**（P3–P9 未做独立双轮复审，见文末风险节）；静态 **38/38**、契约校验 PASS、`release.py check` **31/31**；皮肤 **v0.5.0** 现役 active，v0.4.0 为对外分发版。
+> 状态：**P0–P9 全部完成并验收 PASS**（P3–P9 未做独立双轮复审，见文末风险节）；静态 **38/38**、契约校验 PASS、`release.py check` 通过；皮肤 **v0.5.1** 现役 active（自用分支），**v0.4.1** 为对外分发版（2026-12-03 整改：dark 焦点环 `#D9CCFF`、输入卡 focus 线拆 `--nc-composer-focus`、同值硬编码回收 + 画布断言/lint/对比度门禁，见 `docs/design-facts.md §P10` 与 `CHANGELOG.md`）。
 > 本文是唯一「怎么改这个项目」的入口文档；`PROGRESS.md` 是决策/历史，`docs/design-facts.md` 是数值唯一事实源。
 
 ---
@@ -72,10 +72,11 @@ skin/README.md + README.zh.md  分发说明（中英）
 
 | 包 | 内容 | 用途 |
 |---|---|---|
-| `nightcord-at-25-v0.4.0.zip` | 13 文件，**纯 CSS**（无 hooks/provenance，含 LICENSE/NOTICE） | **对外分发**（tag `p4-v0.4.0-sanitized`） |
-| `nightcord-at-25-v0.5.0.zip` | 15 文件，含受信 hooks + 自签 provenance | **本机自用**（tag `p9-v0.5.0`） |
+| `nightcord-at-25-v0.4.1.zip` | 13 文件，**纯 CSS**（无 hooks/provenance，含 LICENSE/NOTICE） | **对外分发**（tag `v0.4.1`；上一版 tag `v0.4.0`） |
+| `nightcord-at-25-v0.5.1.zip` | 15 文件，含受信 hooks + 自签 provenance | **本机自用**（不进 Release） |
 
-打 v0.4.0 分发版：`python tools/release.py pack --ref p4-v0.4.0-sanitized`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
+打 0.4.x 分发版：`python tools/release.py pack --ref v0.4.1`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
+`--ref` 打包会断言包内预览图等于当前脱敏基线 —— 旧 tag（`p4-v0.4.0`）的预览带真实会话标题，直接拒绝打包。
 推送指南：`docs/git-push.md`；任务报告：`docs/task-report.md`。
 
 ---
@@ -193,7 +194,7 @@ skin/README.md + README.zh.md  分发说明（中英）
 - `additionalProperties: false`：未知字段会导致**整份被排除**（不是忽略）；v1 旧字段 `package`/`wiring`/`bodyAttr` 只警告。
 - 文件引用必须是皮肤目录内相对路径：不以 `/` 开头、不含 `..`、不含 `://`。
 - `preview` 可选，但一旦出现**必须同时给 `light` + `dark`** 两条相对路径（文件必须存在）。
-- 本项目：`version 0.5.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
+- 本项目：`version 0.4.1`（本分支公开版；自用分支 0.5.1）、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
 - P9 起 manifest 另有 `facets.client = { entry: "hooks.mjs", apiVersion: "x-org.linxin666.skin-center/v1alpha1" }`。
 - 校验：`tools/check_skin.py --skin skin`（schema/白名单/preview/双主题块）。
 

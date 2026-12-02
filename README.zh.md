@@ -13,7 +13,7 @@
 ## 是什么
 
 一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的**纯 CSS 皮肤**（无构建、无 JS、无 hooks、无远程资源）。
-本分支 `main` 是 v0.4.0 公开版；三色点一键换肤在 `v0.5.0` 分支。
+本分支 `main` 是 v0.4.1 公开版；三色点一键换肤在 `v0.5.0` 分支（自用版 0.5.1）。
 气质取材自 25 时（Nightcord）的「空 SEKAI」：深紫夜色、细线、大留白；白天的版本是同一间房间开了灯——
 `#F5F5F9` 苍白淡紫底、深墨紫字，**不反色**。
 
@@ -28,14 +28,13 @@
   （字阶沿用原槽位计算值，位置起点 x=45 不变）；不改宿主任何文件。
 - **月牙笑脸与官方标题（P5/P6/P8）**：侧栏品牌标与空态标题标的鲸鱼 → **自绘「月牙 + 笑脸」**（大圆被小圆内切覆盖、右中留缺口、双眼落在小圆中心，颜色随主题）；
   空态标题「探索未至之境 / 预览版」→ 官方原文「**25時、ナイトコードで**」。
-- **三色点 = 一键换肤（P9）**：标题栏那三颗点现在是**真按钮** —— 点一下在暗/亮之间切换宿主外观，
-  当前外观实时反映在可访问名上（「切换到浅色主题」↔「切换到深色主题」）；
-  像素仍由 CSS 画、位置与原装饰完全一致（零位移），命中区外扩到 39×21 便于点中。
+- **三色点 = 一键换肤（P9，仅 `v0.5.0` 分支）**：自用版里三颗点是真的按钮（可聚焦、可朗读、
+  命中区 39×21、像素仍由 CSS 画）；公开版保持纯 CSS 装饰，换肤走宿主外观设置。
 - **细节**：输入卡底缘 1px 静默线 + focus 亮线 + 12px 圆角；用户轮左缘 2px 信号条；侧栏成员 4px 圆点（按会话 UUID 稳定哈希分配，**装饰映射，非角色归属**）。
 - **字体**：官方 Noto Sans 栈（SC / JP）+ 0.02em 字距 + 等宽数字。
 - **动效克制**：hover 80ms / 按下 40ms 的官方档位，只做颜色与描边，`prefers-reduced-motion` 下关闭。
 - **token 纪律**：`skin.css` 只声明官方 335 白名单内的 139 个 token，不新增 `--dsw-*` 名字。
-- 主强调 `#884499` 只给选中态 / 当前项 / 徽标；辅助紫 `#9B6BFF` 只给焦点。
+- 主强调 `#884499` 只给选中态 / 当前项 / 徽标；辅助紫只给焦点（浅色 `#9B6BFF` / 暗色 `#D9CCFF`）。
 
 ### 一键安装（推荐）
 
@@ -62,8 +61,8 @@
 
 | 分支 | 内容 | 用途 |
 |---|---|---|
-| `main` | v0.4.0 公开版：13 个文件，纯 CSS，无 JS | 对外分享 / 分发 |
-| `v0.5.0` | 同一套皮肤 + `hooks.mjs` + **自签**的 `dsh-market.provenance.json` | 本机自用 |
+| `main` | v0.4.1 公开版：13 个文件，纯 CSS，无 JS | 对外分享 / 分发 |
+| `v0.5.0` | 自用版 0.5.1：同一套皮肤 + `hooks.mjs` + **自签**的 `dsh-market.provenance.json` | 本机自用 |
 
 `hooks.mjs` 把标题栏三色点变成一键换暗/亮的按钮。宿主对用户目录皮肤的 hooks 有信任门禁，
 本仓库的锁是**自签**的——不等于经过官方市场审查，所以它单独放一个分支，不随 Release 下载。
@@ -72,7 +71,7 @@
 
 ```
 skin/               皮肤本体（可直接分发）
-  skin.json         清单 v2：明暗说明、preview 空态一对、attribution、facets.client（P9）
+  skin.json         清单 v2：明暗说明、preview 空态一对、attribution
   skin.css          生成物：:root（light 139 条）+ body[data-ds-dark-theme]（dark 139 条）
   patches.css       L3 结构补丁（light 基础 + dark 覆盖，无 [class*=] 哈希类名）
   assets/           自绘 empty-sekai.svg（空态线稿，17,316 B）+ nightcord-moon.svg（月牙笑脸）
@@ -82,7 +81,7 @@ skin/               皮肤本体（可直接分发）
 docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、
                     git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
 tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
-dist/               打包产物（不入库）：v0.4.0 分发版 / v0.5.0 自用版
+dist/               打包产物（不入库）：v0.4.1 分发版 / v0.5.1 自用版
 shots/              验收截图（留在本机，不入库）
 refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
 ```
@@ -144,7 +143,7 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 
 ### 两个版本：分发版 vs 本地自用版
 
-| | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
+| | **v0.4.1（分发版）** | **v0.5.1（本地自用版）** |
 |---|---|---|
 | 分支 | `main`（本分支） | `v0.5.0` |
 | 文件数 | **13**（纯 CSS） | **15**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
@@ -152,14 +151,14 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 | 适合 | **对外分发 / 分享** | **本机自用** |
 
 ```powershell
-# 打 v0.4.0 分发版（从 git 标签复现，不动工作区与当前安装版）
-python tools/release.py pack --ref main
+# 打 v0.4.1 分发版（从 v0.4.1 标签复现，不动工作区与当前安装版）
+python tools/release.py pack --ref v0.4.1
 
 # 装指定版本
-python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.1.zip
 ```
 
-> v0.4.0 是纯 CSS（无 JS），适合直接分发给他人；v0.5.0 的 `hooks.mjs` 依赖
+> v0.4.1 是纯 CSS（无 JS），适合直接分发给他人；v0.5.1 的 `hooks.mjs` 依赖
 > **自签**的可执行身份锁（宿主对用户目录皮肤的信任门禁），对外分发应由官方市场
 > 流程铸造 provenance，故留本机自用。
 
@@ -177,9 +176,9 @@ python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
 | P3 | 官方实测紫阶重铸 dark + Nightcord 母题层（三色点 / 描边语法 / 「>」分组 / 官方字体栈 / 缺口环） | 实现完成，静态 38/38、双主题 live 核对通过（依据 `docs/design-facts.md §P3`） |
 | P4 | 侧栏字标替换为 `nightcord`（先判定来源：宿主字标是矢量图 → CSS 原位生成纯文本） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P4` |
 | P5 | 三日月图标（自绘资产）+ 空态标题换成官方原文「25時、ナイトコードで」 | 两轮验收通过，依据 `docs/design-facts.md §P5` |
-| P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
+| P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | **仅 `v0.5.0` 分支** —— 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
 
-版本 `skin.json` = `0.5.0`（P9 三色点一键换肤）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
+版本 `skin.json` = `0.4.1`（dark 焦点环 `#D9CCFF`；三色点一键换肤在 `v0.5.0` 分支）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
 
 ## 许可证
 

@@ -278,6 +278,21 @@ def pack_ref(ref: str) -> Path:
         if blob.returncode != 0:
             raise SystemExit(f"读取失败：{commit}:{p}")
         entries.append((p[len("skin/"):], blob.stdout))
+    # 0.4.1（旧 ref 卫生，决策 D4）：预览图必须与当前工作区的脱敏基线逐字节一致。
+    # 旧 tag（p4-v0.4.0 等）里的 preview 含真实会话标题的截图 —— 从那种 ref 打出来的包
+    # 会把这四张图一起发布，所以这里直接拒绝，而不是等人工发现。
+    baseline = {
+        q.relative_to(SKIN).as_posix(): sha(q) for q in (SKIN / "preview").glob("*.jpg")
+    }
+    dirty = [
+        rel
+        for rel, data in entries
+        if rel in baseline and hashlib.sha256(data).hexdigest() != baseline[rel]
+    ]
+    if dirty:
+        raise SystemExit(
+            f"{ref} 的预览图与当前脱敏基线不一致：{dirty} —— 拒绝打包（旧 ref 的预览含真实会话标题）"
+        )
     # 版本号取自该 commit 的 manifest
     mj = json.loads(dict(entries)["skin.json"].decode("utf-8"))
     version = mj.get("version", "unknown")

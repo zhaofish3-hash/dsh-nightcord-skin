@@ -1,0 +1,57 @@
+# 变更记录
+
+两条版本线：`main`（`public` 分支）是**分发版**——纯 CSS，13 个文件；自用分支（`v0.5.0` 分支名）是**自用版**——多 `hooks.mjs` + 自签 `dsh-market.provenance.json`，15 个文件。
+对外发布的版本号取分发线；自用线跟随 +0.0.1 区分。发行包在 `dist/`（不入库），字节可复现。
+
+## 0.4.1 — 2026-12-03（分发版）
+
+### 可访问性
+
+- **dark 焦点环 `#9B6BFF → #D9CCFF`**。旧值对 P3 官方紫阶暗面只有 1.55–3.16:1（浮起层 P400 上几乎看不见焦点），新值对 5 个暗面 3.66–7.46，全过 WCAG 1.4.11 的 3:1；light 保持 `#9B6BFF`（3.05–3.37）。
+  改前核查了宿主用途：`app.asar` 里 247 处引用全在焦点语义（outline / box-shadow 环 / focus 边框 / `:focus-visible::before`），没有非焦点装饰，改 dark 值不波及装饰面。
+- **输入卡 focus 线拆出 `--nc-composer-focus`**（两主题 `#9B6BFF`）。焦点环改值后，dark 输入卡否则会凭空亮一道近白紫边；拆开后 dark 输入卡底缘（P700）仍是 3.16:1 的静默亮线。
+
+### 维护性
+
+- 回收 3 处与 token 同值的硬编码：`::selection` → `--dsw-alias-bg-multi-select`、用户轮信号条 → `--dsw-alias-brand-primary`、dark 信号条 → `--dsw-alias-brand-text`。
+- 画布 4 处（`body::after` / dark `::after` 的底色与渐变同值 stop）改走 `var(--dsw-alias-bg-base)`；live 实测 token 在 `body` 上解析、`::after` 继承可用。滚动条 `#2a244066` 按决策保留字面量。
+- 新门禁：`check_skin.py` 画布断言、`tools/lint_patches_colors.py` + `tools/patches-color-allowlist.txt`、`tools/check_contrast.py`（19 组配对，`--status-gate` / `--outline-offset`）、`.github/workflows/skin-check.yml`（四项）。
+- `tools/gen_token_map_p3.py` 标为已归档的一次性脚本（第二作者口），防止重跑把 token-map 改回去。
+
+### 分发物与文档
+
+- 公开版删掉 P9 的 6 条三色点按钮规则：三色点回到纯 CSS 装饰，一键换肤只在自用分支（两分支 `patches.css` 从此有意分叉）。
+- README / README.zh：版本行改 0.4.1、状态表按分支拆（P9 标 `v0.5.0` branch only）、`--ref` 复现口径统一成打 tag。
+- `docs/design-facts.md §P10` 记录本轮全部数值与遗留；`release.py pack --ref` 增加「预览必须等于脱敏基线」断言（旧 tag 的预览图带真实会话标题，打不出包）。
+
+### 已知债
+
+- light 的 `--dsw-alias-state-success-primary` 对画布 **4.41**（< 4.5）：`check_contrast.py` 默认 `--status-gate 4.5` 记 FAIL=1；CI 用 `--status-gate 4.4` 放行这笔。
+
+## 0.5.1 — 2026-12-03（自用版，不进 Release）
+
+- 与 0.4.1 同源的配色与门禁改动，保留 P9 三色点一键换肤。
+- 改了 `patches.css` → 重签 `dsh-market.provenance.json`（否则宿主判 tampered、拒跑 hooks），同步到本机皮肤目录。
+
+## 0.4.0 — 2026-12-02（分发版）
+
+- 第一版对外分发：纯 CSS 13 文件（含 LICENSE / NOTICE）、4 张 1440×900 预览、空态与长对话各一对。
+- 新增一键安装包 `nightcord-at-25-v0.4.0-setup.zip`（带前置插件「皮肤中心」+ `install.cmd`）。
+- P5 三日月图标与官方标题「25時、ナイトコードで」随 0.4.0 落地；P9 三色点换肤移入自用分支，不进 Release。
+
+## 0.5.0 — 2026-12-02（自用版）
+
+- P9：标题栏三色点升级为一键切换宿主明暗的按钮（`hooks.mjs` + 自签 provenance；纯 CSS 做不到，宿主明暗是服务端持久化状态）。
+- 15 文件自用包，不进 Release。
+
+## 0.2.0 — 2026-11-27
+
+- P2 明暗双主题：`skin.css` 拆 `:root`（light）+ `body[data-ds-dark-theme]`（dark）各 139 条；`docs/token-map.json` v2.0 双值化。
+- 4 张商店预览、README 双语、非官方声明与 attribution、`docs/p2-delivery-spec.md`。
+
+## 0.1.0 — 2026-11-27
+
+- P0 暗色配色皮：139 个官方 token 单块声明，颜色语义残留 0，Discord 品牌色禁用。
+- 基线截图与 token 快照、`tools/check_skin.py` / `gen_skin_css.py` / `test_skin.py` 三件套。
+
+> 0.3.x 是 P3/P4 开发期的版本号，未单独打 tag、未对外发布（两项能力并入 0.4.0）。

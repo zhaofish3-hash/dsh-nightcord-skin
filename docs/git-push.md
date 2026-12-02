@@ -119,6 +119,10 @@ pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
 远端只保留线性快照历史。要用某个阶段的代码，从本地标签 checkout，
 或本地跑 `python tools/release.py pack --ref p4-v0.4.0-sanitized` 重新出包。
 
+> **0.4.1 起（旧 ref 卫生）**：`release.py pack --ref` 会断言包内 `preview/*.jpg`
+> 与当前工作区的脱敏基线逐字节一致；不一致直接拒绝打包（旧标签 `p4-v0.4.0` 的
+> 预览图带真实会话标题，从它打不出来包了）。标签保留只为本地复现，**永远不推**。
+
 ---
 
 ## 4. 两个版本的分工（重要）
