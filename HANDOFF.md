@@ -52,7 +52,7 @@ Deploy = copy `skin/` to `%USERPROFILE%\.dsh\skins\nightcord-at-25` via `sync.ps
 `skin/` 目录（**15 个文件**，其中 13 个为纯 CSS 分发物——含 `LICENSE` / `NOTICE`，2 个为 P9 受信通道）：
 
 ```
-skin/skin.json                 manifest v2，version 0.5.0，preview 空态一对，attribution，facets.client
+skin/skin.json                 manifest v2，version 0.5.1，preview 空态一对，attribution，facets.client
 skin/hooks.mjs                 P9 受信脚本：三色点一键切换宿主明暗（唯一 JS 通道）
 skin/dsh-market.provenance.json 本项目自签的可执行身份锁（宿主 hooks 信任门禁需要）
 skin/skin.css                  生成物：278 条声明 = :root(light 139) + body[data-ds-dark-theme](dark 139)，13,919 B
@@ -73,7 +73,7 @@ skin/README.md + README.zh.md  分发说明（中英）
 | 包 | 内容 | 用途 |
 |---|---|---|
 | `nightcord-at-25-v0.4.0.zip` | 13 文件，**纯 CSS**（无 hooks/provenance，含 LICENSE/NOTICE） | **对外分发**（tag `p4-v0.4.0-sanitized`） |
-| `nightcord-at-25-v0.5.0.zip` | 15 文件，含受信 hooks + 自签 provenance | **本机自用**（tag `p9-v0.5.0`） |
+| `nightcord-at-25-v0.5.1.zip` | 15 文件，含受信 hooks + 自签 provenance | **本机自用**（不进 Release；上一版 tag `p9-v0.5.0`） |
 
 打 v0.4.0 分发版：`python tools/release.py pack --ref p4-v0.4.0-sanitized`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
 推送指南：`docs/git-push.md`；任务报告：`docs/task-report.md`。
@@ -193,7 +193,7 @@ skin/README.md + README.zh.md  分发说明（中英）
 - `additionalProperties: false`：未知字段会导致**整份被排除**（不是忽略）；v1 旧字段 `package`/`wiring`/`bodyAttr` 只警告。
 - 文件引用必须是皮肤目录内相对路径：不以 `/` 开头、不含 `..`、不含 `://`。
 - `preview` 可选，但一旦出现**必须同时给 `light` + `dark`** 两条相对路径（文件必须存在）。
-- 本项目：`version 0.5.0`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
+- 本项目：`version 0.5.1`、`preview = {light: preview/light-empty.jpg, dark: preview/dark-empty.jpg}`、`attribution` 已填。
 - P9 起 manifest 另有 `facets.client = { entry: "hooks.mjs", apiVersion: "x-org.linxin666.skin-center/v1alpha1" }`。
 - 校验：`tools/check_skin.py --skin skin`（schema/白名单/preview/双主题块）。
 
