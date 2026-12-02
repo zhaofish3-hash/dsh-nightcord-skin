@@ -10,6 +10,8 @@
   4. 皮肤目录白名单：`assets/` 只允自绘资产、`preview/` 只允 4 张商店图（P2 起）；
   5. skin.css 双主题块：`:root`（light）/ `body[data-ds-dark-theme]`（dark）各 N 条、名字集合一致；
   6. 输出 token 计数（声明条数 / 唯一名 / 白名单内数量）。
+  7. 画布断言（0.4.1）：patches 的 body::after / body[data-ds-dark-theme]::after 底色
+     必须等于 --dsw-alias-bg-base（var() 或同值字面量）。
 
 用法：
   python tools/check_skin.py --skin skin
@@ -86,6 +88,11 @@ THEME_BLOCK_RE = re.compile(
     r"(:root|body\[data-ds-dark-theme\])\s*\{([\s\S]*?)\n\}", re.MULTILINE
 )
 THEME_DECL_RE = re.compile(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*[^;]+;")
+
+# 0.4.1（P1-2 最低成本方案）：画布底色必须与 --dsw-alias-bg-base 同源
+CANVAS_RULES = (("body::after", "light"), ("body[data-ds-dark-theme]::after", "dark"))
+CANVAS_VAR = "var(--dsw-alias-bg-base)"
+CANVAS_TOKEN = "--dsw-alias-bg-base"
 
 DEFAULT_TOKEN_CANDIDATES = [
     # 仓库外上游副本（lead 拉取的 skin-center 源码仓库）
@@ -351,6 +358,58 @@ def check_theme_blocks(css_path: Path) -> tuple[str, list[str], list[str]]:
 # ---------------------------------------------------------------- css
 
 
+def check_canvas_bg(patches_path: Path) -> tuple[str, list[str], list[str]]:
+    """0.4.1（P1-2 最低成本方案）：画布底色必须与 --dsw-alias-bg-base 同源。
+
+    `body::after`（light）/ `body[data-ds-dark-theme]::after`（dark）的 background-color
+    只允许两种写法：`var(--dsw-alias-bg-base)`，或与该主题 token 值相同的字面量。
+    结构收口（把底色搬回 body）留到 live 验过再说，这里先钉住「值不能各写各的」。
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not patches_path.is_file():
+        return "", errors, warnings
+    map_path = patches_path.resolve().parent.parent / "docs" / "token-map.json"
+    if not map_path.is_file():
+        warnings.append(f"{patches_path.name}: 找不到 token-map.json，跳过画布断言")
+        return "", errors, warnings
+    base = json.loads(map_path.read_text(encoding="utf-8"))["tokens"].get(CANVAS_TOKEN)
+    if not isinstance(base, dict):
+        errors.append(f"{patches_path.name}: token-map 缺 {CANVAS_TOKEN}，无法做画布断言")
+        return "", errors, warnings
+    css = strip_css_comments(patches_path.read_text(encoding="utf-8"))
+    found = 0
+    for selector, theme in CANVAS_RULES:
+        value = None
+        for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+            selectors = [s.strip() for s in match.group(1).split(",")]
+            if selector not in selectors:
+                continue
+            decl = re.search(r"background-color\s*:\s*([^;]+);", match.group(2))
+            value = decl.group(1).strip() if decl else None
+            break
+        if value is None:
+            errors.append(f"{patches_path.name}: 找不到 {selector} 的 background-color")
+            continue
+        found += 1
+        if value.replace(" ", "") == CANVAS_VAR:
+            continue
+        if value.lower() == str(base[theme]).lower():
+            continue
+        errors.append(
+            f"{patches_path.name}: {selector} 的 background-color = {value}，"
+            f"应等于 {CANVAS_VAR} 或 {base[theme]}（token {CANVAS_TOKEN} 的 {theme} 值）"
+        )
+    summary = ""
+    if found:
+        summary = (
+            f"{found} 条画布规则与 {CANVAS_TOKEN} 同源"
+            if not errors
+            else "画布规则与 token 不同源"
+        )
+    return summary, errors, warnings
+
+
 def scan_css(path: Path, skin_dir: Path, official: set[str], is_patches: bool = False) -> tuple[dict, list[str], list[str]]:
     """返回 (统计, errors, warnings)。"""
     errors: list[str] = []
@@ -519,6 +578,13 @@ def main(argv: list[str]) -> int:
         warnings += b_warnings
         if block_summary:
             print(f"主题块    : {block_summary}")
+
+    if isinstance(patches_rel, str):
+        canvas_summary, c_errors, c_warnings = check_canvas_bg(skin_dir / patches_rel)
+        errors += c_errors
+        warnings += c_warnings
+        if canvas_summary:
+            print(f"画布断言  : {canvas_summary}")
 
     if warnings:
         print(f"\n[WARN] {len(warnings)} 条")
