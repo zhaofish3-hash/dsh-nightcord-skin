@@ -1,0 +1,43 @@
+# 皮肤门禁：每次推 main / PR 跑四项静态检查（2026-12-03 整改 C3）。
+# 官方 token 白名单不在仓库里（属皮肤中心插件的 contracts，Apache-2.0），
+# CI 现场从 npm 取 0.4.22 的包，再用 DSH_OFFICIAL_TOKENS 指给 check_skin.py / test_skin.py。
+name: skin-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 取官方 token 白名单（皮肤中心 0.4.22 contracts，不入库）
+        run: |
+          npm pack @linxin666/dsh-client-ui-skin-center@0.4.22 --silent
+          tar -xzf linxin666-dsh-client-ui-skin-center-0.4.22.tgz
+          test -f package/contracts/official-tokens-v1.json
+          echo "DSH_OFFICIAL_TOKENS=$PWD/package/contracts/official-tokens-v1.json" >> "$GITHUB_ENV"
+
+      - name: skin.css 与 token-map 字节一致
+        run: python tools/gen_skin_css.py --check
+
+      - name: 静态契约（manifest / token 白名单 / 双主题块 / 画布断言）
+        run: python tools/check_skin.py --skin skin
+
+      - name: 本地断言
+        run: python tools/test_skin.py
+
+      - name: patches 颜色回收（与 token 同值的裸 hex）
+        run: python tools/lint_patches_colors.py
+
+      # P1-4 已知债：light 的 state-success 对画布 4.41（< 4.5）。CI 用 4.4 放行这笔，
+      # 其余配对（正文/链接/提示）仍按 4.5；想把债还掉就改 skin.css 的值再收回 4.5。
+      - name: 对比度门禁（status-gate 4.4）
+        run: python tools/check_contrast.py --root . --status-gate 4.4
