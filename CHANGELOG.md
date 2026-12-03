@@ -26,8 +26,11 @@
 - 两个 locale 的 `meta.detail` 都指向这个文件，中英共用；正文中文 + 英文摘要。
 - 新增 `tools/pack_plugin.py`：把 `plugin/` 打成 `dist/nightcord-at-25-plugin-v<version>.zip`
   （固定时间戳、可复现），`--check` 比对包与目录是否一致。之前这个 zip 是手工打的，没有复现路径。
-- 插件包重打：`nightcord-at-25-plugin-v1.0.0.zip` 41922 B，
-  SHA256 `8f5749c11fc59211954ec1d3b6fadb5c6bb6b35add3edfa077cb7a9b7858c8ac`（版本号不变，仅文档）。
+- 详情页配图：把 `skin/preview/` 的暗/亮长对话预览等比缩到 1200×750（quality 82）放进 `plugin/docs/`，
+  作为 `preview-dark.jpg` / `preview-light.jpg` 引用；原来的手绘并排示意图 `preview.svg` 保留，
+  降为引言下的一行注解。两张图都是仓库里的脱敏基线，无真实会话标题、无凭据。
+- 插件包重打：`nightcord-at-25-plugin-v1.0.0.zip` 126.4 KB / 14 条目，
+  SHA256 `5d76f95a9c89042192a342339a4627fef735ee0371eafa52bd00565252d60e7f`（版本号不变，仅文档与配图）。
 
 ## mainline — 2026-12-03（主线收敛，未发版）
 
