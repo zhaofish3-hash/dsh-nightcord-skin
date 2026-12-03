@@ -1,1 +1,87 @@
 ![暗色与浅色两套界面并排，标题栏右侧三颗夜标记圆点](preview.svg)
+
+# 25时·Nightcord见 · DSH 主题插件
+
+把 DeepSeek Harness（DSH）的界面换成「25時、ナイトコードで。」的同人配色：暗色是凌晨一点只有四个人的房间，
+浅色是同一间屋开了灯 —— 苍白淡紫底、深墨紫字，**不反色**。同一份样式同时管明暗两套，
+跟随宿主外观设置；标题栏那三颗夜标记圆点是**真按钮**，点一下就能在暗/亮之间切换。
+
+- 插件 id：`dsh-skin-nightcord-at-25`　版本：`1.0.0`
+- 需要 DSH `0.2.2-rc.5` ~ `<0.3.0`
+- 只改观感，不动宿主文件、不联网、无远程资源
+
+## 它做了什么
+
+- **139 个 token 双主题覆盖**：只声明官方 335 白名单内的名字，全部走 `ctx.theme.overrideTokens`，
+  不新增 `--dsw-*`，不写内联样式压宿主。
+- **结构层补丁内联**：L3 的 patches（母题层、描边语法、输入卡、成员圆点等）在构建期烤进 `client.js`，
+  作为**一个** `<style>` 注入，不请求任何静态资源。
+- **三色点按钮**：在侧栏标题栏三色点的同一位置插入真实 `<button>`，可聚焦、可朗读
+  （`aria-label` / `title` 随当前主题切换中英双语）；像素仍由 CSS 画，按钮本身透明。
+- **兼容补齐**：把 `#root` 与 `body` 背景置透明、跟随宿主 `--shiki-background`、
+  给 `[data-slot='sidebar']` 补 `data-dsh-surface` 章 —— 这几条皮肤中心会自动做，插件不经过它，得自己来。
+
+## 安装
+
+1. 把整个目录放到 profile 的 `node_modules`：
+
+   ```
+   %USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-skin-nightcord-at-25\
+   ```
+
+2. DSH → **设置 → 插件** → 启用 `dsh-skin-nightcord-at-25`（首次加载会立刻生效，无需重启）。
+3. 切换明暗：点标题栏三色点，或走 **设置 → 通用 → 外观**（插件跟随宿主状态，两边始终一致）。
+
+## 冲突与共存
+
+- **与皮肤中心二选一**。检测到 `<html>` 上有 `data-dsh-skin` 或 `data-dsh-custom-theme`（其它皮肤已激活）时，
+  插件**整体让位**：不覆盖 token、不注入样式、不装按钮、不动 body。对方撤掉后会自动接管。
+- **其它主题插件（如 Bloom）只能靠人工约束**。它们不设可检测标记，插件看不见，同时开启会让颜色与背景混叠。
+  请一次只开一个主题插件。
+
+## 卸载
+
+停用插件即可，清理是幂等的（会移除自己的 token 源、样式块、按钮与观察器，不碰别人的同名节点）。
+确实不要了，再把目录从 `node_modules` 删掉。
+
+## 已知限制
+
+- 代码块、toast、tooltip 在浅色主题下**仍是深色底** —— 这是官方 shiki 调色板与静态浅色浮层的既有行为，皮肤沿用。
+- 浅色主题的 `state-success` 对画布 4.41:1（< 4.5），是已知债，与纯 CSS 皮肤同源。
+- `:has()` 需要 Chromium 105+；更老的引擎上空态 hero 的 `25:00` 会消失。
+
+## 开发
+
+`client.js` 是**生成物**，由 `skin/patches.css` + `skin/skin.css` + `docs/token-map.json` 烤出：
+
+```bash
+python tools/build_plugin.py           # 重建
+python tools/build_plugin.py --check   # 门禁：token 指纹 / 花括号配平 / 无远程 URL / 运行时标记
+node --test tools/test_plugin_runtime.mjs   # 6 个运行时场景（晚挂载、侧栏替换、冲突让位/接管、外来按钮、失败回滚）
+```
+
+改了仓库里的 `skin/` 而没重建，插件就会用旧样式且**不报错** —— CI 会拦。
+
+## 许可与声明
+
+本项目 BSD 3-Clause；非官方同人作品，与 SEGA / Colorful Palette / DeepSeek 无关联。
+不含官方立绘、logo 或游戏截图。完整声明见 `NOTICE`。
+
+---
+
+## English summary
+
+A DSH theme plugin that recolors the interface with the Nightcord at 25:00 fan palette — a dark 1 a.m. room
+and the same room with the lights on, both from one stylesheet (139 allowlisted tokens, dual theme).
+It declares its tokens through `ctx.theme.overrideTokens`, inlines the structural patches as a single
+`<style>` block, and puts a real focusable `<button>` where the three title-bar dots are, so one click
+toggles dark/light.
+
+Install by dropping the folder into `%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-skin-nightcord-at-25`
+and enabling it under **Settings → Plugins**. Use it *instead of* the skin center: whenever another skin is
+active (`data-dsh-skin` / `data-dsh-custom-theme` on `<html>`) the plugin stands down entirely and takes over
+again once that skin is removed. Other theme plugins such as Bloom carry no detectable marker, so only one
+theme plugin should ever be enabled at a time.
+
+Requires DSH `0.2.2-rc.5` – `<0.3.0`. Uninstall = disable (cleanup is idempotent) and delete the folder.
+BSD 3-Clause. Unofficial fan work; no official artwork, logos or screenshots are included.

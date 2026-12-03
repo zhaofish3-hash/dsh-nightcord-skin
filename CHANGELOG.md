@@ -18,6 +18,17 @@
 「不带 hooks 的纯 CSS 版」由 tag `v0.4.1` 承载。`build_setup.py` 的 hooks 守卫仍然默认拒绝，
 发布带 hooks 的包要走 `--allow-hooks`，且 Release 说明里必须写明是自签。
 
+### 插件说明文档
+
+- `plugin/docs/DETAIL.md` 原来是 89 字节的一行（只有 preview 图），现已重写成完整的插件说明：
+  它做什么（139 token / 内联 patches / 三色点按钮 / 兼容补齐）、安装三步、与皮肤中心「二选一」的让位规则、
+  Bloom 类主题插件无标记只能人工约束、卸载幂等、已知限制、开发与门禁、许可声明，末尾附英文摘要。
+- 两个 locale 的 `meta.detail` 都指向这个文件，中英共用；正文中文 + 英文摘要。
+- 新增 `tools/pack_plugin.py`：把 `plugin/` 打成 `dist/nightcord-at-25-plugin-v<version>.zip`
+  （固定时间戳、可复现），`--check` 比对包与目录是否一致。之前这个 zip 是手工打的，没有复现路径。
+- 插件包重打：`nightcord-at-25-plugin-v1.0.0.zip` 41922 B，
+  SHA256 `8f5749c11fc59211954ec1d3b6fadb5c6bb6b35add3edfa077cb7a9b7858c8ac`（版本号不变，仅文档）。
+
 ## mainline — 2026-12-03（主线收敛，未发版）
 
 ### 仓库结构
