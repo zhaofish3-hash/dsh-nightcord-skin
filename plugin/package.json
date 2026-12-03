@@ -1,0 +1,33 @@
+{
+  "name": "dsh-skin-nightcord-at-25",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "BSD-3-Clause",
+  "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle)",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-theme"]
+    }
+  },
+  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0-0" }
+}

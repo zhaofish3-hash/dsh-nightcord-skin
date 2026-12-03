@@ -19,7 +19,7 @@
 | 额外必做 | `patches.css` 里 5 处 `url(assets/…)` 构建期转 `data:`（§2.4），不做则空态底纹丢失 |
 | 加载器 compat | **必须自带 4 条**（`#root` 透明、`--shiki-background` 在 body 重算、body 底色透明、body 文字色明暗两值）。插件不经过皮肤中心加载器，没有这些就是「token 都对、画布和代码块不对」（§2.5） |
 | 结构锚点 | `data-dsh-surface` 是**皮肤中心盖章的**，宿主没有。插件要自己给 `[data-slot='sidebar']` 补一个 `data-dsh-surface="sidebar"`，否则三色点母题和按钮让位规则全失效（§2.6） |
-| 已验证到哪 | CSS/token 层在本机预演通过：主区与皮肤中心模式**逐像素 0 差异**（§2.8）。未验：插件加载器、按钮点击、安装流程 |
+| 已验证到哪 | CSS/token 层预演 + 真装都过了：预演主区与皮肤中心**逐像素 0 差异**（§2.8）；真装后 139 token / 76 规则 / 按钮 / 停用清理 / 让位与接管全通过（§2.9）。未验：重启持久化、5 屏人工审计 |
 | 装法 | 用户手点：设置 → 插件 → 添加插件 → 选 `plugin/` 目录 → 启用 → 完全重启 DSH。**仍然不能双击 zip** |
 | 和皮肤中心 | 二选一。检测到 `html[data-dsh-skin]` 有值就整体让位，只留一行 console 提示 |
 | 会失去 | 皮肤库、预览图试穿、一键热切换；换肤变成「启用/禁用插件」 |
@@ -238,6 +238,28 @@ python tools/preview_plugin.py --client plugin/client.js --url http://127.0.0.1:
 ```
 
 输出会打出 stamp 前/后的 `motifContent`（`none` → `""`）、`inlineTokens`、`rules`、`bodyBg`、`bodyColor`，截图落在 `shots/preview-<scheme>[-stamped].png`；末行 `[OK]` 表示三项自检都过。
+
+### 2.9 真装验证（2026-12-03，desktop profile）
+
+`install_bundle target=D:\remove\dsh-nightcord-skin\plugin` → `applied`、`1.0.0`、`warnings: []`，没有重启。
+
+| 检查 | 实测 |
+|---|---|
+| 插件行 | 标题「25 时 · Nightcord 见」、中文描述、图标（宿主内联成 `data:` URL）、详情页带 preview 图；无「加载失败」 |
+| 启用后 | inline token **139**、`<style>` **76** 条规则、`data-dsh-surface='sidebar'` 章在、按钮在 drag 行内、母题 `::after` = `none` |
+| 值 | `--dsw-alias-bg-base` `#4F4869`；body 底色透明；正文 `#EDEAF7` |
+| 点按钮 | `data-ds-theme-source` dark→light，`bgBase` `#F5F5F9`、正文 `#2A2440`；再点回 dark |
+| 停用 | inline **0**、`<style>` 不存在、章撤、按钮撤、body 回宿主 `#151517`；同样热生效 |
+| 控制台 | 无 pageerror |
+| E1 让位 | 皮肤中心激活 `nightcord-at-25` 时：我们的 `<style>` 与章都不存在，inline 只剩皮肤中心的 1 个 `--dsw-skin-scrim`，Console 一行「插件让位」 |
+| E1 接管 | 皮肤停用后自动接管：`<style>` 在、章在、inline **140**（139 + 皮肤中心遗留的 scrim） |
+
+两条必须带进验收：
+
+- **B2 的「≥139」是对的**：实测 140——皮肤中心停用时会留一个 `--dsw-skin-scrim` inline。断言 `== 139` 会误判。
+- 皮肤激活时页面上仍有一个 `[data-nightcord-theme-toggle]` 按钮，那是**皮肤自己的 `hooks.mjs`**，不是插件。验收要认 `style[data-plugin-css]` 和 `[data-nightcord-stamped]`，别只看按钮在不在。
+
+未验：D2（重启后仍生效，得真重启 DSH）、C1 的人工 5 屏审计（只截了首页明暗、详情页、让位/接管）。
 
 ---
 
@@ -829,7 +851,7 @@ if __name__ == "__main__":
 | A6 | token 名没被换 | 构建脚本里的 `PINNED_TOKEN_NAMES_SHA256` | 改名字/换 token 会直接 FAIL；这是唯一能挡「条数对、名字错」的检查 |
 | A7 | surface 章在运行时里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['data-dsh-surface','data-nightcord-stamped']){if(!s.includes(t))process.exit(1)}"` | 退出码 0（§2.6；缺了按钮和三色点母题都不出来） |
 | B1 | token 生效 | Console 抽查 5 个代表值（下方对照表） | 明暗两套都与 `docs/token-map.json` 一致 |
-| B2 | 覆盖是叠加、不是独占 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | **≥ 139**。不要断言 `== 139`：注册主题、别的主题插件都会往上叠 |
+| B2 | 覆盖是叠加、不是独占 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | **≥ 139**。实测 140（皮肤中心停用后会遗留一个 `--dsw-skin-scrim`），所以不能断言 `== 139` |
 | B3 | patches 已注入 | `document.querySelectorAll('style[data-plugin-css]').length` | `1` |
 | B4 | CSS 真被解析 | `document.querySelector('style[data-plugin-css]').sheet.cssRules.length` | `76` 左右（patches 72 个顶层规则 + compat 4；低于 70 说明有规则被浏览器丢弃） |
 | B5 | 三色点可点 | `document.querySelector('[data-nightcord-theme-toggle]')` 存在；点一下 | `body` 的 `data-ds-dark-theme` 翻转，`aria-label` 跟着变 |
@@ -841,7 +863,7 @@ if __name__ == "__main__":
 | D1 | 禁用后干净 | 停用插件 | inline token、`<style>`、按钮全消失，界面回默认，Console 无报错 |
 | D2 | 重启后仍生效 | 完全退出再开 | 皮肤还在 |
 | D3 | 插件行元数据 | 设置→插件 | 中文/英文标题、描述、图标、详情页都对 |
-| E1 | 与皮肤中心同开 | 皮肤中心试穿任意皮肤 | 插件整体让位，只有一行 console 提示，无双画布 |
+| E1 | 与皮肤中心同开 | 皮肤中心激活任意皮肤，再对比 `style[data-plugin-css]`、`[data-nightcord-stamped]`、inline 数 | 让位后 `<style>` 与章都无、inline 只剩皮肤中心的；停用皮肤后自动接管（§2.9 双向实测）。注意皮肤自己的 `hooks.mjs` 也会装一个同名按钮，别拿按钮当判据 |
 | E2 | 与其它主题插件同开 | 按 §2.7 开关 `dsh-bloom-theme`，对比截图与 token | 要求用户只开一个；同开会各占一部分 token、两套背景叠加，**记录现象并写进 DETAIL，不算通过** |
 | E3 | 无远程引用 | 构建脚本已断言 | 无 `@import`、无 `http(s)` URL |
 
@@ -944,3 +966,4 @@ Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.
 - v1.1 2026-12-03：按评审补齐——新增 §2.5 加载器 compat 两条（`#root` 透明、`--shiki-background` 在 body 重算）；侧栏观察改挂 `body` 并去掉按钮集合（侧栏晚挂载/整块替换不再失效）；冲突闸门同时盯 `data-dsh-skin` 与 `data-dsh-custom-theme`；构建脚本加 token 名指纹与花括号配平；验收拆出 A5/A6/B4/C2/C4/E2 并改掉 `==139`；`engines` 收窄到 `>=0.2.2-rc.5 <0.3.0-0`；插件包补 `LICENSE` / `NOTICE`。
 - v1.2 2026-12-03：真机实测后修正——compat 扩到四条（新增 body 底色透明与明暗正文色，由 `skin.css :root`/暗块自动派生，§2.5）；新增 §2.6 `data-dsh-surface` 是皮肤中心盖的章（插件要自己补，否则按钮挂空、三色点母题失效）；新增 §2.7 bloom 同开实测（4 个 token 交错、无属性可检测，只能要求「只开一个」）；验收加 A7 与 C2 的正文色断言。
 - v1.3 2026-12-03：一致性收尾——把残留的「compat 两条」改成四条（§2.3、§5.4）；「宿主原装饰」更正为 `patches` 画的三色点母题；安装步骤补第 0 步（先停皮肤中心的皮肤，否则插件让位像没生效）与首次安装/替换重启口径；§2.7 补 15 套变体与 `localStorage` 开关的事实；新增 §2.8 预演验证（主区 0 像素差异、规则 76 条、未盖章时母题不出现）。
+- v1.4 2026-12-03：真装验证——新增 §2.9（安装 applied、139 token / 76 规则 / 按钮切换 / 停用清理 / 让位与接管双向通过）；B2 补实测 140 的依据；E1 换成可执行的判据（认 `<style>` 与章，不认按钮，因为皮肤 hooks 会装同名按钮）。
