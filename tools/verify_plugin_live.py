@@ -31,6 +31,8 @@ import gui_theme  # noqa: E402
 
 ROOT = HERE.parent
 SHOTS = ROOT / "shots"
+# 截图文件名前缀（命令行 --tag），避免多轮跑互相覆盖
+TAG = "v15"
 
 # 官方默认渐变/强调色（design-facts §1.9 与 token-map 记录），出现即视为“官方蓝紫残留”。
 OFFICIAL_RGB = {
@@ -143,7 +145,7 @@ def park(page, press_escape=True):
 
 def capture(page, shots: list[tuple[str, str]], name: str, scheme: str, clip=None, press_escape=True) -> None:
     park(page, press_escape)
-    path = SHOTS / f"v15-{scheme}-{name}.png"
+    path = SHOTS / f"{TAG}-{scheme}-{name}.png"
     try:
         if clip:
             page.screenshot(path=str(path), clip=clip)
@@ -246,6 +248,9 @@ def main() -> int:
     ap.add_argument("--tag", default="v15")
     ap.add_argument("--wait", type=int, default=6000)
     args = ap.parse_args()
+
+    global TAG
+    TAG = args.tag
 
     SHOTS.mkdir(exist_ok=True)
     report: dict = {
