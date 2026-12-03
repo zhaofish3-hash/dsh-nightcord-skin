@@ -128,7 +128,7 @@ def main() -> int:
         raise SystemExit(
             f"skin/ 声明了 facets.client（hooks.mjs）——这是自用形态，不适合作为对外分发包。\n"
             f"  打纯 CSS 分发版：python tools/build_setup.py --ref v0.4.1\n"
-            f"  确实要带 hooks：加 --allow-hooks"
+            f"  确实要带 hooks（如主线 Release）：加 --allow-hooks，并在发布说明里写明是自签"
         )
 
     plugin = Path(args.plugin_dir) if args.plugin_dir else find_plugin_dir()

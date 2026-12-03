@@ -185,9 +185,10 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 
 ### Two artifacts: mainline vs tagged dist build
 
-There is one mainline (`main`, v0.5.1 + `plugin/`) and one distribution artifact family (tags `v0.4.x`,
-pure CSS). They are the same visual skin; the tags exist because a public download should not ship a
-self-signed `hooks.mjs`.
+There is one mainline (`main`, v0.5.1 + `plugin/`) and one hooks-free artifact family (tags `v0.4.x`,
+pure CSS). They are the same visual skin. Since 2026-12-03 the mainline itself is published as a release
+(`v0.5.1`, Latest) — it carries the self-signed `hooks.mjs`, so if you would rather not have a
+self-signed script in your `.dsh` folder, take the `v0.4.1` tag instead: same colours, no JS.
 
 | | **mainline `main`** | **tagged `v0.4.x`** |
 |---|---|---|

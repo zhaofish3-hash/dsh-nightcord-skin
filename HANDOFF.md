@@ -83,7 +83,9 @@ skin/README.md + README.zh.md  分发说明（中英）
 |---|---|---|
 | `nightcord-at-25-v0.4.1.zip` | 13 文件，**纯 CSS**（无 hooks/provenance，含 LICENSE/NOTICE） | **对外分发**（tag `v0.4.1`；上一版 tag `v0.4.0`） |
 | `nightcord-at-25-v0.5.1.zip` | 15 文件，含受信 hooks + 自签 provenance | **本机自用**（不进 Release） |
-| `nightcord-at-25-plugin-v1.0.0.zip` | `plugin/` 全量（含 client.js） | 插件交付备份；**DSH 不支持双击 zip 安装**，需解到 `node_modules` 或走插件目录 |
+| `nightcord-at-25-plugin-v1.0.0.zip` | `plugin/` 全量（含 client.js） | **推荐**：解到 `node_modules` 后在「设置 → 插件」启用；不支持双击 zip 安装 |
+
+`v0.5.1` 起主线本身作为 Release 发布（Latest），三个资产同上；不带 hooks 的纯 CSS 版仍由 tag `v0.4.1` 提供。
 
 打 0.4.x 分发版：`python tools/release.py pack --ref v0.4.1`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
 `--ref` 打包会断言包内预览图等于当前脱敏基线 —— 旧 tag（`p4-v0.4.0`）的预览带真实会话标题，直接拒绝打包。

@@ -4,6 +4,20 @@
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
+## 0.5.1 — 2026-12-03（主线首个 Release）
+
+主线（皮肤 v0.5.1 + 插件 v1.0.0）首次作为 Release 发布，`v0.5.1` 为 Latest。资产三个：
+
+| 资产 | 内容 |
+|---|---|
+| `nightcord-at-25-plugin-v1.0.0.zip` | 独立插件包（推荐）——不依赖皮肤中心 |
+| `nightcord-at-25-v0.5.1-setup.zip` | 皮肤 15 文件 + 皮肤中心 + 安装脚本（含自签 `hooks.mjs`） |
+| `nightcord-at-25-v0.5.1.zip` | 只有皮肤，15 文件（含 hooks） |
+
+口径变化：以前 Release 只发纯 CSS 分发版，hooks 只留在自用分支；现在主线即发布物，
+「不带 hooks 的纯 CSS 版」由 tag `v0.4.1` 承载。`build_setup.py` 的 hooks 守卫仍然默认拒绝，
+发布带 hooks 的包要走 `--allow-hooks`，且 Release 说明里必须写明是自签。
+
 ## mainline — 2026-12-03（主线收敛，未发版）
 
 ### 仓库结构
