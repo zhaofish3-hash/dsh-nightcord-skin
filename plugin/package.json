@@ -1,6 +1,6 @@
 {
   "name": "dsh-skin-nightcord-at-25",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "license": "BSD-3-Clause",
   "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle)",

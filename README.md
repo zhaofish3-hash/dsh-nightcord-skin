@@ -94,7 +94,7 @@ Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 
 | Branch / ref | Contents | Use |
 |---|---|---|
-| `main` | **the mainline** — v0.5.1 skin (15 files, incl. `hooks.mjs`) **+ `plugin/` v1.0.0** | default branch; what you clone |
+| `main` | **the mainline** — v0.5.1 skin (15 files, incl. `hooks.mjs`) **+ `plugin/` v1.0.1** | default branch; what you clone |
 | `dev` | development branch, fast-forwarded into `main` on release | day-to-day work |
 | tag `v0.4.x` | pure-CSS distribution build — 13 files, no JS, no hooks | hand to others / Releases |
 | tag `v0.5.0` | self-use skin without the plugin bundle | history |
@@ -104,7 +104,7 @@ from a user-directory skin unless the executable identity is pinned, and the loc
 self-signed — it does **not** mean the skin passed an official marketplace review. That is why the pure-CSS
 builds are the ones tagged for distribution.
 
-`plugin/` is the same skin packaged as a DSH plugin bundle (`dsh-skin-nightcord-at-25@1.0.0`) so it can run
+`plugin/` is the same skin packaged as a DSH plugin bundle (`dsh-skin-nightcord-at-25@1.0.1`) so it can run
 without the Skin Center: inlined tokens + patches, its own three-dot button, and a conflict gate that yields
 whenever another skin is active. Build/verify notes live in [`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md).
 `plugin/client.js` is **generated** from `skin/patches.css` + `skin/skin.css` + `docs/token-map.json` — if you
@@ -123,12 +123,12 @@ skin/               The skin itself (distributable as-is)
   preview/          4 previews at 1440×900: light/dark × empty/long conversation
   LICENSE           BSD 3-Clause licence of this project (ships with the skin)
   NOTICE            Unofficial fan-work notice + base skin's BSD-3 text
-plugin/             Standalone DSH plugin bundle (v1.0.0): generated client.js, inlined tokens + patches
+plugin/             Standalone DSH plugin bundle (v1.0.1): generated client.js, inlined tokens + patches
   package.json      dsh.bundle patch + dsh.client inject; cordis.patch.yml inserts one entry
 docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
-dist/               Packaged artifacts (not tracked): tagged v0.4.x dist build / skin v0.5.1 / plugin v1.0.0 zip
+dist/               Packaged artifacts (not tracked): tagged v0.4.x dist build / skin v0.5.1 / plugin v1.0.1 zip
 shots/              Acceptance screenshots (kept local, not committed)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
@@ -202,7 +202,7 @@ self-signed script in your `.dsh` folder, take the `v0.4.1` tag instead: same co
 
 | | **mainline `main`** | **tagged `v0.4.x`** |
 |---|---|---|
-| Contents | skin v0.5.1 + `plugin/` v1.0.0 | 13 files, pure CSS |
+| Contents | skin v0.5.1 + `plugin/` v1.0.1 | 13 files, pure CSS |
 | Theme switch | **one-click dark/light on the three dots** | follows the host appearance setting |
 | Use | this machine, plugin users | **sharing / distribution** |
 
@@ -239,7 +239,7 @@ FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
 | P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
-| PL | The same skin packaged as a standalone DSH plugin bundle (inlined tokens + patches, own three-dot button, yields when another skin is active) | plugin v1.0.0 live-verified, `PLUGIN-HANDOFF.md` |
+| PL | The same skin packaged as a standalone DSH plugin bundle (inlined tokens + patches, own three-dot button, yields when another skin is active) | plugin v1.0.1 live-verified, `PLUGIN-HANDOFF.md` |
 
 `skin.json` version `0.5.1` on this branch (P9 three-dot toggle; 0.5.1 = dark focus ring `#D9CCFF` + colour
 reclaim + gates); `main` carries `0.4.1`, the public pure-CSS build.

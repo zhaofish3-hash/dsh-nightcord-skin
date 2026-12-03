@@ -81,7 +81,7 @@ npm install dsh-skin-nightcord-at-25
 
 | 分支 / ref | 内容 | 用途 |
 |---|---|---|
-| `main` | **主线**：皮肤 v0.5.1（15 个文件，含 `hooks.mjs`）**+ `plugin/` v1.0.0** | 默认分支，clone 即此 |
+| `main` | **主线**：皮肤 v0.5.1（15 个文件，含 `hooks.mjs`）**+ `plugin/` v1.0.1** | 默认分支，clone 即此 |
 | `dev` | 开发分支，发布时快进到 `main` | 日常开发 |
 | tag `v0.4.x` | 纯 CSS 分发版：13 个文件，无 JS 无 hooks | 对外分享 / Release 资产 |
 | tag `v0.5.0` | 不含插件的自用皮肤 | 历史 |
@@ -89,7 +89,7 @@ npm install dsh-skin-nightcord-at-25
 `hooks.mjs` 把标题栏三色点变成一键换暗/亮的按钮。宿主对用户目录皮肤的 hooks 有信任门禁，
 本仓库的锁是**自签**的——不等于经过官方市场审查，所以对外分发的是纯 CSS 的 tag 版本。
 
-`plugin/` 是同一套皮肤的 DSH 插件包（`dsh-skin-nightcord-at-25@1.0.0`），不依赖皮肤中心即可运行：
+`plugin/` 是同一套皮肤的 DSH 插件包（`dsh-skin-nightcord-at-25@1.0.1`），不依赖皮肤中心即可运行：
 token 与 patches 内联、自带三色点按钮、检测到别的皮肤激活时整体让位。构建与验收见
 [`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md)。
 `plugin/client.js` 是**生成物**，由 `skin/patches.css` + `skin/skin.css` + `docs/token-map.json` 烤出——
@@ -108,12 +108,12 @@ skin/               皮肤本体（可直接分发）
   preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
   LICENSE           本项目 BSD 3-Clause 许可原文（随皮肤分发）
   NOTICE            非官方同人声明 + 底座 BSD-3 原文
-plugin/             独立 DSH 插件包（v1.0.0）：生成的 client.js，token 与 patches 内联
+plugin/             独立 DSH 插件包（v1.0.1）：生成的 client.js，token 与 patches 内联
   package.json      dsh.bundle 指向 patch、dsh.client 声明注入；cordis.patch.yml 插入一个条目
 docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、
                     git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
 tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
-dist/               打包产物（不入库）：tag 的 v0.4.x 分发版 / 皮肤 v0.5.1 / 插件 v1.0.0 zip
+dist/               打包产物（不入库）：tag 的 v0.4.x 分发版 / 皮肤 v0.5.1 / 插件 v1.0.1 zip
 shots/              验收截图（留在本机，不入库）
 refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
 ```
@@ -180,7 +180,7 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 
 | | **主线 `main`** | **tag `v0.4.x`** |
 |---|---|---|
-| 内容 | 皮肤 v0.5.1 + `plugin/` v1.0.0 | 13 个文件，纯 CSS |
+| 内容 | 皮肤 v0.5.1 + `plugin/` v1.0.1 | 13 个文件，纯 CSS |
 | 主题切换 | **三色点一键切换暗/亮** | 跟随宿主外观设置 |
 | 适合 | 本机使用、插件用户 | **对外分发 / 分享** |
 
@@ -214,7 +214,7 @@ python tools/build_plugin.py
 | P4 | 侧栏字标替换为 `nightcord`（先判定来源：宿主字标是矢量图 → CSS 原位生成纯文本） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P4` |
 | P5 | 三日月图标（自绘资产）+ 空态标题换成官方原文「25時、ナイトコードで」 | 两轮验收通过，依据 `docs/design-facts.md §P5` |
 | P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
-| PL | 同一套皮肤打包成独立 DSH 插件（token 与 patches 内联、自带三色点按钮、检测到别的皮肤时让位） | 插件 v1.0.0 实机验收通过，见 `PLUGIN-HANDOFF.md` |
+| PL | 同一套皮肤打包成独立 DSH 插件（token 与 patches 内联、自带三色点按钮、检测到别的皮肤时让位） | 插件 v1.0.1 实机验收通过，见 `PLUGIN-HANDOFF.md` |
 
 版本 `skin.json` = `0.5.1`（本分支：P9 三色点一键换肤；0.5.1 = dark 焦点环 `#D9CCFF` + 颜色回收 + 门禁）；
 `main` 上是 `0.4.1` 公开纯 CSS 版。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。

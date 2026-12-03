@@ -1,10 +1,10 @@
 # 变更记录
 
-单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.0.0。
+单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.0.1。
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
-## Unreleased — 2026-12-03
+## 1.0.1 — 2026-12-03（npm 插件修复版）
 
 ### 修复
 
@@ -12,6 +12,8 @@
   在 `skin/patches.css` 中按官方 `data-option-line` 语义锚点将徽章文字改为
   `--dsw-alias-label-primary-foreground`；明暗主题对比度分别为 6.30:1 / 6.30:1。
   同步重建 `plugin/client.js`，并增加对比度回归门禁。
+- npm 发布 `dsh-skin-nightcord-at-25@1.0.1`：15 文件 / 126.2 kB / `dist.shasum`
+  `5a3580e32a7e847c271f55c777d3dac0bd14b10b`。
 
 ## 0.5.1 — 2026-12-03（主线首个 Release）
 
