@@ -17,7 +17,8 @@
 | token 来源 | `docs/token-map.json` 的 139 条（`{light, dark}`），**构建期**生成进 `client.js` |
 | 缺口处理 | **不需要烘焙**。实测皮肤中心对这套皮肤实际派生 0 条，插件只覆盖 139 条即与现状一致（§2.3） |
 | 额外必做 | `patches.css` 里 5 处 `url(assets/…)` 构建期转 `data:`（§2.4），不做则空态底纹丢失 |
-| 加载器 compat | **必须自带两条**（`#root` 透明、`--shiki-background` 在 body 重算）。插件不经过皮肤中心加载器，没有这两条就是「token 都对、画布和代码块不对」（§2.5） |
+| 加载器 compat | **必须自带 4 条**（`#root` 透明、`--shiki-background` 在 body 重算、body 底色透明、body 文字色明暗两值）。插件不经过皮肤中心加载器，没有这些就是「token 都对、画布和代码块不对」（§2.5） |
+| 结构锚点 | `data-dsh-surface` 是**皮肤中心盖章的**，宿主没有。插件要自己给 `[data-slot='sidebar']` 补一个 `data-dsh-surface="sidebar"`，否则三色点母题和按钮让位规则全失效（§2.6） |
 | 装法 | 用户手点：设置 → 插件 → 添加插件 → 选 `plugin/` 目录 → 启用 → 完全重启 DSH。**仍然不能双击 zip** |
 | 和皮肤中心 | 二选一。检测到 `html[data-dsh-skin]` 有值就整体让位，只留一行 console 提示 |
 | 会失去 | 皮肤库、预览图试穿、一键热切换；换肤变成「启用/禁用插件」 |
@@ -116,23 +117,89 @@ url(assets/nightcord-moon.svg) /* ×3 */
 
 > 未验证项：DSH 页面若带严格 CSP（`img-src` 不放 `data:`），data URL 会被拦。装完第一屏就看空态底纹在不在；不在就按 §11 处理，不要闷头改。
 
-### 2.5 ★ 必补：皮肤中心加载器固定追加的两条规则
+### 2.5 ★ 必补：皮肤中心加载器代劳的四条 compat
 
-`transformSkinCss()` 在每份样式表末尾**无条件**追加两条（与皮肤内容无关）：
+`transformSkinCss()` 除了 scoping，还做两件与皮肤内容无关的事：① 末尾**无条件追加两条**规则；② 把皮肤 `:root` 的**非 token 声明克隆到 body**。
+
+实测证据：
+
+- raw `skin/patches.css` 里 `[id="root"]` 0 处、`--shiki-background` 0 处；服务端 `/patches` 尾部正好有这两条。
+- `skin/skin.css` 的 `:root` 里还有 `color: #2A2440; background-color: transparent;`，暗块里有 `color: #EDEAF7`。
+- 活页面实测：宿主暗色下 `body` 底色是 `rgb(21,21,23)`；nightcord 模式下是 `rgba(0,0,0,0)`（就是被克隆的那条 `background-color`）。
+
+所以插件 compat 是四条：
 
 ```css
+/* 1. 加载器自动追加：让 #root 让出画布 */
 [id="root"] { background: transparent; }
+/* 2. 加载器自动追加：别名在 body 重算（:root 那层算的是 html，我们的 token 在 body） */
 body { --shiki-background: var(--dsw-alias-markdown-code-block); }
+/* 3. skin.css :root 的非 token 声明，加载器会克隆到 body */
+body { color: #2A2440; background-color: transparent; }
+/* 4. skin.css 暗色块的正文色 */
+body[data-ds-dark-theme] { color: #EDEAF7; }
 ```
 
-实测确认：raw `skin/patches.css` 里 `[id="root"]` **0 处**、`--shiki-background` **0 处**；而服务端 `GET /api/skin-center/v2/skins/nightcord-at-25/patches` 的尾部正好是这两条（scoped 形态）。插件直接内联原文件，不经过加载器，所以必须自己补：
+第 3、4 条**不要手抄这两个色值**：构建脚本从 `skin/skin.css` 的两个块里抽非 token 声明生成，改色自动跟随（§6）。
 
-- 少了 `#root` 透明：宿主给 `#root` 铺的背景会盖住 `body::after` 画布 → 看起来像「只换了文字，底色没换」。
-- 少了 `--shiki-background`：宿主 `shiki.css` 自己在 `:root` 上写 `--shiki-background: var(--dsw-alias-markdown-code-block)`，这个别名在 **html 层**求值；我们的 139 个 token 只写在 body，html 上仍是宿主值 → 代码块底色停在宿主色。必须在 body 上重算一次，才与现在一致。
+少一条的后果：
 
-构建脚本以 `COMPAT_CSS` 常量追加，位置放在 patches 之后（万一同属性，后者赢）。验收 A5/C2 专门查这两条。
+- 少 `#root` 透明 → 宿主铺的根背景盖住 `body::after` 画布，看着像「只换了字」。
+- 少 `--shiki-background` → 宿主 `shiki.css` 在 `:root` 上写的别名在 html 层求值，我们的 token 只在 body，代码块停在宿主色。
+- 少 body 底色透明 → 画布垫在宿主 `rgb(21,21,23)` 上，整体发暗。
+- 少 body 文字色 → 没显式设色的继承文本落在宿主色上。
 
-**已知差异（先记录，先不动手）**：皮肤中心会把 139 个 token 在 `html` 上 reset 成 `initial`、再克隆到 body；插件只在 body 写值，`html` 保留宿主值。若滚动条槽、窗口四边或过滚动区域露宿主深蓝，再补 `html { background: transparent }`。按 C3 先观察，别预防性加。
+compat 放在 patches 之后（同属性后者赢）。验收 A5/C2 查。
+
+**已知差异（目前无可观测症状）**：皮肤中心会把 139 个 token 在 `html` 上 reset 成 `initial`。实测宿主本来就把 token 定义在 body，两种模式下 `getComputedStyle(html)` 取这 139 个都是空串，所以这条差异暂时看不出；若将来出现滚动条槽或窗口四边露色，再补 `html { background: transparent }`。
+
+### 2.6 ★ 结构锚点：`data-dsh-surface` 是皮肤中心盖的章
+
+实测（**皮肤中心没在画皮肤时**）：`[data-dsh-surface]` 数量 **0**，`[data-pane]` **0**；但 `[data-slot]` 一应俱全（`root` / `sidebar` / `conversation.session.header` / `conversation.composer`…），`[data-window-drag='true']` 有 3 个，其中侧栏里那个在 `[data-slot='sidebar']` 内。
+
+来源：皮肤中心 `lib/client.js` 的 `SEMANTIC_RULES_V1`（约 95–160 行），激活时按选择器给 shell 容器补 `data-dsh-surface`（root/sidebar/conversation/session-header/composer/details/overlay/settings）和 `data-dsh-part`、`data-pane`，停用皮肤时移除。
+
+对插件的影响：
+
+- `patches.css` 71 条规则里 **7 条**用到 `data-dsh-surface`；其中 3 条同时写了 `[data-slot]` / `[data-pane]` 兜底，**其余 4 条只认 surface**，全在三色点母题上：
+  `body [data-dsh-surface='sidebar'] [data-window-drag='true']` 及其 `::after`、暗色 `::after`、`:has([data-nightcord-theme-toggle])` 让位。
+- §5.3 的按钮锚点也用的是这个选择器——**不处理就永远挂不上按钮，宿主原装饰也不会让位**（双排点）。
+
+最小修法（推荐）：插件自己补一个章，命名与皮肤中心一致，`patches.css` 一行不改。
+
+```js
+/** 与皮肤中心 SEMANTIC_RULES_V1 对齐的最小集：patches.css 只吃 sidebar 这一个。 */
+function stampSidebar() {
+  const sidebar = document.querySelector("[data-slot='sidebar']");
+  if (!sidebar) return null;
+  if (!sidebar.hasAttribute('data-dsh-surface')) {
+    sidebar.setAttribute('data-dsh-surface', 'sidebar');
+    sidebar.setAttribute('data-nightcord-stamped', 'true');   // 只摘自己盖的章
+  }
+  return sidebar;
+}
+```
+
+要点：侧栏会被 React 整块换掉，章跟着丢 → 每次补按钮前先盖章（挂在同一个观察器里）；停用时把带 `data-nightcord-stamped` 的章摘掉。
+
+替代方案是把 `patches.css` 那 4 条选择器改成 `[data-slot='sidebar']`。不推荐：CSS 是皮肤线与插件线共用的资产，改它要动已经验收过的皮肤。
+
+### 2.7 实测：与另一个主题插件同开（bloom 0.30.0，2026-12-03）
+
+- 开关是热的：`set_bundle` 开/关都返回 `application: applied`，不用重启 DSH。
+- bloom 默认变体 `mist`：`body.dataset.bloomVariant='mist'`，注入 5 张样式表（`dsh-bloom-theme/{bloom,components,glass,adaptive,switcher}.css`），`body` 底色从透明变成 `oklch(0.302 0.025 240)`（它自带背景图/渐变）。
+- 它只用 `overrideTokens` 覆盖 **4 个** token（`--dsw-specific-sidebar-fill`、`--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1`、`--dsw-alias-bg-layer-2`），其余颜色靠自己的 CSS。
+- 与 nightcord 皮肤同开时：这 4 个内联 token 压过皮肤中心的 CSS → 侧栏/主区底变 bloom；`--dsw-alias-border-l1`、`--dsw-alias-label-primary` 仍是 nightcord；两套背景叠着画。抽查 5 个 token，**3 个归 bloom、2 个归 nightcord**（截图 `shots/bloom-after.png`）。
+- **bloom 不设 `data-dsh-skin`，也不设 `data-dsh-custom-theme`** → §5.3 的属性闸门识别不到，冲突是静默的。
+
+结论：没有任何通用办法判断「另一个主题插件正在盖 token」。口径只能是**同时只开一个**，写进 DETAIL；可选兜底是认 bloom 自己的标记（只覆盖这一家，别当通用机制）：
+
+```js
+/** 兜底：bloom 不设 active 属性，只在 body 上留 variant。只认这一家。 */
+function foreignThemeMarker() {
+  return document.body?.dataset.bloomVariant ? 'dsh-bloom-theme' : null;
+}
+```
 
 ---
 
@@ -319,6 +386,8 @@ const STYLE_MARK = 'nightcord-at-25/patches.css';
 /* 皮肤中心激活时给 <html> 打 data-dsh-skin，未激活时 removeAttribute；
  * data-dsh-custom-theme 是同一套「自定义视觉」选择器里的另一个标记，一起盯。 */
 const ACTIVE_VISUAL_ATTRS = ['data-dsh-skin', 'data-dsh-custom-theme'];
+const SURFACE_ATTR = 'data-dsh-surface';
+const STAMP_ATTR = 'data-nightcord-stamped';
 const SIDEBAR_ROW = "[data-dsh-surface='sidebar'] [data-window-drag='true']";
 const COLLAPSE_BUTTON = "[data-sidebar-toggle='true']";
 const TOGGLE_ATTR = 'data-nightcord-theme-toggle';
@@ -327,6 +396,17 @@ const TOGGLE_ATTR = 'data-nightcord-theme-toggle';
 function foreignSkinActive() {
   const root = document.documentElement;
   return ACTIVE_VISUAL_ATTRS.some((name) => root.hasAttribute(name));
+}
+
+/** 皮肤中心给 shell 盖的章，插件自己补一个最小集（patches.css 的母题规则只认它）。 */
+function stampSidebar() {
+  const sidebar = document.querySelector("[data-slot='sidebar']");
+  if (!sidebar) return null;
+  if (!sidebar.hasAttribute(SURFACE_ATTR)) {
+    sidebar.setAttribute(SURFACE_ATTR, 'sidebar');
+    sidebar.setAttribute(STAMP_ATTR, 'true');   // 只摘自己盖的章
+  }
+  return sidebar;
 }
 
 /* ---------- 1. 139 个 token ---------- */
@@ -370,6 +450,7 @@ function mountToggle(ctx) {
   };
 
   const place = () => {
+    stampSidebar();                                          // 先盖章，锚点与母题规则都靠它
     const row = doc.querySelector(SIDEBAR_ROW);
     if (!row) return;                                       // 侧栏还没挂载，等下一次 DOM 变化
     if (row.querySelector(`[${TOGGLE_ATTR}]`)) return;       // 已经在位
@@ -405,6 +486,10 @@ function mountToggle(ctx) {
     for (const button of doc.querySelectorAll(`[${TOGGLE_ATTR}]`)) {
       button.removeEventListener('click', onClick);
       button.remove();
+    }
+    for (const element of doc.querySelectorAll(`[${STAMP_ATTR}]`)) {
+      element.removeAttribute(STAMP_ATTR);
+      element.removeAttribute(SURFACE_ATTR);
     }
   };
 }
@@ -468,7 +553,8 @@ window.__ModuleLoader__.load({
 
 - **token 走 API、不写 `:root`**：宿主把 token inline 写在 `body`，样式表压不过；走 API 还能在禁用时自动撤层。
 - **patches 走 `<style>` + compat 两条**：插件没有静态资源服务；内联可保证「启用即生效、禁用即干净」。两条 compat 见 §2.5，别省。
-- **冲突闸门盯 `<html>` 的属性**：插件和皮肤中心的加载顺序不确定，判一次会漏；`data-dsh-skin` / `data-dsh-custom-theme` 任一存在就让位。皮肤中心未激活时会 `removeAttribute`，所以用 `hasAttribute` 而不是读值。
+- **冲突闸门盯 `<html>` 的属性**：插件和皮肤中心的加载顺序不确定，判一次会漏；`data-dsh-skin` / `data-dsh-custom-theme` 任一存在就让位。皮肤中心未激活时会 `removeAttribute`，所以用 `hasAttribute` 而不是读值。**注意这套闸门抓不住 bloom**（实测它不设任何属性，只 inline 盖 4 个 token 并叠自己的背景），所以「只开一个主题插件」必须写进 DETAIL。
+- **自己补 `data-dsh-surface` 章**：`patches.css` 的三色点母题规则和按钮锚点都只认皮肤中心盖的这个章（§2.6）；宿主不提供，插件不盖就是「没按钮 + 双排点」。
 - **按钮观察 `body` 而不是侧栏节点**：侧栏可能晚于插件挂载，也可能整块替换；挂在旧节点上的 `MutationObserver` 会永久失效。代价是回调更频繁，所以回调只做一次 `querySelector`。
 - **不维护按钮集合**：节点被 React 换掉后，`Set` 会一直持有脱离文档的引用；按属性现查最简单。
 - **不移植 `hooks.mjs` 的 RPC 写法**：宿主有 `setTheme`，不需要碰 settings RPC，也不会有 `settings/conflict`。
@@ -484,6 +570,7 @@ window.__ModuleLoader__.load({
 
 输入（仓库内，唯一事实源）：
   docs/token-map.json     139 个 token × {light, dark}
+  skin/skin.css           :root 与暗块里的普通声明 → 兼容层
   skin/patches.css        L3 结构补丁（url(assets/…) 在构建期转 data: URL）
   plugin/src/runtime.js   手写运行时片段（不含 IIFE）
   plugin/package.json     版本号与包名
@@ -521,12 +608,8 @@ FORBIDDEN_IN_VALUE = ("\n", "\r", ";", "}", "!important")
 # token 名集合的指纹：只校验条数挡不住「换名」，这里钉死这 139 个名字。
 PINNED_TOKEN_NAMES_SHA256 = "3b188333ce8bafc83382db888245e7b33d6b04d2692ef2042d70e3eda831e8f2"
 
-# 皮肤中心 transformSkinCss() 无条件追加的两条；插件不经过加载器，必须自带（见 §2.5）。
-COMPAT_CSS = """
-/* 皮肤中心加载器固定追加：插件不自带会丢画布底与代码块底色 */
-[id="root"] { background: transparent; }
-body { --shiki-background: var(--dsw-alias-markdown-code-block); }
-"""
+# 加载器会把 skin.css :root 的非 token 声明克隆到 body；插件要自己复刻（见 §2.5）。
+SKIN_CSS = ROOT / "skin" / "skin.css"
 
 
 def die(message: str) -> "NoReturn":
@@ -591,12 +674,49 @@ def load_css() -> str:
     return css
 
 
+def block_declarations(css: str, selector: str) -> list[str]:
+    """取一个规则块里的普通声明（自定义属性走 token 通道，跳过）。"""
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    if not match:
+        die(f"skin.css 里找不到 {selector} 块")
+    body = re.sub(r"/\*.*?\*/", "", match.group(1), flags=re.S)
+    out = []
+    for line in body.splitlines():
+        line = line.strip()
+        if not line or line.startswith("--") or ":" not in line:
+            continue
+        out.append(line if line.endswith(";") else line + ";")
+    return out
+
+
+def compat_css() -> str:
+    """复刻加载器的两类代劳：追加两条规则 + 把 skin.css :root 的非 token 声明克隆到 body。"""
+    skin = SKIN_CSS.read_text(encoding="utf-8")
+    light = block_declarations(skin, ":root")
+    dark = block_declarations(skin, "body[data-ds-dark-theme]")
+    if not light:
+        die("skin.css :root 里没有普通声明，兼容层会空")
+    blocks = [
+        "/* 1-2. 皮肤中心加载器无条件追加的两条 */",
+        '[id="root"] { background: transparent; }',
+        "body { --shiki-background: var(--dsw-alias-markdown-code-block); }",
+        "/* 3. skin.css :root 的非 token 声明（加载器会克隆到 body） */",
+        "body {\n  " + "\n  ".join(light) + "\n}",
+    ]
+    if dark:
+        blocks += [
+            "/* 4. skin.css 暗色块的正文色 */",
+            "body[data-ds-dark-theme] {\n  " + "\n  ".join(dark) + "\n}",
+        ]
+    return "\n".join(blocks) + "\n"
+
+
 def render() -> str:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version, package = manifest["version"], manifest["name"]
     runtime = RUNTIME.read_text(encoding="utf-8")
     tokens = json.dumps(load_tokens(), ensure_ascii=False, indent=2)
-    css = json.dumps(load_css() + "\n" + COMPAT_CSS, ensure_ascii=False)
+    css = json.dumps(load_css() + "\n" + compat_css(), ensure_ascii=False)
     return (
         "/* 由 tools/build_plugin.py 生成，勿手改。\n"
         " * 源：docs/token-map.json（139 token）、skin/patches.css、plugin/src/runtime.js\n"
@@ -666,8 +786,9 @@ if __name__ == "__main__":
 | A2 | JS 语法 | `node --check plugin/client.js` | 退出码 0（只管 JS，不校验 CSS） |
 | A3 | 清单/词典合法 | `python -c "import json;[json.load(open(p,encoding='utf-8')) for p in ['plugin/package.json','plugin/locale/zh.json','plugin/locale/en.json']]"` | 无异常 |
 | A4 | 资产已内联 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8'); if(s.includes('url(assets/')) process.exit(1)"` | 退出码 0 |
-| A5 | compat 两条在产物里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['background: transparent','--shiki-background']){if(!s.includes(t)){console.error('missing',t);process.exit(1)}}"` | 退出码 0（§2.5；缺一就是画布底或代码块底不对） |
+| A5 | compat 四条在产物里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['background: transparent','--shiki-background','background-color: transparent','body[data-ds-dark-theme]']){if(!s.includes(t)){console.error('missing',t);process.exit(1)}}"` | 退出码 0（§2.5；缺一条就丢画布底/代码块底/正文色） |
 | A6 | token 名没被换 | 构建脚本里的 `PINNED_TOKEN_NAMES_SHA256` | 改名字/换 token 会直接 FAIL；这是唯一能挡「条数对、名字错」的检查 |
+| A7 | surface 章在运行时里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['data-dsh-surface','data-nightcord-stamped']){if(!s.includes(t))process.exit(1)}"` | 退出码 0（§2.6；缺了按钮和三色点母题都不出来） |
 | B1 | token 生效 | Console 抽查 5 个代表值（下方对照表） | 明暗两套都与 `docs/token-map.json` 一致 |
 | B2 | 覆盖是叠加、不是独占 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | **≥ 139**。不要断言 `== 139`：注册主题、别的主题插件都会往上叠 |
 | B3 | patches 已注入 | `document.querySelectorAll('style[data-plugin-css]').length` | `1` |
@@ -675,14 +796,14 @@ if __name__ == "__main__":
 | B5 | 三色点可点 | `document.querySelector('[data-nightcord-theme-toggle]')` 存在；点一下 | `body` 的 `data-ds-dark-theme` 翻转，`aria-label` 跟着变 |
 | B6 | 刷新后保持 | 切到浅色 → 刷新 | 仍是浅色（偏好已落服务端） |
 | C1 | 明暗各 5 屏 | 侧栏/标题栏、会话区（含空态）、输入条、代码块、设置弹窗 | 无官方蓝紫残留 |
-| C2 | 画布底与代码块底 | `getComputedStyle(document.getElementById('root')).backgroundColor` 应为 `rgba(0, 0, 0, 0)`；代码块底色应等于 `--dsw-alias-markdown-code-block` | 两主题都对（验证 §2.5 的两条 compat） |
+| C2 | 画布底与正文色 | `getComputedStyle(document.getElementById('root')).backgroundColor` → `rgba(0, 0, 0, 0)`；`getComputedStyle(document.body)`：暗色 `color` = `rgb(237, 234, 247)`、`backgroundColor` = `rgba(0, 0, 0, 0)`，浅色 `color` = `rgb(42, 36, 64)` | 两主题都对（验证 §2.5 的四条 compat） |
 | C3 | 空态图不 404 | 第一屏 | 底纹与月牙**在**；空白见 §11 |
 | C4 | 边缘无宿主底色 | 滚动条槽、窗口四边、过滚动区域 | 无宿主深蓝条带；有则按 §2.5「已知差异」处理，别先改宿主 |
 | D1 | 禁用后干净 | 停用插件 | inline token、`<style>`、按钮全消失，界面回默认，Console 无报错 |
 | D2 | 重启后仍生效 | 完全退出再开 | 皮肤还在 |
 | D3 | 插件行元数据 | 设置→插件 | 中文/英文标题、描述、图标、详情页都对 |
 | E1 | 与皮肤中心同开 | 皮肤中心试穿任意皮肤 | 插件整体让位，只有一行 console 提示，无双画布 |
-| E2 | 与其它主题插件同开 | 启用 `dsh-bloom-theme`（本机已装、当前未启用） | 要求用户只开一个主题插件；同开会各占一部分 token（后注册的赢），**记录现象、写进 DETAIL，不算通过** |
+| E2 | 与其它主题插件同开 | 按 §2.7 开关 `dsh-bloom-theme`，对比截图与 token | 要求用户只开一个；同开会各占一部分 token、两套背景叠加，**记录现象并写进 DETAIL，不算通过** |
 | E3 | 无远程引用 | 构建脚本已断言 | 无 `@import`、无 `http(s)` URL |
 
 B1 的对照值（直接取自 `docs/token-map.json`）：
@@ -782,3 +903,4 @@ Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.
 
 - v1.0 2026-12-03：首版。基于可行性报告 v1.0，修正「196 派生」为实测 0 条，补 `assets` 内联要求与冲突闸门设计。
 - v1.1 2026-12-03：按评审补齐——新增 §2.5 加载器 compat 两条（`#root` 透明、`--shiki-background` 在 body 重算）；侧栏观察改挂 `body` 并去掉按钮集合（侧栏晚挂载/整块替换不再失效）；冲突闸门同时盯 `data-dsh-skin` 与 `data-dsh-custom-theme`；构建脚本加 token 名指纹与花括号配平；验收拆出 A5/A6/B4/C2/C4/E2 并改掉 `==139`；`engines` 收窄到 `>=0.2.2-rc.5 <0.3.0-0`；插件包补 `LICENSE` / `NOTICE`。
+- v1.2 2026-12-03：真机实测后修正——compat 扩到四条（新增 body 底色透明与明暗正文色，由 `skin.css :root`/暗块自动派生，§2.5）；新增 §2.6 `data-dsh-surface` 是皮肤中心盖的章（插件要自己补，否则按钮挂空、三色点母题失效）；新增 §2.7 bloom 同开实测（4 个 token 交错、无属性可检测，只能要求「只开一个」）；验收加 A7 与 C2 的正文色断言。
