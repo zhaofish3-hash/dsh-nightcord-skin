@@ -1,13 +1,13 @@
 # 25时·Nightcord见。 · 安装说明
 
-DSH（DeepSeek Harness）的《世界计划》25 时同人配色皮肤。**纯 CSS，无 JS**。
+DSH（DeepSeek Harness）的《世界计划》25 时同人配色皮肤。**__SKIN_KIND__**。
 
 ## 包里有什么
 
 ```
 install.cmd      双击这个
 install.ps1      安装脚本本体（install.cmd 会调用它）
-nightcord-at-25\ 皮肤本体（13 个文件）
+nightcord-at-25\ 皮肤本体（__SKIN_COUNT__ 个文件）
 skin-center\     前置插件「皮肤中心」（Apache-2.0，来自 @linxin666/dsh-client-ui-skin-center 0.4.22）
 LICENSE          本项目许可（BSD 3-Clause）
 NOTICE           非官方同人声明 + 底座声明
@@ -28,6 +28,7 @@ NOTICE           非官方同人声明 + 底座声明
 ## 明暗
 
 跟着 DSH 的外观设置走：设置 → 通用 → 外观 → 浅色 / 深色 / 跟随系统。
+__HOOKS_NOTE__
 
 ## 装不上怎么办
 

@@ -49,6 +49,20 @@ jobs:
       - name: 插件运行时契约（6 场景）
         run: node --test tools/test_plugin_runtime.mjs
 
+      # install.ps1 是双击入口，语法错会让安装包在用户机器上「一闪就过」。
+      # ubuntu-latest 自带 pwsh，只解析不执行。
+      - name: 安装脚本语法（install.ps1）
+        shell: pwsh
+        run: |
+          $errs = $null; $toks = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'release-templates/install.ps1'), [ref]$toks, [ref]$errs) | Out-Null
+          if ($errs.Count -gt 0) {
+            $errs | ForEach-Object { Write-Host ":error:L$($_.Extent.StartLineNumber): $($_.Message)" }
+            exit 1
+          }
+          Write-Host "install.ps1 解析通过（$($toks.Count) token）"
+
       # P1-4 已知债：light 的 state-success 对画布 4.41（< 4.5）。CI 用 4.4 放行这笔，
       # 其余配对（正文/链接/提示）仍按 4.5；想把债还掉就改 skin.css 的值再收回 4.5。
       - name: 对比度门禁（status-gate 4.4）

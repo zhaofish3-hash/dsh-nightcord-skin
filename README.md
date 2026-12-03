@@ -129,6 +129,7 @@ refs/               Internal reference images (.gitignore; never distributed)
 python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
 python tools\test_skin.py                       # local assertions (38)
 python tools\build_plugin.py --check            # plugin bundle: token fingerprint / brace balance / no remote URLs
+python tools\build_setup.py --ref v0.4.1        # pack the setup zip (skin + Skin Center) from a tag
 node --test tools/test_plugin_runtime.mjs       # plugin runtime contract (6 scenarios)
 python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
 python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0

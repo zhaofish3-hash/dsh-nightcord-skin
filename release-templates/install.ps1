@@ -82,7 +82,7 @@ if (-not $hasPlugin) {
 
 # 3) 下一步
 Write-Host ''
-if () { Write-Host '  还差两步（都在 DSH 界面里）：' -ForegroundColor Cyan } else { Write-Host '  还差一步（在 DSH 界面里）：' -ForegroundColor Cyan }
+if ($needAdd) { Write-Host '  还差两步（都在 DSH 界面里）：' -ForegroundColor Cyan } else { Write-Host '  还差一步（在 DSH 界面里）：' -ForegroundColor Cyan }
 $step = 1
 if ($needAdd) {
     Write-Host "   $step. 设置 -> 插件 -> 添加插件 -> 选这个目录：" -ForegroundColor Cyan

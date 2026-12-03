@@ -87,6 +87,8 @@ skin/README.md + README.zh.md  分发说明（中英）
 
 打 0.4.x 分发版：`python tools/release.py pack --ref v0.4.1`（从 git 标签复现，字节可复现，不动工作区与已安装版本）。
 `--ref` 打包会断言包内预览图等于当前脱敏基线 —— 旧 tag（`p4-v0.4.0`）的预览带真实会话标题，直接拒绝打包。
+打 setup 一键安装包：`python tools/build_setup.py --ref v0.4.1`（皮肤 + 皮肤中心 + 三份安装模板）。
+`build_setup` 默认拒绝打包带 `facets.client` 的皮肤（自用版带自签 hooks，不该对外分发），要打就用 `--allow-hooks`。
 推送指南：`docs/git-push.md`；任务报告：`docs/task-report.md`。
 
 ---

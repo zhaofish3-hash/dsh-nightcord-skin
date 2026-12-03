@@ -17,6 +17,23 @@
   新增这两步的原因是 `plugin/client.js` 由 `skin/patches.css` + `skin/skin.css` + `docs/token-map.json`
   生成，皮肤漂移会让插件静默失效（不报错），必须有门禁。
 
+### 修复
+
+- **`release-templates/install.ps1` 第 85 行是空条件 `if ()`**，PowerShell 无法解析整个脚本 ——
+  双击 `install.cmd` 会立刻失败，而 `dist/` 里 01:28 打的两个 setup 包（v0.4.0 / v0.4.1）都带着这个错。
+  已改为 `if ($needAdd)`（需要添加插件时才提示「还差两步」）。
+- **CI 增加 install.ps1 语法解析步**（`shell: pwsh` + `Parser::ParseFile`，只解析不执行）。
+  这类错误用 Python 侧检查抓不到，只能靠 PowerShell 自己的解析器。
+- **`tools/build_setup.py` 加 `--ref`**：从任意 tag/commit 读 `skin/` 打 setup 包，不再只能打工作区；
+  模板仍取工作区（这样修好的安装脚本可以直接重打历史版本）。
+- **`tools/build_setup.py` 加 hooks 守卫**：`skin.json` 声明 `facets.client` 时默认拒绝打包并提示
+  用 `--ref v0.4.1`，避免把「带自签 hooks 的自用版」当分发包发出去；确实需要就加 `--allow-hooks`。
+- **`release-templates/README-安装.md` 占位化**：`__SKIN_KIND__` / `__SKIN_COUNT__` / `__HOOKS_NOTE__`
+  由构建脚本按实际皮肤渲染，之前硬编码的「纯 CSS，无 JS / 13 个文件」在自用版包里是错的。
+- **重打 `dist/nightcord-at-25-v0.4.1-setup.zip`**（从 tag `v0.4.1` 复现，13 文件纯 CSS）：
+  SHA256 `e9e2ddc1769ddc28722644a8d11bb8cb3feeb85701a46c7c34744d25084ab764`，
+  两次打包字节一致。**如果这个包已作为 Release 资产发布，需要重新上传。**
+
 ## 0.4.1 — 2026-12-03（分发版）
 
 ### 可访问性

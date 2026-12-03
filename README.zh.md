@@ -113,6 +113,7 @@ refs/               内部参考图（.gitignore，不随仓库与皮肤分发�
 python tools\check_skin.py --skin skin          # 契约校验（manifest / token 白名单 / URL / 计数）
 python tools\test_skin.py                       # 本地断言（38 项）
 python tools\build_plugin.py --check            # 插件包门禁：token 指纹 / 花括号配平 / 无远程 URL
+python tools\build_setup.py --ref v0.4.1        # 从 tag 打 setup 包（皮肤 + 皮肤中心）
 node --test tools/test_plugin_runtime.mjs       # 插件运行时契约（6 个场景）
 python tools\gen_skin_css.py --check            # skin.css 与 token-map.json 逐字节一致
 python tools\gen_skin_css.py                    # 由 docs/token-map.json v2.0 重新生成双块 skin.css
