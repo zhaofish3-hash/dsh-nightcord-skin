@@ -1,0 +1,722 @@
+# PLUGIN-HANDOFF · 把 Nightcord 皮肤做成独立 DSH 插件（v1.0.0）
+
+> **读者**：WorkBuddy（另一个 harness），不是 DSH。本文不假设你了解 DSH 任何内部概念。
+> **目标**：在 `D:\remove\dsh-nightcord-skin` 下新建 `plugin/`，产出一个能被 DSH「添加插件」安装的 bundle，独立版本线 **1.0.0**。
+> **依据**：可行性报告 v1.0（本地知识库，2026-12-03）+ 本文作者在本机的实测复核。报告里有一处施工量判断被实测推翻，见 §2.3；报告没写的一条坑见 §2.4。
+> **边界**：不改 `skin/`（那是皮肤中心那条产品线，v0.5.1 现役）、不改 DSH 程序目录、不动 `dist/` 现有 zip。
+> **一句话**：你要交付的是**一个新插件包**，不是把 `nightcord-at-25-v0.4.1.zip` 改后缀。
+
+---
+
+## 0. 一页速览
+
+| 项 | 结论 |
+|---|---|
+| 产物 | `plugin/` 目录（package.json + cordis.patch.yml + index.js + client.js + locale + icon + docs） |
+| 换肤手段 | 139 个 token 走宿主 API `ctx.theme.overrideTokens`；结构补丁 CSS 由插件自己插 `<style>` |
+| token 来源 | `docs/token-map.json` 的 139 条（`{light, dark}`），**构建期**生成进 `client.js` |
+| 缺口处理 | **不需要烘焙**。实测皮肤中心对这套皮肤实际派生 0 条，插件只覆盖 139 条即与现状一致（§2.3） |
+| 额外必做 | `patches.css` 里 5 处 `url(assets/…)` 构建期转 `data:`（§2.4），不做则空态底纹丢失 |
+| 装法 | 用户手点：设置 → 插件 → 添加插件 → 选 `plugin/` 目录 → 启用 → 完全重启 DSH。**仍然不能双击 zip** |
+| 和皮肤中心 | 二选一。检测到 `html[data-dsh-skin]` 有值就整体让位，只留一行 console 提示 |
+| 会失去 | 皮肤库、预览图试穿、一键热切换；换肤变成「启用/禁用插件」 |
+| 工作量 | 0.5 人日量级（比报告少，因为砍掉了烘焙） |
+
+---
+
+## 1. 你的环境与权限假设
+
+- 同一台 Windows 机器，能读写 `D:\remove\dsh-nightcord-skin`、能跑 `python` 与 `pwsh`。
+- **不需要** DSH 的知识库、skill、MCP 工具或 `plugin_manager`；本文把要用的宿主 API 全部抄成签名。
+- **不能**点 GUI 的话也没关系：安装这一步必须人来做，你只管把目录交出来 + 给验收步骤。
+- 写作约定：UTF-8 无 BOM、LF 换行；注释用中文；文件头标注「生成物 / 手写」。
+
+用的工具链（本机实测可用）：
+
+| 工具 | 路径 / 版本 | 用途 |
+|---|---|---|
+| python | PATH 上的 `python`（3.14.4） | 构建脚本、token 复核 |
+| node | 24.x（PATH） | `node --check` 语法门 |
+| git | 仓库 `D:\remove\dsh-nightcord-skin`，当前分支 `dev` | 提交 |
+
+---
+
+## 2. 事实基线（本机实测，2026-12-03）
+
+### 2.1 版本与路径
+
+| 事实 | 值 / 位置 |
+|---|---|
+| 宿主 | DeepSeek Harness desktop profile，主题插件 `@deepseek-ai/dsh-client-ui-theme@0.2.2-rc.5` |
+| 皮肤中心 | `@linxin666/dsh-client-ui-skin-center@0.4.22`，装于 `C:\Users\86136\.dsh\profiles\desktop\node_modules\…` |
+| 皮肤源 | 仓库 `skin/`（`skin.json` 0.5.1、`skin.css` 13,919 B、`patches.css` 32,923 B、`hooks.mjs`） |
+| token 机读源 | `docs/token-map.json`（`tokens` = 139 条，每条 `{light, dark, role, source, section}`） |
+| 主题运行时源码 | `D:\dsh\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-client-ui-theme\src\client\index.ts` |
+| token 落点 | `…\@deepseek-ai\dsh-client-ui-layout\src\client\theme-presenter.ts`：token 以 **inline CSS 变量写到 `body`** |
+| 现成参考插件 | `C:\Users\86136\.dsh\profiles\desktop\node_modules\dsh-bloom-theme\lib\client.js`（真在用 `overrideTokens` + `theme/change`） |
+| bundle 模板 | `D:\dsh\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-agent-preset\skills\dsh-doc\templates\decoration\` |
+
+### 2.2 换肤到底靠什么
+
+宿主只有内置 `light / dark / system`，**没有「皮肤」这个类型**。第三方能用的只有两条通道：
+
+1. **token 覆盖**：`ctx.theme.overrideTokens(source, tokens)` 叠一层 token，宿主把它连同当前主题的 token 一起 inline 写到 `body`。样式表里的常规声明压不过 inline（除 `!important`）。
+2. **DOM/CSS 注入**：插件是普通客户端插件，可以 `ctx.effect` 里建 `<style>`，禁用时撤掉。
+
+这两条加起来就能替代皮肤中心，代价是丢掉它的皮肤库/试穿/热切换。
+
+### 2.3 ★ 修正：196 个缺口「派生」实际是 0 条
+
+报告 §5.3 说皮肤中心会用 `color-mix` 从锚点派生未定义的 token，插件版要离线烘焙——**实测对这套皮肤不成立**：
+
+- 官方 token 335 条，`skin.css` 声明 139 条，缺 196 条。
+- `css-safety.js` 的 `deriveFallbackTokens()` 先过 `EXCLUDED` 角色词（`mask|shadow|button|state|error|warning|success|danger|info|caution|brand|scrollbar|foreground|inverted|dimmed|-font-|linear-|ease|duration|transition`），再按 5 个分组找锚点。
+- 这 196 条里：**182 条命中排除词**，**14 条不属任何分组**，剩 0 条可派生。
+- 服务端产物佐证：`GET /api/skin-center/v2/skins/nightcord-at-25/stylesheet` 返回 6 个规则块（scope reset / body 克隆 / dark 块 / 两条自动补丁），`body` 块正好 139 条声明，全文没有 `color-mix(in srgb…` 的派生声明。
+
+**结论：不要做烘焙。** 插件覆盖同样的 139 条 + 同样的 patches，观感与现在一致。将来若发现某个新面板露官方蓝紫，先往 `patches.css` 补一条，再谈派生。
+
+自己复核一遍（期望输出 `139 196 0`）：
+
+```python
+import re, json
+from pathlib import Path
+lib = Path(r"C:\Users\86136\.dsh\profiles\desktop\node_modules\@linxin666\dsh-client-ui-skin-center\lib\css-safety.js").read_text(encoding="utf-8")
+official = re.findall(r'"(--dsw-[a-z0-9-]+)"', re.search(r"const OFFICIAL_TOKENS = \[(.*?)\];", lib, re.S).group(1))
+tokens = json.loads(Path(r"D:\remove\dsh-nightcord-skin\docs\token-map.json").read_text(encoding="utf-8"))["tokens"]
+defined = set(tokens)
+EXCL = re.compile(r"(^|-)(mask|shadow|button|state|error|warning|success|danger|info|caution|brand|scrollbar|foreground|inverted|dimmed)(-|$)|-font-|linear-|ease|duration|transition")
+GROUPS = [(r"-bg-", ["--dsw-alias-bg-layer-1", "--dsw-alias-bg-base"]), (r"-label-", ["--dsw-alias-label-primary"]),
+          (r"-border-", ["--dsw-alias-border-l2", "--dsw-alias-border-l1"]), (r"-interactive-", ["--dsw-alias-bg-layer-1"]),
+          (r"-specific-", ["--dsw-alias-bg-layer-1", "--dsw-alias-bg-base"])]
+missing = [t for t in official if t not in defined]
+derived = 0
+for tok in missing:
+    if EXCL.search(tok):
+        continue
+    group = next((a for p, a in GROUPS if re.search(p, tok)), None)
+    if group and any(a in defined for a in group):
+        derived += 1
+print(len(defined), len(missing), derived)
+```
+
+### 2.4 ★ 报告没写：patches.css 的 assets 引用必须内联
+
+`patches.css` 里有 5 处相对 URL：
+
+```css
+url(assets/empty-sekai.svg)   /* ×2 */
+url(assets/nightcord-moon.svg) /* ×3 */
+```
+
+皮肤中心时代，样式表由 `…/skins/nightcord-at-25/stylesheet` 提供，相对路径自然解析到它的静态服务。插件版是页面内的 `<style>`，**没有基准 URL**，`assets/...` 会相对页面地址请求 → 404 → 空态底纹、月牙图标直接消失。
+
+构建脚本必须把这两张 SVG 读成 base64 换成 `url("data:image/svg+xml;base64,…")`（SVG 合计约 17.8 KB，base64 后 ~24 KB，可接受）。做完断言：替换后不再出现 `url(assets/`。
+
+> 未验证项：DSH 页面若带严格 CSP（`img-src` 不放 `data:`），data URL 会被拦。装完第一屏就看空态底纹在不在；不在就按 §11 处理，不要闷头改。
+
+---
+
+## 3. 产物结构
+
+```text
+plugin/
+  package.json            # bundle 清单：dsh.bundle.patch + dsh.client
+  cordis.patch.yml        # insert 一行宿主 row
+  index.js                # 宿主半：export function apply() {}（空实现）
+  client.js               # 【生成物】token 表 + patches 字符串 + 运行时，勿手改
+  src/runtime.js          # 【手写】客户端运行时片段（构建脚本拼接进 client.js）
+  locale/zh.json          # meta.title / meta.description / meta.detail
+  locale/en.json
+  icon.svg                # 插件行图标（≤256 KiB，包内相对路径）
+  docs/DETAIL.md          # 详情页：正文必须只有一行图片
+  docs/preview.svg        # 详情页图（640×300，自包含，无 text/script）
+
+tools/build_plugin.py     # 构建脚本（新增）
+```
+
+**不要**把 `skin/` 整个复制成 `plugin/skins/`（报告 §5.1 提过）。复制会多一份会漂移的真相；`client.js` 是生成物，源头就是仓库里的 `docs/token-map.json` 和 `skin/patches.css`。
+
+---
+
+## 4. 清单文件全文
+
+### 4.1 `plugin/package.json`
+
+```json
+{
+  "name": "dsh-skin-nightcord-at-25",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle)",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-theme"]
+    }
+  },
+  "engines": { "dsh": ">=0.2.2-rc.1" }
+}
+```
+
+要点：
+
+- `dsh.bundle.patch` 是「这是 bundle」的唯一标志，缺了插件行不会出现。
+- `dsh.client.inject` 写**宿主客户端包名**（模块加载顺序），不是服务名；服务名在 `client.js` 的 `inject: ['theme']` 里。
+- `immediately: true` 让客户端模块尽早装载，缩短首屏默认色的窗口，但消不掉（主题服务晚于首屏）。
+- `files` 对「本地目录安装」不生效（安装是链接），但列全，方便以后打包。
+
+### 4.2 `plugin/cordis.patch.yml`
+
+```yaml
+- insert:
+    - id: nightcord-at-25
+      name: dsh-skin-nightcord-at-25
+```
+
+`id` 是插件行 id，`name` 是包名；两者都别和已装的撞。
+
+### 4.3 `plugin/index.js`
+
+```js
+/** 宿主半。本插件全部工作在浏览器侧，宿主侧不需要任何能力。 */
+export function apply() {}
+```
+
+### 4.4 `plugin/locale/zh.json` / `en.json`
+
+```json
+{
+  "meta": {
+    "title": "25时·Nightcord见",
+    "description": "把 DSH 界面换成「25時、ナイトコードで。」同人配色：暗色是凌晨的房间，浅色是同一间屋开了灯。标题栏三色点可一键切换明暗。与皮肤中心二选一：检测到皮肤中心已有皮肤激活时本插件整体让位。",
+    "detail": "docs/DETAIL.md"
+  }
+}
+```
+
+```json
+{
+  "meta": {
+    "title": "Nightcord at 25:00 skin",
+    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on. The three title-bar dots toggle the scheme in one click. Use it instead of the skin center, not together: the plugin stands down while another skin is active.",
+    "detail": "docs/DETAIL.md"
+  }
+}
+```
+
+- `meta.title` / `meta.description` 会显示在插件行和详情页；**写实际行为，别写模板话**。
+- 英文按句首大写（`Nightcord at 25:00 skin`），不要每个词都大写。
+- `meta.detail` 指向的路径必须存在；缺文件会显示「加载失败」而不是退回 README。
+
+### 4.5 `plugin/docs/DETAIL.md`
+
+正文**只能有一行图片**：
+
+```markdown
+![暗色与浅色两套界面并排，标题栏三颗夜标记圆点](preview.svg)
+```
+
+功能与用法写在 `meta.description` 里，不要在这里堆标题和安装说明。
+
+### 4.6 `plugin/docs/preview.svg`
+
+自包含 SVG，`width="640" height="300" viewBox="0 0 640 300"`；一个主要示例，边缘留 ~32 单位；不含 `<text>`、`<script>`、`<style>`、`foreignObject`、远程资源。画实际效果（比如左暗右亮两块面板 + 三色点），不要做假页面截图。
+
+### 4.7 `plugin/icon.svg`
+
+原创，正方形 viewBox（如 `0 0 64 64`），只用图形，≤256 KiB。别用官方 logo/立绘。
+
+---
+
+## 5. `client.js`：契约与运行时
+
+### 5.1 加载器契约
+
+客户端产物是一个脚本，向页面上的模块加载器注册一个「懒工厂」：
+
+```js
+window.__ModuleLoader__.load({
+  id: '<包名>',            // 必须等于 package.json 的 name
+  factory(require) {
+    return { inject: ['theme'], apply(ctx) { /* 只在这里注册资源 */ } };
+  },
+});
+```
+
+规则：
+
+- `factory` 里**不许有副作用**，只返回模块对象。
+- `require` 只给宿主的模块表（`react` 等）；本插件零依赖，用不上。
+- 别 `import`、别走 CDN、别自己找 UMD。
+- `apply` 里注册的一切都用 `ctx.effect` / `ctx.on` 绑定，插件禁用或卸载时宿主自动执行清理。
+- 不要替换根节点、不要往 `document.body` 再挂一个应用。
+
+### 5.2 宿主 API（从本机源码抄的签名，别猜）
+
+| API | 签名 | 要点 |
+|---|---|---|
+| `ctx.theme.overrideTokens` | `(source: string, tokens: Record<string, {light: string, dark: string}>) => () => void` | 每个 token **必须**给 `{light, dark}` 一对；给裸字符串会抛 `TypeError`（原文：`theme override "…" is a bare string — pass { light: …, dark: … }`）。返回 disposer，调用即撤层 |
+| `ctx.theme.getTheme` | `() => ThemeSnapshot` | `snapshot.active.colorScheme` 是 `'light' \| 'dark'`；`snapshot.active.tokens` 是已折叠的 token；`preference` 可能是 `'system'` |
+| `ctx.theme.setTheme` | `(id: 'light' \| 'dark' \| 'system') => void` | 只接受**已注册**的 theme id；会写服务端设置并立即 emit；未知 id 抛错 |
+| `ctx.on` | `('theme/change', (snapshot) => void) => disposer` | 主题/注册表/系统配色变化都会发 |
+| `ctx.effect` | `(fn: () => disposer, label?: string) => void` | 清理函数在插件卸载时执行 |
+
+**坑**：别照搬 `skin/hooks.mjs`。那个文件跑在皮肤中心自己的 `x-org.linxin666.skin-center/v1alpha1` facade 里，用的是 `ctx.theme.get()` / `ctx.theme.subscribe()` / settings RPC——和宿主的客户端 API 不是一个东西，直接抄会全挂。
+
+### 5.3 `plugin/src/runtime.js` 全文
+
+这是一个**片段**（构建脚本负责包 `(function(){ 'use strict'; … })()` 并在前面注入 `PLUGIN_VERSION` / `TOKENS` / `PATCHES_CSS`），所以文件里不要自己加 IIFE。
+
+```js
+/* 手写运行时。构建脚本 tools/build_plugin.py 会把它拼进 plugin/client.js，
+ * 并在作用域里提供 PLUGIN_VERSION / TOKENS / PATCHES_CSS。 */
+
+const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
+const TOKEN_SOURCE = 'nightcord-at-25';
+const STYLE_MARK = 'nightcord-at-25/patches.css';
+const SKIN_ATTR = 'data-dsh-skin';
+const SIDEBAR_SURFACE = "[data-dsh-surface='sidebar']";
+const SIDEBAR_ROW = "[data-dsh-surface='sidebar'] [data-window-drag='true']";
+const COLLAPSE_BUTTON = "[data-sidebar-toggle='true']";
+const TOGGLE_ATTR = 'data-nightcord-theme-toggle';
+
+/** 皮肤中心只要画着任何皮肤（含同名），我们就整体让位，避免双画布。 */
+function foreignSkinActive() {
+  return document.documentElement.hasAttribute(SKIN_ATTR);
+}
+
+/* ---------- 1. 139 个 token ---------- */
+function mountTokens(ctx) {
+  if (typeof ctx.theme?.overrideTokens !== 'function') {
+    console.warn(`[${PLUGIN_ID}] 宿主没有 theme.overrideTokens，跳过 token 覆盖`);
+    return () => {};
+  }
+  return ctx.theme.overrideTokens(TOKEN_SOURCE, TOKENS);
+}
+
+/* ---------- 2. patches.css（含已内联的 data: 资产） ---------- */
+function mountStyle() {
+  const style = document.createElement('style');
+  style.setAttribute('data-plugin-css', STYLE_MARK);
+  style.textContent = PATCHES_CSS;
+  document.head.appendChild(style);
+  return () => style.remove();
+}
+
+/* ---------- 3. 三色点：一键切明暗 ---------- */
+function mountToggle(ctx) {
+  const doc = document;
+  const buttons = new Set();
+  const scheme = () => ctx.theme.getTheme().active.colorScheme;
+
+  const sync = (button) => {
+    const dark = scheme() === 'dark';
+    button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+    button.title = dark ? '切换到浅色主题 (Switch to light)' : '切换到深色主题 (Switch to dark)';
+    button.dataset.theme = scheme();
+  };
+
+  const onClick = (event) => {
+    event.preventDefault();
+    const next = scheme() === 'dark' ? 'light' : 'dark';
+    try {
+      ctx.theme.setTheme(next);
+    } catch (error) {
+      console.warn(`[${PLUGIN_ID}] 切换主题失败`, error);
+    }
+  };
+
+  const place = () => {
+    const row = doc.querySelector(SIDEBAR_ROW);
+    if (!row || row.querySelector(`[${TOGGLE_ATTR}]`)) return;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.setAttribute(TOGGLE_ATTR, 'true');
+    button.className = 'nightcord-theme-toggle';
+    sync(button);
+    button.addEventListener('click', onClick);
+    const collapse = row.querySelector(COLLAPSE_BUTTON);
+    if (collapse) row.insertBefore(button, collapse);
+    else row.appendChild(button);
+    buttons.add(button);
+  };
+
+  /* 侧栏会因新会话/切工作区/折叠重渲染，按钮被冲掉时补回去。 */
+  const observer = new MutationObserver(() => {
+    if (!doc.querySelector(`[${TOGGLE_ATTR}]`)) place();
+  });
+  const surface = doc.querySelector(SIDEBAR_SURFACE);
+  if (surface) observer.observe(surface, { childList: true, subtree: true });
+
+  const offTheme = ctx.on('theme/change', () => {
+    for (const button of buttons) if (button.isConnected) sync(button);
+  });
+
+  place();
+
+  return () => {
+    observer.disconnect();
+    if (typeof offTheme === 'function') offTheme();
+    for (const button of buttons) {
+      button.removeEventListener('click', onClick);
+      button.remove();
+    }
+    buttons.clear();
+  };
+}
+
+/* ---------- 装配 ---------- */
+function mount(ctx) {
+  const disposers = [mountTokens(ctx), mountStyle(), mountToggle(ctx)];
+  return () => {
+    for (let i = disposers.length - 1; i >= 0; i -= 1) {
+      try { disposers[i](); } catch (error) { console.warn(`[${PLUGIN_ID}] 清理失败`, error); }
+    }
+  };
+}
+
+/* ---------- 入口 ---------- */
+window.__ModuleLoader__.load({
+  id: PLUGIN_ID,
+  factory() {
+    return {
+      inject: ['theme'],
+      apply(ctx) {
+        let unmount = null;
+
+        /* 冲突闸门：皮肤中心激活时让位；它撤掉后自动接管。
+         * 用属性观察而不是启动时判一次，是因为谁先加载不确定。 */
+        let warned = false;
+        const settle = () => {
+          if (foreignSkinActive()) {
+            if (unmount) { unmount(); unmount = null; }
+            if (!warned) {
+              warned = true;
+              console.warn(`[${PLUGIN_ID}] 皮肤中心已有皮肤激活，插件让位；两者二选一`);
+            }
+            return;
+          }
+          warned = false;
+          if (!unmount) unmount = mount(ctx);
+        };
+
+        ctx.effect(() => {
+          const observer = new MutationObserver(settle);
+          observer.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: [SKIN_ATTR],
+          });
+          settle();
+          return () => {
+            observer.disconnect();
+            if (unmount) { unmount(); unmount = null; }
+          };
+        }, `${PLUGIN_ID}: 装配与冲突闸门`);
+      },
+    };
+  },
+});
+```
+
+三色点的样式（45 行）已经在 `patches.css` 的 §26b 里，按钮只要带上 `data-nightcord-theme-toggle` 就会被画成三颗点，并让宿主的 `::after` 装饰让位——**不要重复写一份 CSS**。
+
+### 5.4 为什么这么写
+
+- **token 走 API、不写 `:root`**：宿主把 token inline 写在 `body`，样式表压不过；走 API 还能在禁用时自动撤层。
+- **patches 走 `<style>`、不走 `<link>`**：插件没有静态资源服务；内联可保证「启用即生效、禁用即干净」。
+- **冲突闸门用属性观察**：插件和皮肤中心的加载顺序不确定，判一次会漏；观察 `html[data-dsh-skin]` 最省事。
+- **不移植 `hooks.mjs` 的 RPC 写法**：宿主有 `setTheme`，不需要碰 settings RPC，也不会有 `settings/conflict`。
+
+---
+
+## 6. `tools/build_plugin.py` 全文
+
+```python
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""生成 plugin/client.js。
+
+输入（仓库内，唯一事实源）：
+  docs/token-map.json     139 个 token × {light, dark}
+  skin/patches.css        L3 结构补丁（url(assets/…) 在构建期转 data: URL）
+  plugin/src/runtime.js   手写运行时片段（不含 IIFE）
+  plugin/package.json     版本号与包名
+输出：
+  plugin/client.js        构建产物，勿手改
+
+用法：
+  python tools/build_plugin.py           写文件
+  python tools/build_plugin.py --check   只校验是否最新（验收/CI 用）
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "skin" / "assets"
+PATCHES = ROOT / "skin" / "patches.css"
+TOKEN_MAP = ROOT / "docs" / "token-map.json"
+RUNTIME = ROOT / "plugin" / "src" / "runtime.js"
+MANIFEST = ROOT / "plugin" / "package.json"
+OUT = ROOT / "plugin" / "client.js"
+
+EXPECTED_TOKENS = 139
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
+ASSET_URL = re.compile(r'url\(\s*["\']?assets/([A-Za-z0-9._-]+)["\']?\s*\)')
+# 139 条里 9 条不是单一颜色（blur 的 10px、三档阴影、think 渐变、onboarding 色标列表），
+# 所以只做「值形态」校验：非空、单行、不含会破坏 CSS 的值；首个色值以 # 开头时必须是合法 hex。
+FORBIDDEN_IN_VALUE = ("\n", "\r", ";", "}", "!important")
+
+
+def die(message: str) -> "NoReturn":
+    print(f"[FAIL] {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def load_tokens() -> dict[str, dict[str, str]]:
+    data = json.loads(TOKEN_MAP.read_text(encoding="utf-8"))
+    source = data.get("tokens")
+    if not isinstance(source, dict):
+        die("token-map.json 缺少 tokens")
+    if len(source) != EXPECTED_TOKENS:
+        die(f"token 数应为 {EXPECTED_TOKENS}，实际 {len(source)}")
+    out: dict[str, dict[str, str]] = {}
+    for name, entry in source.items():
+        if not name.startswith("--dsw-"):
+            die(f"非法 token 名：{name}")
+        pair: dict[str, str] = {}
+        for kind in ("light", "dark"):
+            value = entry.get(kind)
+            if not isinstance(value, str) or not value.strip():
+                die(f"{name} 缺少 {kind} 值")
+            if any(fragment in value for fragment in FORBIDDEN_IN_VALUE):
+                die(f"{name} 的 {kind} 值含非法片段：{value!r}")
+            head = re.split(r"[\s,]", value.strip())[0]
+            if head.startswith("#") and not HEX.match(head):
+                die(f"{name} 的 {kind} 值首个色值不合法：{value!r}")
+            pair[kind] = value
+        out[name] = pair
+    return out
+
+
+def inline_assets(css: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        name = match.group(1)
+        path = ASSETS / name
+        if not path.is_file():
+            die(f"缺失资产：{path}")
+        raw = path.read_bytes()
+        mime = "image/svg+xml" if name.endswith(".svg") else "application/octet-stream"
+        return f'url("data:{mime};base64,{base64.b64encode(raw).decode("ascii")}")'
+
+    return ASSET_URL.sub(replace, css)
+
+
+def load_css() -> str:
+    css = PATCHES.read_text(encoding="utf-8")
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    if "data-dsh-skin" in bare:
+        die("patches.css 含皮肤中心 scope 选择器，插件版不能用")
+    if "@import" in bare or "url(http" in bare:
+        die("patches.css 含远程引用")
+    css = inline_assets(css)
+    if re.search(r'url\(\s*["\']?assets/', css):
+        die("仍有未内联的 assets 引用")
+    return css
+
+
+def render() -> str:
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    version, package = manifest["version"], manifest["name"]
+    runtime = RUNTIME.read_text(encoding="utf-8")
+    tokens = json.dumps(load_tokens(), ensure_ascii=False, indent=2)
+    css = json.dumps(load_css(), ensure_ascii=False)
+    return (
+        "/* 由 tools/build_plugin.py 生成，勿手改。\n"
+        " * 源：docs/token-map.json（139 token）、skin/patches.css、plugin/src/runtime.js\n"
+        f" * {package}@{version}\n"
+        " */\n"
+        "(function () {\n"
+        "  'use strict';\n"
+        f"  const PLUGIN_VERSION = {json.dumps(version)};\n"
+        f"  const TOKENS = {tokens};\n"
+        f"  const PATCHES_CSS = {css};\n\n"
+        f"{runtime.rstrip()}\n"
+        "})();\n"
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="只校验，不写文件")
+    args = parser.parse_args()
+
+    text = render()
+    if args.check:
+        if not OUT.is_file():
+            die(f"{OUT} 不存在，先跑一次 build")
+        if OUT.read_text(encoding="utf-8") != text:
+            die("client.js 与源不一致，跑 python tools/build_plugin.py 重建")
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+        print(f"[OK] client.js 最新（{len(text)} 字符，sha256={digest}）")
+        return 0
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(text, encoding="utf-8", newline="\n")
+    print(f"[OK] 写入 {OUT}（{len(text)} 字符）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+跑完后 `plugin/client.js` 约 **100 KB**：33 KB CSS 注释版补丁 + 约 24 KB 的 `empty-sekai.svg` base64 **出现两次**（两处规则共用同一张图）+ token 表 ~13 KB + 运行时。想省一半可把重复资产提成一个 CSS 变量（`body{--nc-asset-empty:url("data:…")}` 后复用 `var()`），属可选优化，不做也不影响验收。
+
+> 校验口径提醒：139 条 token 里有 **9 条不是颜色**（`--dsw-mask-blur` 的 `10px`、三档 `--dsw-shadow-*`、`--dsw-linear-gradient-think` 的渐变）。别把它们当脏数据「修」掉，也别用「必须是 hex」的断言，否则构建直接失败。
+
+---
+
+## 7. 安装与替换
+
+1. DSH 窗口 → **设置 → 插件 → 添加插件** → 选目录 `D:\remove\dsh-nightcord-skin\plugin` → 确认。
+2. 插件行出现（中文标题、描述、图标）→ **启用**。
+3. **完全退出 DSH 再打开**（不是刷新页面）。替换已装包要换 JS 代次，热更新不算验收。
+4. 想回到原样：停用或移除插件即可，`body` 上的 inline 变量、`<style>`、按钮都会撤掉。
+
+细节：
+
+- 安装是**本地目录链接**，所以你改 `plugin/` 里的文件、重启后生效，不需要重新添加。
+- 如果添加时提示「已存在同版本」，先移除再添加，或把 `version` 提到 `1.0.1`。
+- 双击 zip 安装仍然不支持——插件入口只吃本地目录。
+
+---
+
+## 8. 验收清单
+
+| # | 检查 | 怎么查 | 通过信号 |
+|---|---|---|---|
+| A1 | 构建物最新 | `python tools/build_plugin.py --check` | 退出码 0，`[OK] client.js 最新` |
+| A2 | 语法 | `node --check plugin/client.js` | 退出码 0 |
+| A3 | 清单/词典合法 | `python -c "import json;[json.load(open(p,encoding='utf-8')) for p in ['plugin/package.json','plugin/locale/zh.json','plugin/locale/en.json']]"` | 无异常 |
+| A4 | 无未内联资产 | `python tools/build_plugin.py --check` 已覆盖；另可 `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8'); if(s.includes('url(assets/')) process.exit(1)"` | 退出码 0 |
+| B1 | token 生效 | 装好后开发者工具 Console：`document.body.style.getPropertyValue('--dsw-alias-bg-base')` | 浅色 `#F5F5F9`，深色 `#4F4869` |
+| B2 | 覆盖条数 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | `139` |
+| B3 | patches 已注入 | `document.querySelectorAll('style[data-plugin-css]').length` | `1` |
+| B4 | 三色点可点 | `document.querySelector('[data-nightcord-theme-toggle]')` 存在；点一下 | `body` 的 `data-ds-dark-theme` 翻转，`aria-label` 跟着变 |
+| B5 | 刷新后保持 | 切到浅色 → 刷新 | 仍是浅色（偏好已落服务端） |
+| C1 | 明暗各 5 屏 | 侧栏/标题栏、会话区（含空态）、输入条、代码块、设置弹窗 | 无官方蓝紫残留；空态底纹与月牙图标**在**（验证 §2.4） |
+| C2 | 空态图不 404 | 同上，看第一屏 | 底纹显示；若空白见 §11 |
+| D1 | 禁用后干净 | 停用插件 | 139 个 inline 变量、`<style>`、按钮全消失，界面回默认，Console 无报错 |
+| D2 | 重启后仍生效 | 完全退出再开 | 皮肤还在 |
+| D3 | 插件行元数据 | 设置→插件 | 中文/英文标题、描述、图标、详情页都对 |
+| E1 | 与皮肤中心同开 | 皮肤中心试穿任意皮肤 | 本插件整体让位，只有一行 console 提示，无双画布 |
+| E2 | 无远程引用 | 构建脚本已断言 | 无 `@import`、无 `http(s)` URL |
+
+截图审计可复用仓库现成工具（需要当前 GUI 地址）：
+
+```powershell
+$env:DSH_GUI_URL = 'http://127.0.0.1:<当前端口>'
+python tools/capture_screens.py --iter 10 --only 1,2,3,4,5,8
+```
+
+第 7 屏（设置→皮肤）在插件形态下没有意义，跳过；改为手动截「设置→插件」和「禁用后」两屏。GUI 端口每次启动都变，问用户要当前地址。
+
+---
+
+## 9. 红线与禁止项
+
+- 不改 DSH 程序目录、`node_modules`、profile 的 `package.json` / `cordis.patch.yml`。
+- 不改 `skin/`：皮肤包仍要能装进皮肤中心，两条产品线并存。
+- 不动 `dist/` 里的 v0.4.1 / v0.5.1 产物。
+- 不新增 `--dsw-*` 名字；token 只用 `docs/token-map.json` 里那 139 个。
+- 不把 `skin/hooks.mjs` 复制进插件：它的 ctx 是皮肤中心的 facade，API 不同。
+- 不引第三方依赖、不联网、不加远程字体/图片。
+- 不用 pnpm / Docker / MySQL（本机都没有）。
+- 不给 `overrideTokens` 传裸字符串（会抛错）。
+- 不要用「热更新看着生效了」当验收。
+
+---
+
+## 10. 交付与提交
+
+1. 在 `dev` 分支提交，别碰 `main` / `public`：
+
+```powershell
+cd D:\remove\dsh-nightcord-skin
+git add plugin tools/build_plugin.py
+git commit -m "feat(plugin): standalone DSH plugin bundle v1.0.0"
+```
+
+2. 打包（`dist/` 已被 `.gitignore` 排除，只作产物）：
+
+```powershell
+Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.0.zip -Force
+(Get-FileHash dist\nightcord-at-25-plugin-v1.0.0.zip -Algorithm SHA256).Hash
+```
+
+3. 交付报告（单独一段回复或 `reports/` 下的短文件），必须包含：
+
+- 改了哪些文件、`client.js` 字符数与 SHA256；
+- A1–A4、B1–B5、D1–D3 的**命令 + 退出码 + 关键输出摘录**，禁止「已测试通过」式结论；
+- C1/C2/E1 需要人眼的部分：截图路径，或明确写「未验证」；
+- 遗留问题与下一步。
+
+---
+
+## 11. 卡住时先看
+
+| 现象 | 先查 |
+|---|---|
+| 插件行不出现 | `package.json` 有没有 `dsh.bundle.patch`；`cordis.patch.yml` 有没有 `insert`；目录里别有多余的 `node_modules` |
+| 启用了没变化 | Console 有没有 `皮肤中心已有皮肤激活，插件让位`；有就先在皮肤中心停用当前皮肤 |
+| 有变化但空态底纹没了 | §2.4 的 data URL 被 CSP 拦了。先确认 `client.js` 里确实是 `url("data:image/svg+xml;base64,…")`；被拦就把空态底纹改成纯 CSS 渐变/几何（记录视觉损失），别改宿主 |
+| 明暗切换点了没反应 | `ctx.theme.setTheme` 抛错了？看 Console；`preference` 是 `system` 时也会切到显式 light/dark，属正常 |
+| 重启后失效 | 插件被停了；或安装时是复制而非链接（那就重新添加或升版本号） |
+| 改了 `client.js` 没生效 | 没重启，或者改的是 `src/runtime.js` 却没跑构建 |
+
+---
+
+## 附录 A：事实出处（都可在本机复查）
+
+| 用途 | 路径 |
+|---|---|
+| 主题服务 API | `D:\dsh\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-client-ui-theme\src\client\index.ts` |
+| token 落点（inline 到 body） | `…\@deepseek-ai\dsh-client-ui-layout\src\client\theme-presenter.ts` |
+| 派生规则与排除词 | `…\.dsh\profiles\desktop\node_modules\@linxin666\dsh-client-ui-skin-center\lib\css-safety.js`（`EXCLUDED`、`GROUPS`、`deriveFallbackTokens`） |
+| 皮肤中心服务端路由 | 同上目录 `lib\index.js`（`/api/skin-center/v2/skins/<id>/stylesheet`） |
+| 现成主题插件范例 | `…\.dsh\profiles\desktop\node_modules\dsh-bloom-theme\lib\client.js` |
+| bundle / 客户端插件规范 | `D:\dsh\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-agent-preset\skills\dsh-doc\references\{host-plugin,ui-plugin,plugin-details}.md` |
+| 模板 | 同目录 `templates\decoration\` |
+| 皮肤机制笔记 | `docs\skin-center-notes.md` |
+| 数值事实源 | `docs\design-facts.md`、`docs\token-map.{md,json}` |
+
+---
+
+## 变更记录
+
+- v1.0 2026-12-03：首版。基于可行性报告 v1.0，修正「196 派生」为实测 0 条，补 `assets` 内联要求与冲突闸门设计。
