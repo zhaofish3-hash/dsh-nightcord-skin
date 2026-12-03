@@ -17,6 +17,7 @@
 | token 来源 | `docs/token-map.json` 的 139 条（`{light, dark}`），**构建期**生成进 `client.js` |
 | 缺口处理 | **不需要烘焙**。实测皮肤中心对这套皮肤实际派生 0 条，插件只覆盖 139 条即与现状一致（§2.3） |
 | 额外必做 | `patches.css` 里 5 处 `url(assets/…)` 构建期转 `data:`（§2.4），不做则空态底纹丢失 |
+| 加载器 compat | **必须自带两条**（`#root` 透明、`--shiki-background` 在 body 重算）。插件不经过皮肤中心加载器，没有这两条就是「token 都对、画布和代码块不对」（§2.5） |
 | 装法 | 用户手点：设置 → 插件 → 添加插件 → 选 `plugin/` 目录 → 启用 → 完全重启 DSH。**仍然不能双击 zip** |
 | 和皮肤中心 | 二选一。检测到 `html[data-dsh-skin]` 有值就整体让位，只留一行 console 提示 |
 | 会失去 | 皮肤库、预览图试穿、一键热切换；换肤变成「启用/禁用插件」 |
@@ -74,7 +75,7 @@
 - 这 196 条里：**182 条命中排除词**，**14 条不属任何分组**，剩 0 条可派生。
 - 服务端产物佐证：`GET /api/skin-center/v2/skins/nightcord-at-25/stylesheet` 返回 6 个规则块（scope reset / body 克隆 / dark 块 / 两条自动补丁），`body` 块正好 139 条声明，全文没有 `color-mix(in srgb…` 的派生声明。
 
-**结论：不要做烘焙。** 插件覆盖同样的 139 条 + 同样的 patches，观感与现在一致。将来若发现某个新面板露官方蓝紫，先往 `patches.css` 补一条，再谈派生。
+**结论：不要做烘焙。** 插件覆盖同样的 139 条 + 同样的 patches + §2.5 的两条 compat，观感与现在一致（这是相对说法，不是逐字节等价；差异项见 §2.5 末）。将来若发现某个新面板露官方蓝紫，先往 `patches.css` 补一条，再谈派生。
 
 自己复核一遍（期望输出 `139 196 0`）：
 
@@ -115,6 +116,24 @@ url(assets/nightcord-moon.svg) /* ×3 */
 
 > 未验证项：DSH 页面若带严格 CSP（`img-src` 不放 `data:`），data URL 会被拦。装完第一屏就看空态底纹在不在；不在就按 §11 处理，不要闷头改。
 
+### 2.5 ★ 必补：皮肤中心加载器固定追加的两条规则
+
+`transformSkinCss()` 在每份样式表末尾**无条件**追加两条（与皮肤内容无关）：
+
+```css
+[id="root"] { background: transparent; }
+body { --shiki-background: var(--dsw-alias-markdown-code-block); }
+```
+
+实测确认：raw `skin/patches.css` 里 `[id="root"]` **0 处**、`--shiki-background` **0 处**；而服务端 `GET /api/skin-center/v2/skins/nightcord-at-25/patches` 的尾部正好是这两条（scoped 形态）。插件直接内联原文件，不经过加载器，所以必须自己补：
+
+- 少了 `#root` 透明：宿主给 `#root` 铺的背景会盖住 `body::after` 画布 → 看起来像「只换了文字，底色没换」。
+- 少了 `--shiki-background`：宿主 `shiki.css` 自己在 `:root` 上写 `--shiki-background: var(--dsw-alias-markdown-code-block)`，这个别名在 **html 层**求值；我们的 139 个 token 只写在 body，html 上仍是宿主值 → 代码块底色停在宿主色。必须在 body 上重算一次，才与现在一致。
+
+构建脚本以 `COMPAT_CSS` 常量追加，位置放在 patches 之后（万一同属性，后者赢）。验收 A5/C2 专门查这两条。
+
+**已知差异（先记录，先不动手）**：皮肤中心会把 139 个 token 在 `html` 上 reset 成 `initial`、再克隆到 body；插件只在 body 写值，`html` 保留宿主值。若滚动条槽、窗口四边或过滚动区域露宿主深蓝，再补 `html { background: transparent }`。按 C3 先观察，别预防性加。
+
 ---
 
 ## 3. 产物结构
@@ -129,6 +148,8 @@ plugin/
   locale/zh.json          # meta.title / meta.description / meta.detail
   locale/en.json
   icon.svg                # 插件行图标（≤256 KiB，包内相对路径）
+  LICENSE                 # 从 skin/LICENSE 原样复制（BSD-3-Clause）
+  NOTICE                  # 从 skin/NOTICE 原样复制（含底座 observatory 的 BSD-3 原文）
   docs/DETAIL.md          # 详情页：正文必须只有一行图片
   docs/preview.svg        # 详情页图（640×300，自包含，无 text/script）
 
@@ -149,6 +170,7 @@ tools/build_plugin.py     # 构建脚本（新增）
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "license": "BSD-3-Clause",
   "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle)",
   "exports": {
     ".": "./index.js",
@@ -162,7 +184,9 @@ tools/build_plugin.py     # 构建脚本（新增）
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
-    "icon.svg"
+    "icon.svg",
+    "LICENSE",
+    "NOTICE"
   ],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
@@ -172,7 +196,7 @@ tools/build_plugin.py     # 构建脚本（新增）
       "inject": ["@deepseek-ai/dsh-client-ui-theme"]
     }
   },
-  "engines": { "dsh": ">=0.2.2-rc.1" }
+  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0-0" }
 }
 ```
 
@@ -292,15 +316,17 @@ window.__ModuleLoader__.load({
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 const TOKEN_SOURCE = 'nightcord-at-25';
 const STYLE_MARK = 'nightcord-at-25/patches.css';
-const SKIN_ATTR = 'data-dsh-skin';
-const SIDEBAR_SURFACE = "[data-dsh-surface='sidebar']";
+/* 皮肤中心激活时给 <html> 打 data-dsh-skin，未激活时 removeAttribute；
+ * data-dsh-custom-theme 是同一套「自定义视觉」选择器里的另一个标记，一起盯。 */
+const ACTIVE_VISUAL_ATTRS = ['data-dsh-skin', 'data-dsh-custom-theme'];
 const SIDEBAR_ROW = "[data-dsh-surface='sidebar'] [data-window-drag='true']";
 const COLLAPSE_BUTTON = "[data-sidebar-toggle='true']";
 const TOGGLE_ATTR = 'data-nightcord-theme-toggle';
 
-/** 皮肤中心只要画着任何皮肤（含同名），我们就整体让位，避免双画布。 */
+/** 任何皮肤/自定义视觉正在画，就整体让位，避免双画布。 */
 function foreignSkinActive() {
-  return document.documentElement.hasAttribute(SKIN_ATTR);
+  const root = document.documentElement;
+  return ACTIVE_VISUAL_ATTRS.some((name) => root.hasAttribute(name));
 }
 
 /* ---------- 1. 139 个 token ---------- */
@@ -324,7 +350,6 @@ function mountStyle() {
 /* ---------- 3. 三色点：一键切明暗 ---------- */
 function mountToggle(ctx) {
   const doc = document;
-  const buttons = new Set();
   const scheme = () => ctx.theme.getTheme().active.colorScheme;
 
   const sync = (button) => {
@@ -346,7 +371,8 @@ function mountToggle(ctx) {
 
   const place = () => {
     const row = doc.querySelector(SIDEBAR_ROW);
-    if (!row || row.querySelector(`[${TOGGLE_ATTR}]`)) return;
+    if (!row) return;                                       // 侧栏还没挂载，等下一次 DOM 变化
+    if (row.querySelector(`[${TOGGLE_ATTR}]`)) return;       // 已经在位
     const button = doc.createElement('button');
     button.type = 'button';
     button.setAttribute(TOGGLE_ATTR, 'true');
@@ -356,18 +382,19 @@ function mountToggle(ctx) {
     const collapse = row.querySelector(COLLAPSE_BUTTON);
     if (collapse) row.insertBefore(button, collapse);
     else row.appendChild(button);
-    buttons.add(button);
   };
 
-  /* 侧栏会因新会话/切工作区/折叠重渲染，按钮被冲掉时补回去。 */
+  /* 观察整个 body，而不是固定的侧栏节点：侧栏可能晚于插件挂载，
+   * 也可能整块被替换；挂在旧节点上的观察器会永远收不到通知。
+   * 回调只做一次存在性查询，缺了才进 place()。 */
   const observer = new MutationObserver(() => {
     if (!doc.querySelector(`[${TOGGLE_ATTR}]`)) place();
   });
-  const surface = doc.querySelector(SIDEBAR_SURFACE);
-  if (surface) observer.observe(surface, { childList: true, subtree: true });
+  if (doc.body) observer.observe(doc.body, { childList: true, subtree: true });
 
+  /* 不维护按钮集合：每次按属性现查，节点被 React 换掉也不会留下悬空引用。 */
   const offTheme = ctx.on('theme/change', () => {
-    for (const button of buttons) if (button.isConnected) sync(button);
+    for (const button of doc.querySelectorAll(`[${TOGGLE_ATTR}]`)) sync(button);
   });
 
   place();
@@ -375,11 +402,10 @@ function mountToggle(ctx) {
   return () => {
     observer.disconnect();
     if (typeof offTheme === 'function') offTheme();
-    for (const button of buttons) {
+    for (const button of doc.querySelectorAll(`[${TOGGLE_ATTR}]`)) {
       button.removeEventListener('click', onClick);
       button.remove();
     }
-    buttons.clear();
   };
 }
 
@@ -422,7 +448,7 @@ window.__ModuleLoader__.load({
           const observer = new MutationObserver(settle);
           observer.observe(document.documentElement, {
             attributes: true,
-            attributeFilter: [SKIN_ATTR],
+            attributeFilter: ACTIVE_VISUAL_ATTRS,
           });
           settle();
           return () => {
@@ -441,8 +467,10 @@ window.__ModuleLoader__.load({
 ### 5.4 为什么这么写
 
 - **token 走 API、不写 `:root`**：宿主把 token inline 写在 `body`，样式表压不过；走 API 还能在禁用时自动撤层。
-- **patches 走 `<style>`、不走 `<link>`**：插件没有静态资源服务；内联可保证「启用即生效、禁用即干净」。
-- **冲突闸门用属性观察**：插件和皮肤中心的加载顺序不确定，判一次会漏；观察 `html[data-dsh-skin]` 最省事。
+- **patches 走 `<style>` + compat 两条**：插件没有静态资源服务；内联可保证「启用即生效、禁用即干净」。两条 compat 见 §2.5，别省。
+- **冲突闸门盯 `<html>` 的属性**：插件和皮肤中心的加载顺序不确定，判一次会漏；`data-dsh-skin` / `data-dsh-custom-theme` 任一存在就让位。皮肤中心未激活时会 `removeAttribute`，所以用 `hasAttribute` 而不是读值。
+- **按钮观察 `body` 而不是侧栏节点**：侧栏可能晚于插件挂载，也可能整块替换；挂在旧节点上的 `MutationObserver` 会永久失效。代价是回调更频繁，所以回调只做一次 `querySelector`。
+- **不维护按钮集合**：节点被 React 换掉后，`Set` 会一直持有脱离文档的引用；按属性现查最简单。
 - **不移植 `hooks.mjs` 的 RPC 写法**：宿主有 `setTheme`，不需要碰 settings RPC，也不会有 `settings/conflict`。
 
 ---
@@ -490,6 +518,15 @@ ASSET_URL = re.compile(r'url\(\s*["\']?assets/([A-Za-z0-9._-]+)["\']?\s*\)')
 # 139 条里 9 条不是单一颜色（blur 的 10px、三档阴影、think 渐变、onboarding 色标列表），
 # 所以只做「值形态」校验：非空、单行、不含会破坏 CSS 的值；首个色值以 # 开头时必须是合法 hex。
 FORBIDDEN_IN_VALUE = ("\n", "\r", ";", "}", "!important")
+# token 名集合的指纹：只校验条数挡不住「换名」，这里钉死这 139 个名字。
+PINNED_TOKEN_NAMES_SHA256 = "3b188333ce8bafc83382db888245e7b33d6b04d2692ef2042d70e3eda831e8f2"
+
+# 皮肤中心 transformSkinCss() 无条件追加的两条；插件不经过加载器，必须自带（见 §2.5）。
+COMPAT_CSS = """
+/* 皮肤中心加载器固定追加：插件不自带会丢画布底与代码块底色 */
+[id="root"] { background: transparent; }
+body { --shiki-background: var(--dsw-alias-markdown-code-block); }
+"""
 
 
 def die(message: str) -> "NoReturn":
@@ -520,6 +557,9 @@ def load_tokens() -> dict[str, dict[str, str]]:
                 die(f"{name} 的 {kind} 值首个色值不合法：{value!r}")
             pair[kind] = value
         out[name] = pair
+    digest = hashlib.sha256("\n".join(sorted(out)).encode("utf-8")).hexdigest()
+    if digest != PINNED_TOKEN_NAMES_SHA256:
+        die(f"token 名集合变了（sha256={digest}），确认是有意改动再更新 PINNED_TOKEN_NAMES_SHA256")
     return out
 
 
@@ -546,6 +586,8 @@ def load_css() -> str:
     css = inline_assets(css)
     if re.search(r'url\(\s*["\']?assets/', css):
         die("仍有未内联的 assets 引用")
+    if css.count("{") != css.count("}"):
+        die("patches.css 花括号不配平，浏览器会静默丢规则")
     return css
 
 
@@ -554,7 +596,7 @@ def render() -> str:
     version, package = manifest["version"], manifest["name"]
     runtime = RUNTIME.read_text(encoding="utf-8")
     tokens = json.dumps(load_tokens(), ensure_ascii=False, indent=2)
-    css = json.dumps(load_css(), ensure_ascii=False)
+    css = json.dumps(load_css() + "\n" + COMPAT_CSS, ensure_ascii=False)
     return (
         "/* 由 tools/build_plugin.py 生成，勿手改。\n"
         " * 源：docs/token-map.json（139 token）、skin/patches.css、plugin/src/runtime.js\n"
@@ -621,21 +663,37 @@ if __name__ == "__main__":
 | # | 检查 | 怎么查 | 通过信号 |
 |---|---|---|---|
 | A1 | 构建物最新 | `python tools/build_plugin.py --check` | 退出码 0，`[OK] client.js 最新` |
-| A2 | 语法 | `node --check plugin/client.js` | 退出码 0 |
+| A2 | JS 语法 | `node --check plugin/client.js` | 退出码 0（只管 JS，不校验 CSS） |
 | A3 | 清单/词典合法 | `python -c "import json;[json.load(open(p,encoding='utf-8')) for p in ['plugin/package.json','plugin/locale/zh.json','plugin/locale/en.json']]"` | 无异常 |
-| A4 | 无未内联资产 | `python tools/build_plugin.py --check` 已覆盖；另可 `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8'); if(s.includes('url(assets/')) process.exit(1)"` | 退出码 0 |
-| B1 | token 生效 | 装好后开发者工具 Console：`document.body.style.getPropertyValue('--dsw-alias-bg-base')` | 浅色 `#F5F5F9`，深色 `#4F4869` |
-| B2 | 覆盖条数 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | `139` |
+| A4 | 资产已内联 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8'); if(s.includes('url(assets/')) process.exit(1)"` | 退出码 0 |
+| A5 | compat 两条在产物里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['background: transparent','--shiki-background']){if(!s.includes(t)){console.error('missing',t);process.exit(1)}}"` | 退出码 0（§2.5；缺一就是画布底或代码块底不对） |
+| A6 | token 名没被换 | 构建脚本里的 `PINNED_TOKEN_NAMES_SHA256` | 改名字/换 token 会直接 FAIL；这是唯一能挡「条数对、名字错」的检查 |
+| B1 | token 生效 | Console 抽查 5 个代表值（下方对照表） | 明暗两套都与 `docs/token-map.json` 一致 |
+| B2 | 覆盖是叠加、不是独占 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | **≥ 139**。不要断言 `== 139`：注册主题、别的主题插件都会往上叠 |
 | B3 | patches 已注入 | `document.querySelectorAll('style[data-plugin-css]').length` | `1` |
-| B4 | 三色点可点 | `document.querySelector('[data-nightcord-theme-toggle]')` 存在；点一下 | `body` 的 `data-ds-dark-theme` 翻转，`aria-label` 跟着变 |
-| B5 | 刷新后保持 | 切到浅色 → 刷新 | 仍是浅色（偏好已落服务端） |
-| C1 | 明暗各 5 屏 | 侧栏/标题栏、会话区（含空态）、输入条、代码块、设置弹窗 | 无官方蓝紫残留；空态底纹与月牙图标**在**（验证 §2.4） |
-| C2 | 空态图不 404 | 同上，看第一屏 | 底纹显示；若空白见 §11 |
-| D1 | 禁用后干净 | 停用插件 | 139 个 inline 变量、`<style>`、按钮全消失，界面回默认，Console 无报错 |
+| B4 | CSS 真被解析 | `document.querySelector('style[data-plugin-css]').sheet.cssRules.length` | `≥ 70`（patches 72 个顶层规则：71 普通 + 1 个 `@media`；加 2 条 compat 约 74。被浏览器静默丢弃会明显变少） |
+| B5 | 三色点可点 | `document.querySelector('[data-nightcord-theme-toggle]')` 存在；点一下 | `body` 的 `data-ds-dark-theme` 翻转，`aria-label` 跟着变 |
+| B6 | 刷新后保持 | 切到浅色 → 刷新 | 仍是浅色（偏好已落服务端） |
+| C1 | 明暗各 5 屏 | 侧栏/标题栏、会话区（含空态）、输入条、代码块、设置弹窗 | 无官方蓝紫残留 |
+| C2 | 画布底与代码块底 | `getComputedStyle(document.getElementById('root')).backgroundColor` 应为 `rgba(0, 0, 0, 0)`；代码块底色应等于 `--dsw-alias-markdown-code-block` | 两主题都对（验证 §2.5 的两条 compat） |
+| C3 | 空态图不 404 | 第一屏 | 底纹与月牙**在**；空白见 §11 |
+| C4 | 边缘无宿主底色 | 滚动条槽、窗口四边、过滚动区域 | 无宿主深蓝条带；有则按 §2.5「已知差异」处理，别先改宿主 |
+| D1 | 禁用后干净 | 停用插件 | inline token、`<style>`、按钮全消失，界面回默认，Console 无报错 |
 | D2 | 重启后仍生效 | 完全退出再开 | 皮肤还在 |
 | D3 | 插件行元数据 | 设置→插件 | 中文/英文标题、描述、图标、详情页都对 |
-| E1 | 与皮肤中心同开 | 皮肤中心试穿任意皮肤 | 本插件整体让位，只有一行 console 提示，无双画布 |
-| E2 | 无远程引用 | 构建脚本已断言 | 无 `@import`、无 `http(s)` URL |
+| E1 | 与皮肤中心同开 | 皮肤中心试穿任意皮肤 | 插件整体让位，只有一行 console 提示，无双画布 |
+| E2 | 与其它主题插件同开 | 启用 `dsh-bloom-theme`（本机已装、当前未启用） | 要求用户只开一个主题插件；同开会各占一部分 token（后注册的赢），**记录现象、写进 DETAIL，不算通过** |
+| E3 | 无远程引用 | 构建脚本已断言 | 无 `@import`、无 `http(s)` URL |
+
+B1 的对照值（直接取自 `docs/token-map.json`）：
+
+| token | light | dark |
+|---|---|---|
+| `--dsw-alias-bg-base` | `#F5F5F9` | `#4F4869` |
+| `--dsw-alias-bg-layer-1` | `#FAF9FD` | `#3E365A` |
+| `--dsw-specific-sidebar-fill` | `#EFEDF5` | `#3E365A` |
+| `--dsw-alias-border-l1` | `#2A24404D` | `#BCB8CC4D` |
+| `--dsw-alias-label-primary` | `#2A2440` | `#FFFFFF` |
 
 截图审计可复用仓库现成工具（需要当前 GUI 地址）：
 
@@ -668,6 +726,7 @@ python tools/capture_screens.py --iter 10 --only 1,2,3,4,5,8
 
 ```powershell
 cd D:\remove\dsh-nightcord-skin
+Copy-Item skin\LICENSE, skin\NOTICE plugin\        # 同人视觉与作品名，分发时归属不能丢
 git add plugin tools/build_plugin.py
 git commit -m "feat(plugin): standalone DSH plugin bundle v1.0.0"
 ```
@@ -694,6 +753,8 @@ Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.
 |---|---|
 | 插件行不出现 | `package.json` 有没有 `dsh.bundle.patch`；`cordis.patch.yml` 有没有 `insert`；目录里别有多余的 `node_modules` |
 | 启用了没变化 | Console 有没有 `皮肤中心已有皮肤激活，插件让位`；有就先在皮肤中心停用当前皮肤 |
+| 画布底还是宿主色、代码块底色不对 | §2.5 的 compat 没进产物：跑 A5，或直接在 `client.js` 里搜 `--shiki-background` |
+| 侧栏一直没有三色点 | 锚点变了：确认 `[data-dsh-surface='sidebar'] [data-window-drag='true']` 还在；不在就改 `SIDEBAR_ROW` 并记进已知噪声 |
 | 有变化但空态底纹没了 | §2.4 的 data URL 被 CSP 拦了。先确认 `client.js` 里确实是 `url("data:image/svg+xml;base64,…")`；被拦就把空态底纹改成纯 CSS 渐变/几何（记录视觉损失），别改宿主 |
 | 明暗切换点了没反应 | `ctx.theme.setTheme` 抛错了？看 Console；`preference` 是 `system` 时也会切到显式 light/dark，属正常 |
 | 重启后失效 | 插件被停了；或安装时是复制而非链接（那就重新添加或升版本号） |
@@ -720,3 +781,4 @@ Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.
 ## 变更记录
 
 - v1.0 2026-12-03：首版。基于可行性报告 v1.0，修正「196 派生」为实测 0 条，补 `assets` 内联要求与冲突闸门设计。
+- v1.1 2026-12-03：按评审补齐——新增 §2.5 加载器 compat 两条（`#root` 透明、`--shiki-background` 在 body 重算）；侧栏观察改挂 `body` 并去掉按钮集合（侧栏晚挂载/整块替换不再失效）；冲突闸门同时盯 `data-dsh-skin` 与 `data-dsh-custom-theme`；构建脚本加 token 名指纹与花括号配平；验收拆出 A5/A6/B4/C2/C4/E2 并改掉 `==139`；`engines` 收窄到 `>=0.2.2-rc.5 <0.3.0-0`；插件包补 `LICENSE` / `NOTICE`。
