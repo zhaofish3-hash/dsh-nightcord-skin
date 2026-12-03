@@ -798,3 +798,15 @@ body [data-slot='conversation.hero.brand.mark'] > svg path {
 body div:has(> span > [data-slot='conversation.hero.brand.mark']) > span:not(:has([data-slot='conversation.hero.brand.mark'])) {
   display: none;
 }
+
+/* ── 34. 提问模块「推荐」徽章：文字不能与 accent 背景同色
+   宿主徽章规则（live 实测，DSH 0.2.2-rc.5）：
+     background = --dsw-specific-sidebar-nav-item-active-accent
+     color      = --dsw-alias-button-info-fill
+   Nightcord 的这两个 token 都是 #884499，于是「推荐」二字被背景吃掉。
+   只覆盖徽章文字为 accent 上的前景色；背景、圆角、字号仍归宿主。
+   选择器认官方 data-option-line 语义锚点：第二个 span 才是可选徽章，
+   不写 CSS-Modules 哈希类名；没有徽章时不会误伤选项标题。 */
+[data-option-line] > span + span {
+  color: var(--dsw-alias-label-primary-foreground);
+}

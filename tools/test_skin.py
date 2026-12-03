@@ -197,6 +197,39 @@ def check_patches_scale() -> None:
         fail(f"patches.css dark 覆盖规则 {dark_rules} 条，期望 {expected_dark}")
 
 
+def _relative_luminance(value: str) -> float:
+    rgb = [int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast_ratio(fg: str, bg: str) -> float:
+    light, dark = sorted((_relative_luminance(fg), _relative_luminance(bg)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def check_question_recommendation_badge() -> None:
+    """提问模块的“推荐”徽章曾把文字与背景映射成同一个 #884499。"""
+    css = re.sub(r"/\*[\s\S]*?\*/", "", read_css("patches.css"))
+    rule = re.search(
+        r"\[data-option-line\]\s*>\s*span\s*\+\s*span\s*\{([^}]*)\}",
+        css,
+    )
+    if not rule or "var(--dsw-alias-label-primary-foreground)" not in rule.group(1):
+        fail("提问模块推荐徽章未使用 accent 前景色")
+        return
+    ok("提问模块推荐徽章使用 --dsw-alias-label-primary-foreground")
+
+    bg = TOKENS["--dsw-specific-sidebar-nav-item-active-accent"]
+    fg = TOKENS["--dsw-alias-label-primary-foreground"]
+    for theme in ("light", "dark"):
+        ratio = _contrast_ratio(fg[theme], bg[theme])
+        if ratio >= 4.5:
+            ok(f"提问模块推荐徽章 {theme} 对比度 {ratio:.2f}:1 ≥ 4.5:1")
+        else:
+            fail(f"提问模块推荐徽章 {theme} 对比度 {ratio:.2f}:1 < 4.5:1")
+
+
 def check_skin_dir() -> None:
     manifest = json.loads((SKIN / "skin.json").read_text(encoding="utf-8"))
     if manifest.get("id") == "nightcord-at-25":
@@ -323,6 +356,7 @@ def main() -> int:
     check_declared_tokens()
     check_forbidden()
     check_patches_scale()
+    check_question_recommendation_badge()
 
     print()
     print(f"结果：{len(passes)} 通过 / {len(failures)} 失败")

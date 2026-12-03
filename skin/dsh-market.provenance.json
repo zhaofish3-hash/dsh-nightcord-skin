@@ -3,10 +3,10 @@
   "source": "https://dsh-market.com",
   "kind": "skin",
   "id": "nightcord-at-25",
-  "installedAt": "2026-12-02T17:29:52.304329Z",
+  "installedAt": "2026-12-03T13:33:34.144321Z",
   "files": {
     "skin.json": "4d521eb95a5751f8c9c793bc11ff42c679bb6456cd17384de7b45852701ed467",
     "hooks.mjs": "703ffdea159a67c5f9a65f64ea3847f274673bdba5a8927d6bd8b59eb5ad24f2",
-    "patches.css": "9cbf54cbcb59d11f888899fdf63e1e542e26f31781da43180d7b1b05c27c396a"
+    "patches.css": "dd4f896a474ab324ec16cc6750503fdc76b67ccc21c1fbfe5f431bb475093b7e"
   }
 }

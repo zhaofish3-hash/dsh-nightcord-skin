@@ -4,6 +4,15 @@
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
+## Unreleased — 2026-12-03
+
+### 修复
+
+- 提问模块的「推荐」徽章在 Nightcord 下文字与背景同为 `#884499`，糊成实心紫块。
+  在 `skin/patches.css` 中按官方 `data-option-line` 语义锚点将徽章文字改为
+  `--dsw-alias-label-primary-foreground`；明暗主题对比度分别为 6.30:1 / 6.30:1。
+  同步重建 `plugin/client.js`，并增加对比度回归门禁。
+
 ## 0.5.1 — 2026-12-03（主线首个 Release）
 
 主线（皮肤 v0.5.1 + 插件 v1.0.0）首次作为 Release 发布，`v0.5.1` 为 Latest。资产三个：
