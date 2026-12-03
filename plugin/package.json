@@ -1,15 +1,17 @@
 {
   "name": "dsh-skin-nightcord-at-25",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "license": "BSD-3-Clause",
   "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle)",
+  "author": "25ji skin project",
+  "icon": "./icon.svg",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
@@ -17,7 +19,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
+    "src",
     "icon.svg",
+    "README.md",
     "LICENSE",
     "NOTICE"
   ],
@@ -29,5 +33,32 @@
       "inject": ["@deepseek-ai/dsh-client-ui-theme"]
     }
   },
-  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0-0" }
+  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0-0" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhaofish3-hash/dsh-nightcord-skin.git",
+    "directory": "plugin"
+  },
+  "homepage": "https://github.com/zhaofish3-hash/dsh-nightcord-skin/tree/main/plugin#readme",
+  "bugs": {
+    "url": "https://github.com/zhaofish3-hash/dsh-nightcord-skin/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "theme",
+    "skin",
+    "nightcord",
+    "pjsk",
+    "project-sekai",
+    "dark-theme",
+    "light-theme"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepublishOnly": "node --test ../tools/test_plugin_runtime.mjs"
+  }
 }
