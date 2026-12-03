@@ -18,6 +18,18 @@
 「不带 hooks 的纯 CSS 版」由 tag `v0.4.1` 承载。`build_setup.py` 的 hooks 守卫仍然默认拒绝，
 发布带 hooks 的包要走 `--allow-hooks`，且 Release 说明里必须写明是自签。
 
+### npm
+
+- 插件发布为 npm 包 [`dsh-skin-nightcord-at-25@1.0.0`](https://www.npmjs.com/package/dsh-skin-nightcord-at-25)：
+  15 文件、125.9 kB、`dist.shasum` `2c063719d1bc6a33d171fa61c3bf45dee2093e6d`。
+  安装：`cd %USERPROFILE%\.dsh\profiles\desktop && npm install dsh-skin-nightcord-at-25`，再在设置→插件启用。
+- 发布前置改动：去掉 `private`、补 `publishConfig.access=public` / `repository` / `homepage` / `bugs` /
+  `keywords` / `icon`、`exports` 补 `./package.json`、`files` 补 `src`、新增 `plugin/README.md`，
+  以及 `prepublishOnly` 跑运行时 6 场景。
+- npm 上还留着一个 `0.0.0-stage` 版本，是首次因 2FA 被拒时 npm 自动建的 staging 占位
+  （description 为 "Temporary package placeholder for staged publishing"），不是我们发的包；
+  `latest` 指向 `1.0.0`，占位不影响安装。
+
 ### 插件说明文档
 
 - `plugin/docs/DETAIL.md` 原来是 89 字节的一行（只有 preview 图），现已重写成完整的插件说明：

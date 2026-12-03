@@ -65,6 +65,16 @@ Already have Skin Center? The plain `nightcord-at-25-v<version>.zip` (skin only,
 
 ### Plugin install (no Skin Center needed)
 
+The plugin is on npm — [`dsh-skin-nightcord-at-25`](https://www.npmjs.com/package/dsh-skin-nightcord-at-25):
+
+```bash
+cd %USERPROFILE%\.dsh\profiles\desktop
+npm install dsh-skin-nightcord-at-25
+```
+
+Then **Settings → Plugins** → enable it. No restart needed.
+
+
 `plugin/` is a self-contained DSH plugin bundle. Copy it to the profile's `node_modules`
 (`%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-skin-nightcord-at-25`), then **Settings → Plugins**
 and enable it. It inlines its own tokens and patches, so the Skin Center can stay disabled — but only run

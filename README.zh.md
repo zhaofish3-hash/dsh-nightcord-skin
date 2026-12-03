@@ -53,6 +53,16 @@
 
 ### 插件安装（不需要皮肤中心）
 
+插件已发布到 npm：[`dsh-skin-nightcord-at-25`](https://www.npmjs.com/package/dsh-skin-nightcord-at-25)。
+
+```bash
+cd %USERPROFILE%\.dsh\profiles\desktop
+npm install dsh-skin-nightcord-at-25
+```
+
+然后在 **设置 → 插件** 里启用，无需重启。
+
+
 `plugin/` 是自包含的 DSH 插件包。整目录放到 profile 的 `node_modules`
 （`%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-skin-nightcord-at-25`），再到**设置 → 插件**启用。
 它自带内联的 token 与 patches，皮肤中心可以保持停用——但**同时只能开一个主题插件**（其它主题插件不带
