@@ -12,7 +12,10 @@
 
 ## 是什么
 
-一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的**纯资产皮肤**（无构建、无远程资源；含一份受信 `hooks.mjs`）。
+一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的皮肤（无构建、无远程资源）。
+本分支 `dev` 是 **v0.5.1 自用版**：纯 CSS + 一份受信 `hooks.mjs`（三色点一键换肤），
+并额外带一套独立插件 `plugin/`（适用于直接加载插件、不用皮肤中心的宿主）。
+**公开版是 `main` 上的 v0.4.1** —— 13 个文件、纯 CSS、无 JS 无 hooks。
 气质取材自 25 时（Nightcord）的「空 SEKAI」：深紫夜色、细线、大留白；白天的版本是同一间房间开了灯——
 `#F5F5F9` 苍白淡紫底、深墨紫字，**不反色**。
 
@@ -27,16 +30,27 @@
   （字阶沿用原槽位计算值，位置起点 x=45 不变）；不改宿主任何文件。
 - **月牙笑脸与官方标题（P5/P6/P8）**：侧栏品牌标与空态标题标的鲸鱼 → **自绘「月牙 + 笑脸」**（大圆被小圆内切覆盖、右中留缺口、双眼落在小圆中心，颜色随主题）；
   空态标题「探索未至之境 / 预览版」→ 官方原文「**25時、ナイトコードで**」。
-- **三色点 = 一键换肤（P9）**：标题栏那三颗点现在是**真按钮** —— 点一下在暗/亮之间切换宿主外观，
-  当前外观实时反映在可访问名上（「切换到浅色主题」↔「切换到深色主题」）；
-  像素仍由 CSS 画、位置与原装饰完全一致（零位移），命中区外扩到 39×21 便于点中。
+- **三色点 = 一键换肤（P9，本分支与 `v0.5.0` 分支有）**：三颗点是真的按钮（可聚焦、可朗读、
+  命中区 39×21、像素仍由 CSS 画）；`main` 公开版保持纯 CSS 装饰，换肤走宿主外观设置。
 - **细节**：输入卡底缘 1px 静默线 + focus 亮线 + 12px 圆角；用户轮左缘 2px 信号条；侧栏成员 4px 圆点（按会话 UUID 稳定哈希分配，**装饰映射，非角色归属**）。
 - **字体**：官方 Noto Sans 栈（SC / JP）+ 0.02em 字距 + 等宽数字。
 - **动效克制**：hover 80ms / 按下 40ms 的官方档位，只做颜色与描边，`prefers-reduced-motion` 下关闭。
 - **token 纪律**：`skin.css` 只声明官方 335 白名单内的 139 个 token，不新增 `--dsw-*` 名字。
-- 主强调 `#884499` 只给选中态 / 当前项 / 徽标；辅助紫 `#9B6BFF` 只给焦点。
+- 主强调 `#884499` 只给选中态 / 当前项 / 徽标；辅助紫只给焦点（浅色 `#9B6BFF` / 暗色 `#D9CCFF`）。
 
-## 安装
+### 一键安装（推荐）
+
+从 [Releases](https://github.com/zhaofish3-hash/dsh-nightcord-skin/releases) 下载 `nightcord-at-25-v<版本>-setup.zip`，完整解压后双击 `install.cmd`：
+它会把皮肤放进 `%USERPROFILE%\.dsh\skins\nightcord-at-25`，并把随包的**皮肤中心**插件（Apache-2.0，第三方）
+解到 `%USERPROFILE%\.dsh\bundles\@linxin666\dsh-client-ui-skin-center`，不用另外下载任何东西。
+然后在 DSH 里点两下：
+
+1. **设置 → 插件 → 添加插件** → 选上面那个 `dsh-client-ui-skin-center` 目录（已装皮肤中心就跳过）；
+2. **设置 → 皮肤中心** → 「25时·Nightcord见」→ 应用。
+
+已经装了皮肤中心的，用 `nightcord-at-25-v<版本>.zip`（只有皮肤，13 个文件）就够。
+
+## 手动安装
 
 前置：DSH Web GUI（实测 `0.2.2-rc.5`）+ 皮肤中心
 [`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`。
@@ -44,6 +58,21 @@
 1. 把本仓库的 `skin/` 目录拷到 `%USERPROFILE%\.dsh\skins\nightcord-at-25`（仓库根也提供 `sync.ps1` 自动同步）；
 2. GUI → 设置 → Web 扩展 → 皮肤（Skin Center）→ 选中「25时·Nightcord见」→ 应用；
 3. 切换明暗：设置 → 通用设置 → 外观 → 浅色 / 深色 / 跟随系统（皮肤跟随宿主主题）。
+
+## 分支
+
+| 分支 | 内容 | 用途 |
+|---|---|---|
+| `dev` | v0.5.1 自用版：15 个皮肤文件（含 `hooks.mjs`）**+ 独立插件 `plugin/`** | 本机自用；插件开发 |
+| `main` | v0.4.1 公开版：13 个文件，纯 CSS，无 JS | 对外分享 / 分发 |
+| `v0.5.0` | 自用版 0.5.1（不含插件）：`hooks.mjs` + **自签**的 `dsh-market.provenance.json` | 本机自用 |
+
+`hooks.mjs` 把标题栏三色点变成一键换暗/亮的按钮。宿主对用户目录皮肤的 hooks 有信任门禁，
+本仓库的锁是**自签**的——不等于经过官方市场审查，所以它单独放一个分支，不随 Release 下载。
+
+`plugin/` 是同一套皮肤的 DSH 插件包（`dsh-skin-nightcord-at-25@1.0.0`），不依赖皮肤中心即可运行：
+token 与 patches 内联、自带三色点按钮、检测到别的皮肤激活时整体让位。构建与验收见
+[`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md)。
 
 ## 目录结构
 
@@ -58,10 +87,12 @@ skin/               皮肤本体（可直接分发）
   preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
   LICENSE           本项目 BSD 3-Clause 许可原文（随皮肤分发）
   NOTICE            非官方同人声明 + 底座 BSD-3 原文
+plugin/             独立 DSH 插件包（v1.0.0）：生成的 client.js，token 与 patches 内联
+  package.json      dsh.bundle 指向 patch、dsh.client 声明注入；cordis.patch.yml 插入一个条目
 docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、
                     git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
 tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
-dist/               打包产物（不入库）：v0.4.0 分发版 / v0.5.0 自用版
+dist/               打包产物（不入库）：v0.4.1 分发版 / v0.5.1 自用版 / 插件 v1.0.0 zip
 shots/              验收截图（留在本机，不入库）
 refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
 ```
@@ -70,7 +101,9 @@ refs/               内部参考图（.gitignore，不随仓库与皮肤分发�
 
 ```powershell
 python tools\check_skin.py --skin skin          # 契约校验（manifest / token 白名单 / URL / 计数）
-python tools\test_skin.py                       # 本地断言（38 项）
+python tools\test_skin.py                       # 本地断言（本分支 38 项，`main` 分支 32 项）
+python tools\build_plugin.py --check            # 插件包门禁：token 指纹 / 花括号配平 / 无远程 URL
+node --test tools/test_plugin_runtime.mjs       # 插件运行时契约（6 个场景）
 python tools\gen_skin_css.py --check            # skin.css 与 token-map.json 逐字节一致
 python tools\gen_skin_css.py                    # 由 docs/token-map.json v2.0 重新生成双块 skin.css
 python tools\dump_tokens.py --theme dark|light  # token 快照（官方缺失 / 颜色语义残留）
@@ -123,22 +156,25 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 
 ### 两个版本：分发版 vs 本地自用版
 
-| | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
+| | **v0.4.1（分发版）** | **v0.5.1（本地自用版）** |
 |---|---|---|
-| 标签 | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
+| 分支 | `main` | `dev`（本分支，另带 `plugin/`）/ `v0.5.0`（仅皮肤） |
 | 文件数 | **13**（纯 CSS） | **15**（+ `hooks.mjs` + `dsh-market.provenance.json`） |
 | 主题切换 | 跟随宿主外观设置 | **三色点一键切换暗/亮** |
 | 适合 | **对外分发 / 分享** | **本机自用** |
 
 ```powershell
-# 打 v0.4.0 分发版（从 git 标签复现，不动工作区与当前安装版）
-python tools/release.py pack --ref p4-v0.4.0-sanitized
+# 打 v0.4.1 分发版（从 v0.4.1 标签复现，不动工作区与当前安装版）
+python tools/release.py pack --ref v0.4.1
 
 # 装指定版本
-python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.1.zip
+
+# 改了 skin/ 或 docs/token-map.json 后重建独立插件包
+python tools/build_plugin.py
 ```
 
-> v0.4.0 是纯 CSS（无 JS），适合直接分发给他人；v0.5.0 的 `hooks.mjs` 依赖
+> v0.4.1 是纯 CSS（无 JS），适合直接分发给他人；v0.5.1 的 `hooks.mjs` 依赖
 > **自签**的可执行身份锁（宿主对用户目录皮肤的信任门禁），对外分发应由官方市场
 > 流程铸造 provenance，故留本机自用。
 
@@ -157,8 +193,10 @@ python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
 | P4 | 侧栏字标替换为 `nightcord`（先判定来源：宿主字标是矢量图 → CSS 原位生成纯文本） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P4` |
 | P5 | 三日月图标（自绘资产）+ 空态标题换成官方原文「25時、ナイトコードで」 | 两轮验收通过，依据 `docs/design-facts.md §P5` |
 | P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
+| PL | 同一套皮肤打包成独立 DSH 插件（token 与 patches 内联、自带三色点按钮、检测到别的皮肤时让位） | 插件 v1.0.0 实机验收通过，见 `PLUGIN-HANDOFF.md` |
 
-版本 `skin.json` = `0.5.1`（P9 三色点一键换肤；0.5.1 = dark 焦点环 `#D9CCFF` + 颜色回收 + 门禁）。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
+版本 `skin.json` = `0.5.1`（本分支：P9 三色点一键换肤；0.5.1 = dark 焦点环 `#D9CCFF` + 颜色回收 + 门禁）；
+`main` 上是 `0.4.1` 公开纯 CSS 版。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。
 
 ## 许可证
 

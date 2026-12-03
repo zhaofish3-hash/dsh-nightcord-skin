@@ -12,10 +12,13 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## What this is
 
-A **pure-asset (CSS + one trusted `hooks.mjs`) skin** for the DeepSeek Harness (DSH) Web GUI / desktop client — CSS only, no JS, no hooks,
-no remote resources. The mood is the "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines,
-generous whitespace. The daytime variant is the same room with the lights on — pale `#F5F5F9` lavender-grey
-ground with deep ink-purple text, **not an inverted dark theme**.
+A skin for the DeepSeek Harness (DSH) Web GUI / desktop client, with no remote resources. **This branch
+(`dev`) is the v0.5.1 self-use build**: pure CSS plus one trusted `hooks.mjs` (the three-dot one-click
+theme toggle), and a standalone plugin bundle under `plugin/` for hosts that load plugins instead of the
+Skin Center. The **public build is v0.4.1 on `main`** — 13 files, pure CSS, no JS or hooks. The mood is the
+"empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines, generous whitespace. The daytime variant
+is the same room with the lights on — pale `#F5F5F9` lavender-grey ground with deep ink-purple text, **not
+an inverted dark theme**.
 
 - **Dual theme**: one stylesheet, `:root` light base + `body[data-ds-dark-theme]` dark override; follows the
   DSH appearance setting.
@@ -42,10 +45,24 @@ ground with deep ink-purple text, **not an inverted dark theme**.
 - **Restrained motion**: hover 80ms / press 40ms (official cadence), colour and hairline only, disabled under
   `prefers-reduced-motion`.
 - **Token discipline**: `skin.css` declares only 139 names from the official 335-token allowlist; no new
-  `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the secondary
-  violet `#9B6BFF` is for focus only.
+  `--dsw-*` names. The primary accent `#884499` is reserved for selected/current/badge states; the focus
+  violet is `#9B6BFF` (light) / `#D9CCFF` (dark).
 
-## Install
+### Quick install (recommended)
+
+Grab `nightcord-at-25-v<version>-setup.zip` from [Releases](https://github.com/zhaofish3-hash/dsh-nightcord-skin/releases), unzip it anywhere and double-click
+`install.cmd`. It copies the skin to `%USERPROFILE%\.dsh\skins\nightcord-at-25` and unpacks the bundled
+**Skin Center** plugin (Apache-2.0, third-party) to
+`%USERPROFILE%\.dsh\bundles\@linxin666\dsh-client-ui-skin-center`, so nothing else needs downloading.
+Then, inside DSH:
+
+1. **Settings → Plugins → Add plugin** → pick that `dsh-client-ui-skin-center` folder
+   (skip this if Skin Center is already installed);
+2. **Settings → Skin Center** → "25时·Nightcord见" → Apply.
+
+Already have Skin Center? The plain `nightcord-at-25-v<version>.zip` (skin only, 13 files) is enough.
+
+## Install (manual)
 
 Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 [`@linxin666/dsh-client-ui-skin-center`](https://www.npmjs.com/package/@linxin666/dsh-client-ui-skin-center) `0.4.22+`.
@@ -53,6 +70,23 @@ Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 1. Copy the `skin/` directory to `%USERPROFILE%\.dsh\skins\nightcord-at-25` (or run the repo's `sync.ps1`);
 2. GUI → Settings → Web Extensions → Skin Center → select "25时·Nightcord见" → Apply;
 3. Switch light/dark: Settings → General → Appearance → Light / Dark / Follow system (the skin follows the host).
+
+## Branches
+
+| Branch | Contents | Use |
+|---|---|---|
+| `dev` | v0.5.1 self-use build — 15 skin files (incl. `hooks.mjs`) **+ the standalone plugin in `plugin/`** | this machine; plugin development |
+| `main` | v0.4.1 public build — 13 files, pure CSS, no JS | share / distribute |
+| `v0.5.0` | self-use build 0.5.1 without the plugin bundle — `hooks.mjs` + a **self-signed** `dsh-market.provenance.json` | this machine only |
+
+`hooks.mjs` turns the title-bar three dots into a one-click dark/light toggle. The host refuses to run hooks
+from a user-directory skin unless the executable identity is pinned, and the lock in this repo is
+self-signed — it does **not** mean the skin passed an official marketplace review. That is why it lives on
+a separate branch and is not part of the release download.
+
+`plugin/` is the same skin packaged as a DSH plugin bundle (`dsh-skin-nightcord-at-25@1.0.0`) so it can run
+without the Skin Center: inlined tokens + patches, its own three-dot button, and a conflict gate that yields
+whenever another skin is active. Build/verify notes live in [`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md).
 
 ## Layout
 
@@ -67,10 +101,12 @@ skin/               The skin itself (distributable as-is)
   preview/          4 previews at 1440×900: light/dark × empty/long conversation
   LICENSE           BSD 3-Clause licence of this project (ships with the skin)
   NOTICE            Unofficial fan-work notice + base skin's BSD-3 text
+plugin/             Standalone DSH plugin bundle (v1.0.0): generated client.js, inlined tokens + patches
+  package.json      dsh.bundle patch + dsh.client inject; cordis.patch.yml inserts one entry
 docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
-dist/               Packaged artifacts (not tracked): v0.4.0 distributable / v0.5.0 local build
+dist/               Packaged artifacts (not tracked): v0.4.1 distributable / v0.5.1 local build / plugin v1.0.0 zip
 shots/              Acceptance screenshots (kept local, not committed)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
@@ -79,7 +115,9 @@ refs/               Internal reference images (.gitignore; never distributed)
 
 ```powershell
 python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
-python tools\test_skin.py                       # local assertions (38)
+python tools\test_skin.py                       # local assertions (this branch 38, `main` 32)
+python tools\build_plugin.py --check            # plugin bundle: token fingerprint / brace balance / no remote URLs
+node --test tools/test_plugin_runtime.mjs       # plugin runtime contract (6 scenarios)
 python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
 python tools\gen_skin_css.py                    # regenerate the two-block skin.css from docs/token-map.json v2.0
 python tools\dump_tokens.py --theme dark|light  # token snapshot (missing official tokens / colour-semantic residue)
@@ -134,23 +172,26 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 
 ### Two versions: distributable vs local-only
 
-| | **v0.4.0 (distributable)** | **v0.5.0 (local-only)** |
+| | **v0.4.1 (distributable)** | **v0.5.1 (local-only)** |
 |---|---|---|
-| Tag | `p4-v0.4.0-sanitized` | `p9-v0.5.0` |
+| Branch | `main` | `dev` (this branch, also carries `plugin/`) / `v0.5.0` (skin only) |
 | Files | **13** (pure CSS) | **15** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
 | Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
 | Best for | **sharing / distribution** | **this machine** |
 
 ```powershell
-# Pack the v0.4.0 distributable (reproduced from the git tag; leaves the worktree and the
-# installed build untouched)
-python tools/release.py pack --ref p4-v0.4.0-sanitized
+# Pack the v0.4.1 distributable (reproduced from the v0.4.1 tag; leaves the worktree and
+# the installed build untouched)
+python tools/release.py pack --ref v0.4.1
 
 # Install a specific build
-python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
+python tools/release.py install --zip dist/nightcord-at-25-v0.4.1.zip
+
+# Rebuild the standalone plugin bundle after touching skin/ or docs/token-map.json
+python tools/build_plugin.py
 ```
 
-> v0.4.0 is pure CSS (no JS) and is safe to hand to others. v0.5.0's `hooks.mjs` depends on a
+> v0.4.1 is pure CSS (no JS) and is safe to hand to others. v0.5.1's `hooks.mjs` depends on a
 > **self-signed** executable-identity lock (the host gates hooks from user-directory skins);
 > for public distribution the provenance should be minted by the official marketplace, so
 > v0.5.0 stays local.
@@ -171,8 +212,11 @@ FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
 | P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
+| PL | The same skin packaged as a standalone DSH plugin bundle (inlined tokens + patches, own three-dot button, yields when another skin is active) | plugin v1.0.0 live-verified, `PLUGIN-HANDOFF.md` |
 
-`skin.json` version `0.5.1` (P9 three-dot theme toggle; 0.5.1 = dark focus ring `#D9CCFF` + colour reclaim + gates). Code and palette are this project's own; BSD-3 base portion
+`skin.json` version `0.5.1` on this branch (P9 three-dot toggle; 0.5.1 = dark focus ring `#D9CCFF` + colour
+reclaim + gates); `main` carries `0.4.1`, the public pure-CSS build.
+Code and palette are this project's own; BSD-3 base portion
 is covered by `NOTICE`.
 
 ## License

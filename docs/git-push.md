@@ -14,6 +14,7 @@
 |---|---|
 | 当前远程 | `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`（公开） |
 | 远端内容 | 只有 `main` 一条线性历史，起点是**脱敏快照**；本地开发史不在远端 |
+| 分支布局 | `main` = **v0.4.0 公开版**（13 文件，纯 CSS）；`v0.5.0` = 自用版（15 文件，含 hooks + 自签 provenance） |
 | 本地分支 | `main`（完整开发史，**不推**）/ `public`（对外快照，最新一条已在远端） |
 | 标签 | 本地 `p0-v0.1.0` / `p2-v0.2.0` / `p4-v0.4.0` / `p9-v0.5.0` —— **不推**（指向的旧提交里带真实截图） |
 | 分发包 | `dist/nightcord-at-25-v0.4.0.zip`（13 文件，纯 CSS，无 hooks，含 LICENSE/NOTICE） |
@@ -117,6 +118,10 @@ pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
 
 远端只保留线性快照历史。要用某个阶段的代码，从本地标签 checkout，
 或本地跑 `python tools/release.py pack --ref p4-v0.4.0-sanitized` 重新出包。
+
+> **0.4.1 起（旧 ref 卫生）**：`release.py pack --ref` 会断言包内 `preview/*.jpg`
+> 与当前工作区的脱敏基线逐字节一致；不一致直接拒绝打包（旧标签 `p4-v0.4.0` 的
+> 预览图带真实会话标题，从它打不出来包了）。标签保留只为本地复现，**永远不推**。
 
 ---
 
