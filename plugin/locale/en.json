@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Nightcord at 25:00 skin",
-    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on. The three title-bar dots toggle the scheme in one click. Use it instead of the skin center, not together: the plugin stands down while another skin is active.",
+    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on. The three title-bar dots toggle the scheme in one click. Use it instead of the skin center, and do not enable another theme plugin such as Bloom at the same time, or colors and backgrounds may mix. The plugin stands down while another skin is active.",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -19,11 +19,38 @@
 | 额外必做 | `patches.css` 里 5 处 `url(assets/…)` 构建期转 `data:`（§2.4），不做则空态底纹丢失 |
 | 加载器 compat | **必须自带 4 条**（`#root` 透明、`--shiki-background` 在 body 重算、body 底色透明、body 文字色明暗两值）。插件不经过皮肤中心加载器，没有这些就是「token 都对、画布和代码块不对」（§2.5） |
 | 结构锚点 | `data-dsh-surface` 是**皮肤中心盖章的**，宿主没有。插件要自己给 `[data-slot='sidebar']` 补一个 `data-dsh-surface="sidebar"`，否则三色点母题和按钮让位规则全失效（§2.6） |
-| 已验证到哪 | CSS/token 层预演 + 真装都过了：预演主区与皮肤中心**逐像素 0 差异**（§2.8）；真装后 139 token / 76 规则 / 按钮 / 停用清理 / 让位与接管全通过（§2.9）。未验：重启持久化、5 屏人工审计 |
+| 已验证到哪 | v1.4 的 CSS/token 预演与真装已过（§2.8/§2.9）；v1.5 的静态门禁与 6/6 运行时 mock 已过。未验：v1.5 真装重启持久化、5 屏人工审计 |
+| v1.5 运行时加固 | 按钮增加私有所有权标记，清理不误删皮肤中心同名按钮；挂载失败逆序回滚；侧栏观察覆盖晚挂载、整块替换与语义属性变化；冲突闸门挂载失败可重试 |
+| 自动化运行时测试 | `node --test tools/test_plugin_runtime.mjs`：6 个场景覆盖晚挂载、替换、冲突让位/接管、外来按钮、失败回滚；零第三方依赖 |
 | 装法 | 用户手点：设置 → 插件 → 添加插件 → 选 `plugin/` 目录 → 启用 → 完全重启 DSH。**仍然不能双击 zip** |
 | 和皮肤中心 | 二选一。检测到 `html[data-dsh-skin]` 有值就整体让位，只留一行 console 提示 |
 | 会失去 | 皮肤库、预览图试穿、一键热切换；换肤变成「启用/禁用插件」 |
 | 工作量 | 0.5 人日量级（比报告少，因为砍掉了烘焙） |
+
+### 0.1 v1.5 收口优化：改进点、步骤与风险控制
+
+**主要改进点**
+
+1. **按钮所有权明确化**：插件按钮增加私有标记，避免冲突切换时误删皮肤中心 hooks 的同名按钮。
+2. **失败回滚**：token、style、toggle 逐步注册，任一步失败都逆序清理；清理函数幂等。
+3. **观察器韧性**：覆盖侧栏晚挂载、整块替换和语义属性后补；body 缺失时退到 documentElement。
+4. **构建防线**：远程 URL 检测忽略大小写与引号/空白；花括号配平排除注释和字符串；运行时必要标记缺失直接构建失败。
+5. **自动化契约测试**：Node 内置 `test` / `vm` 模拟宿主，不依赖 DSH GUI 或第三方包。
+
+**执行步骤**
+
+1. 修改 `plugin/src/runtime.js`，保持 `skin/` 与宿主目录不变。
+2. 强化 `tools/build_plugin.py`，重新生成 `plugin/client.js`。
+3. 更新中英文插件描述，明确“只开一个主题插件”。
+4. 新增 `tools/test_plugin_runtime.mjs`，覆盖 6 个关键运行时场景。
+5. 依次执行 A1–A8 静态检查，再补 D2 重启与 C1 五屏人工验收。
+
+**风险控制**
+
+- 不修改 `skin/`、DSH 程序目录、profile 配置和现有 `dist/` zip。
+- 运行时测试只验证插件自身契约，不替代真机 GUI 验收。
+- Bloom 等无通用活动标记的主题插件无法自动检测，继续采用“同时只开一个”的产品约束。
+- 若真机重启或五屏审计失败，以具体页面/控制台证据回退到 v1.4 运行时，不修改视觉资产。
 
 ---
 
@@ -281,6 +308,7 @@ plugin/
   docs/preview.svg        # 详情页图（640×300，自包含，无 text/script）
 
 tools/build_plugin.py     # 构建脚本（新增）
+tools/test_plugin_runtime.mjs  # 零依赖运行时契约测试（Node 内置 test/vm）
 ```
 
 **不要**把 `skin/` 整个复制成 `plugin/skins/`（报告 §5.1 提过）。复制会多一份会漂移的真相；`client.js` 是生成物，源头就是仓库里的 `docs/token-map.json` 和 `skin/patches.css`。
@@ -357,7 +385,7 @@ export function apply() {}
 {
   "meta": {
     "title": "25时·Nightcord见",
-    "description": "把 DSH 界面换成「25時、ナイトコードで。」同人配色：暗色是凌晨的房间，浅色是同一间屋开了灯。标题栏三色点可一键切换明暗。与皮肤中心二选一：检测到皮肤中心已有皮肤激活时本插件整体让位。",
+    "description": "把 DSH 界面换成「25時、ナイトコードで。」同人配色：暗色是凌晨的房间，浅色是同一间屋开了灯。标题栏三色点可一键切换明暗。与皮肤中心二选一；请勿同时启用其它主题插件（如 Bloom），否则颜色与背景会混叠。检测到其它皮肤激活时本插件整体让位。",
     "detail": "docs/DETAIL.md"
   }
 }
@@ -367,7 +395,7 @@ export function apply() {}
 {
   "meta": {
     "title": "Nightcord at 25:00 skin",
-    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on. The three title-bar dots toggle the scheme in one click. Use it instead of the skin center, not together: the plugin stands down while another skin is active.",
+    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on. The three title-bar dots toggle the scheme in one click. Use it instead of the skin center, and do not enable another theme plugin such as Bloom at the same time, or colors and backgrounds may mix. The plugin stands down while another skin is active.",
     "detail": "docs/DETAIL.md"
   }
 }
@@ -441,7 +469,7 @@ window.__ModuleLoader__.load({
  * 并在作用域里提供 PLUGIN_VERSION / TOKENS / PATCHES_CSS。 */
 
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
-const TOKEN_SOURCE = 'nightcord-at-25';
+const TOKEN_SOURCE = PLUGIN_ID;
 const STYLE_MARK = 'nightcord-at-25/patches.css';
 /* 皮肤中心激活时给 <html> 打 data-dsh-skin，未激活时 removeAttribute；
  * data-dsh-custom-theme 是同一套「自定义视觉」选择器里的另一个标记，一起盯。 */
@@ -451,6 +479,9 @@ const STAMP_ATTR = 'data-nightcord-stamped';
 const SIDEBAR_ROW = "[data-dsh-surface='sidebar'] [data-window-drag='true']";
 const COLLAPSE_BUTTON = "[data-sidebar-toggle='true']";
 const TOGGLE_ATTR = 'data-nightcord-theme-toggle';
+/* 皮肤中心 hooks 也会创建同名按钮；这个私有标记只认插件自己创建的节点。 */
+const OWN_TOGGLE_ATTR = 'data-nightcord-plugin-toggle';
+const OWN_TOGGLE_SELECTOR = `[${OWN_TOGGLE_ATTR}]`;
 
 /** 任何皮肤/自定义视觉正在画，就整体让位，避免双画布。 */
 function foreignSkinActive() {
@@ -509,41 +540,17 @@ function mountToggle(ctx) {
     }
   };
 
-  const place = () => {
-    stampSidebar();                                          // 先盖章，锚点与母题规则都靠它
-    const row = doc.querySelector(SIDEBAR_ROW);
-    if (!row) return;                                       // 侧栏还没挂载，等下一次 DOM 变化
-    if (row.querySelector(`[${TOGGLE_ATTR}]`)) return;       // 已经在位
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.setAttribute(TOGGLE_ATTR, 'true');
-    button.className = 'nightcord-theme-toggle';
-    sync(button);
-    button.addEventListener('click', onClick);
-    const collapse = row.querySelector(COLLAPSE_BUTTON);
-    if (collapse) row.insertBefore(button, collapse);
-    else row.appendChild(button);
-  };
+  let observer = null;
+  let offTheme = null;
+  let cleaned = false;
 
-  /* 观察整个 body，而不是固定的侧栏节点：侧栏可能晚于插件挂载，
-   * 也可能整块被替换；挂在旧节点上的观察器会永远收不到通知。
-   * 回调只做一次存在性查询，缺了才进 place()。 */
-  const observer = new MutationObserver(() => {
-    if (!doc.querySelector(`[${TOGGLE_ATTR}]`)) place();
-  });
-  if (doc.body) observer.observe(doc.body, { childList: true, subtree: true });
-
-  /* 不维护按钮集合：每次按属性现查，节点被 React 换掉也不会留下悬空引用。 */
-  const offTheme = ctx.on('theme/change', () => {
-    for (const button of doc.querySelectorAll(`[${TOGGLE_ATTR}]`)) sync(button);
-  });
-
-  place();
-
-  return () => {
-    observer.disconnect();
+  /* 只清理插件自己的按钮：皮肤中心 hooks 的同名按钮必须原样留下。 */
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    if (observer) observer.disconnect();
     if (typeof offTheme === 'function') offTheme();
-    for (const button of doc.querySelectorAll(`[${TOGGLE_ATTR}]`)) {
+    for (const button of doc.querySelectorAll(OWN_TOGGLE_SELECTOR)) {
       button.removeEventListener('click', onClick);
       button.remove();
     }
@@ -552,12 +559,72 @@ function mountToggle(ctx) {
       element.removeAttribute(SURFACE_ATTR);
     }
   };
+
+  const place = () => {
+    stampSidebar();                                          // 先盖章，锚点与母题规则都靠它
+    const row = doc.querySelector(SIDEBAR_ROW);
+    if (!row) return;                                       // 侧栏还没挂载，等下一次 DOM 变化
+    /* 皮肤中心按钮可能先于我们出现；不重复创建，也不删除它。
+     * 它撤掉后 body 观察器会再次调用 place()。 */
+    if (doc.querySelector(`[${TOGGLE_ATTR}]`)) return;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.setAttribute(TOGGLE_ATTR, 'true');
+    button.setAttribute(OWN_TOGGLE_ATTR, 'true');
+    button.className = 'nightcord-theme-toggle';
+    sync(button);
+    button.addEventListener('click', onClick);
+    const collapse = row.querySelector(COLLAPSE_BUTTON);
+    if (collapse) row.insertBefore(button, collapse);
+    else row.appendChild(button);
+  };
+
+  try {
+    /* 观察整个 body（body 尚未出现时退到 documentElement）：侧栏可能晚挂载，
+     * 也可能整块被替换；同时监听语义属性，避免锚点后补但无子节点变化。 */
+    observer = new MutationObserver(() => {
+      if (!doc.querySelector(OWN_TOGGLE_SELECTOR)) place();
+    });
+    observer.observe(doc.body || doc.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-slot', SURFACE_ATTR, 'data-window-drag'],
+    });
+
+    /* 不维护按钮集合：节点被 React 换掉后不会留下悬空引用；
+     * 主题事件也只同步插件自己的按钮，不碰皮肤中心同名节点。 */
+    offTheme = ctx.on('theme/change', () => {
+      for (const button of doc.querySelectorAll(OWN_TOGGLE_SELECTOR)) sync(button);
+    });
+
+    place();
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+
+  return cleanup;
 }
 
-/* ---------- 装配 ---------- */
+/* ---------- 装配：任何一步失败都回滚已成功的资源 ---------- */
 function mount(ctx) {
-  const disposers = [mountTokens(ctx), mountStyle(), mountToggle(ctx)];
+  const disposers = [];
+  try {
+    disposers.push(mountTokens(ctx));
+    disposers.push(mountStyle());
+    disposers.push(mountToggle(ctx));
+  } catch (error) {
+    for (let i = disposers.length - 1; i >= 0; i -= 1) {
+      try { disposers[i](); } catch (cleanupError) { console.warn(`[${PLUGIN_ID}] 回滚失败`, cleanupError); }
+    }
+    throw error;
+  }
+
+  let disposed = false;
   return () => {
+    if (disposed) return;
+    disposed = true;
     for (let i = disposers.length - 1; i >= 0; i -= 1) {
       try { disposers[i](); } catch (error) { console.warn(`[${PLUGIN_ID}] 清理失败`, error); }
     }
@@ -578,15 +645,26 @@ window.__ModuleLoader__.load({
         let warned = false;
         const settle = () => {
           if (foreignSkinActive()) {
-            if (unmount) { unmount(); unmount = null; }
+            if (unmount) {
+              const dispose = unmount;
+              unmount = null;
+              dispose();
+            }
             if (!warned) {
               warned = true;
-              console.warn(`[${PLUGIN_ID}] 皮肤中心已有皮肤激活，插件让位；两者二选一`);
+              console.warn(`[${PLUGIN_ID}] 其它皮肤/自定义视觉已激活，插件让位；请只启用一个主题插件`);
             }
             return;
           }
           warned = false;
-          if (!unmount) unmount = mount(ctx);
+          if (!unmount) {
+            try {
+              unmount = mount(ctx);
+            } catch (error) {
+              /* mount 已自行回滚；保留 unmount=null，下一次相关 DOM 变化可重试。 */
+              console.warn(`[${PLUGIN_ID}] 挂载失败，已回滚`, error);
+            }
+          }
         };
 
         ctx.effect(() => {
@@ -598,7 +676,11 @@ window.__ModuleLoader__.load({
           settle();
           return () => {
             observer.disconnect();
-            if (unmount) { unmount(); unmount = null; }
+            if (unmount) {
+              const dispose = unmount;
+              unmount = null;
+              dispose();
+            }
           };
         }, `${PLUGIN_ID}: 装配与冲突闸门`);
       },
@@ -617,6 +699,8 @@ window.__ModuleLoader__.load({
 - **自己补 `data-dsh-surface` 章**：`patches.css` 的三色点母题规则和按钮锚点都只认皮肤中心盖的这个章（§2.6）；宿主不提供，插件不盖就是「没按钮 + 双排点」。
 - **按钮观察 `body` 而不是侧栏节点**：侧栏可能晚于插件挂载，也可能整块替换；挂在旧节点上的 `MutationObserver` 会永久失效。代价是回调更频繁，所以回调只做一次 `querySelector`。
 - **不维护按钮集合**：节点被 React 换掉后，`Set` 会一直持有脱离文档的引用；按属性现查最简单。
+- **按钮私有所有权标记**：皮肤中心 hooks 也创建 `[data-nightcord-theme-toggle]`，插件只清理带 `data-nightcord-plugin-toggle` 的自己节点，避免冲突切换时误删外来按钮。
+- **异常安全装配**：token / style / toggle 逐步注册，任何一步失败都逆序回滚；清理幂等，冲突闸门捕获挂载失败并允许后续重试。
 - **不移植 `hooks.mjs` 的 RPC 写法**：宿主有 `setTheme`，不需要碰 settings RPC，也不会有 `settings/conflict`。
 
 ---
@@ -662,6 +746,13 @@ OUT = ROOT / "plugin" / "client.js"
 EXPECTED_TOKENS = 139
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
 ASSET_URL = re.compile(r'url\(\s*["\']?assets/([A-Za-z0-9._-]+)["\']?\s*\)')
+REMOTE_URL = re.compile(r'url\(\s*["\']?\s*(?:https?:)?//', re.IGNORECASE)
+REQUIRED_RUNTIME_MARKERS = (
+    "__ModuleLoader__",
+    "data-dsh-surface",
+    "data-nightcord-stamped",
+    "data-nightcord-plugin-toggle",
+)
 # 139 条里 9 条不是单一颜色（blur 的 10px、三档阴影、think 渐变、onboarding 色标列表），
 # 所以只做「值形态」校验：非空、单行、不含会破坏 CSS 的值；首个色值以 # 开头时必须是合法 hex。
 FORBIDDEN_IN_VALUE = ("\n", "\r", ";", "}", "!important")
@@ -719,18 +810,33 @@ def inline_assets(css: str) -> str:
     return ASSET_URL.sub(replace, css)
 
 
+def assert_balanced_css(css: str, label: str) -> None:
+    """去掉注释和字符串后再数花括号，避免注释里的示例干扰判断。"""
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    bare = re.sub(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", "", bare)
+    if bare.count("{") != bare.count("}"):
+        die(f"{label} 花括号不配平，浏览器会静默丢规则")
+
+
+def load_runtime() -> str:
+    runtime = RUNTIME.read_text(encoding="utf-8")
+    for marker in REQUIRED_RUNTIME_MARKERS:
+        if marker not in runtime:
+            die(f"runtime.js 缺少必要标记：{marker}")
+    return runtime
+
+
 def load_css() -> str:
     css = PATCHES.read_text(encoding="utf-8")
     bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     if "data-dsh-skin" in bare:
         die("patches.css 含皮肤中心 scope 选择器，插件版不能用")
-    if "@import" in bare or "url(http" in bare:
+    if re.search(r"@import\b", bare, re.IGNORECASE) or REMOTE_URL.search(bare):
         die("patches.css 含远程引用")
     css = inline_assets(css)
     if re.search(r'url\(\s*["\']?assets/', css):
         die("仍有未内联的 assets 引用")
-    if css.count("{") != css.count("}"):
-        die("patches.css 花括号不配平，浏览器会静默丢规则")
+    assert_balanced_css(css, "patches.css")
     return css
 
 
@@ -768,13 +874,15 @@ def compat_css() -> str:
             "/* 4. skin.css 暗色块的正文色 */",
             "body[data-ds-dark-theme] {\n  " + "\n  ".join(dark) + "\n}",
         ]
-    return "\n".join(blocks) + "\n"
+    css = "\n".join(blocks) + "\n"
+    assert_balanced_css(css, "compat.css")
+    return css
 
 
 def render() -> str:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version, package = manifest["version"], manifest["name"]
-    runtime = RUNTIME.read_text(encoding="utf-8")
+    runtime = load_runtime()
     tokens = json.dumps(load_tokens(), ensure_ascii=False, indent=2)
     css = json.dumps(load_css() + "\n" + compat_css(), ensure_ascii=False)
     return (
@@ -850,6 +958,7 @@ if __name__ == "__main__":
 | A5 | compat 四条在产物里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['background: transparent','--shiki-background','background-color: transparent','body[data-ds-dark-theme]']){if(!s.includes(t)){console.error('missing',t);process.exit(1)}}"` | 退出码 0（§2.5；缺一条就丢画布底/代码块底/正文色） |
 | A6 | token 名没被换 | 构建脚本里的 `PINNED_TOKEN_NAMES_SHA256` | 改名字/换 token 会直接 FAIL；这是唯一能挡「条数对、名字错」的检查 |
 | A7 | surface 章在运行时里 | `node -e "const s=require('fs').readFileSync('plugin/client.js','utf8');for(const t of ['data-dsh-surface','data-nightcord-stamped']){if(!s.includes(t))process.exit(1)}"` | 退出码 0（§2.6；缺了按钮和三色点母题都不出来） |
+| A8 | 运行时契约 | `node --test tools/test_plugin_runtime.mjs` | 6/6 通过：晚挂载、侧栏替换、冲突让位/接管、外来按钮保护、失败回滚 |
 | B1 | token 生效 | Console 抽查 5 个代表值（下方对照表） | 明暗两套都与 `docs/token-map.json` 一致 |
 | B2 | 覆盖是叠加、不是独占 | `[...document.body.style].filter(n=>n.startsWith('--dsw-')).length` | **≥ 139**。实测 140（皮肤中心停用后会遗留一个 `--dsw-skin-scrim`），所以不能断言 `== 139` |
 | B3 | patches 已注入 | `document.querySelectorAll('style[data-plugin-css]').length` | `1` |
@@ -909,7 +1018,7 @@ python tools/capture_screens.py --iter 10 --only 1,2,3,4,5,8
 ```powershell
 cd D:\remove\dsh-nightcord-skin
 Copy-Item skin\LICENSE, skin\NOTICE plugin\        # 同人视觉与作品名，分发时归属不能丢
-git add plugin tools/build_plugin.py
+git add plugin tools/build_plugin.py tools/test_plugin_runtime.mjs
 git commit -m "feat(plugin): standalone DSH plugin bundle v1.0.0"
 ```
 
@@ -923,7 +1032,7 @@ Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.
 3. 交付报告（单独一段回复或 `reports/` 下的短文件），必须包含：
 
 - 改了哪些文件、`client.js` 字符数与 SHA256；
-- A1–A4、B1–B5、D1–D3 的**命令 + 退出码 + 关键输出摘录**，禁止「已测试通过」式结论；
+- A1–A8、B1–B5、D1–D3 的**命令 + 退出码 + 关键输出摘录**，禁止「已测试通过」式结论；
 - C1/C2/E1 需要人眼的部分：截图路径，或明确写「未验证」；
 - 遗留问题与下一步。
 
@@ -967,3 +1076,4 @@ Compress-Archive -Path plugin -DestinationPath dist\nightcord-at-25-plugin-v1.0.
 - v1.2 2026-12-03：真机实测后修正——compat 扩到四条（新增 body 底色透明与明暗正文色，由 `skin.css :root`/暗块自动派生，§2.5）；新增 §2.6 `data-dsh-surface` 是皮肤中心盖的章（插件要自己补，否则按钮挂空、三色点母题失效）；新增 §2.7 bloom 同开实测（4 个 token 交错、无属性可检测，只能要求「只开一个」）；验收加 A7 与 C2 的正文色断言。
 - v1.3 2026-12-03：一致性收尾——把残留的「compat 两条」改成四条（§2.3、§5.4）；「宿主原装饰」更正为 `patches` 画的三色点母题；安装步骤补第 0 步（先停皮肤中心的皮肤，否则插件让位像没生效）与首次安装/替换重启口径；§2.7 补 15 套变体与 `localStorage` 开关的事实；新增 §2.8 预演验证（主区 0 像素差异、规则 76 条、未盖章时母题不出现）。
 - v1.4 2026-12-03：真装验证——新增 §2.9（安装 applied、139 token / 76 规则 / 按钮切换 / 停用清理 / 让位与接管双向通过）；B2 补实测 140 的依据；E1 换成可执行的判据（认 `<style>` 与章，不认按钮，因为皮肤 hooks 会装同名按钮）。
+- v1.5 2026-12-03：运行时收口——按钮增加 `data-nightcord-plugin-toggle` 私有所有权标记，清理/主题同步只认自己的节点；`mount()` 逐步注册并逆序回滚，清理幂等；侧栏观察增加语义属性监听并在 body 缺失时退到 documentElement；冲突闸门捕获挂载失败并允许重试；构建脚本强化远程 URL 检测、注释/字符串感知的花括号配平和运行时必要标记校验；新增零依赖 `tools/test_plugin_runtime.mjs`（6 个运行时契约场景）；中英文描述明确“勿与其它主题插件同开”。

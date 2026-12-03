@@ -36,6 +36,13 @@ OUT = ROOT / "plugin" / "client.js"
 EXPECTED_TOKENS = 139
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
 ASSET_URL = re.compile(r'url\(\s*["\']?assets/([A-Za-z0-9._-]+)["\']?\s*\)')
+REMOTE_URL = re.compile(r'url\(\s*["\']?\s*(?:https?:)?//', re.IGNORECASE)
+REQUIRED_RUNTIME_MARKERS = (
+    "__ModuleLoader__",
+    "data-dsh-surface",
+    "data-nightcord-stamped",
+    "data-nightcord-plugin-toggle",
+)
 # 139 条里 9 条不是单一颜色（blur 的 10px、三档阴影、think 渐变、onboarding 色标列表），
 # 所以只做「值形态」校验：非空、单行、不含会破坏 CSS 的值；首个色值以 # 开头时必须是合法 hex。
 FORBIDDEN_IN_VALUE = ("\n", "\r", ";", "}", "!important")
@@ -93,18 +100,33 @@ def inline_assets(css: str) -> str:
     return ASSET_URL.sub(replace, css)
 
 
+def assert_balanced_css(css: str, label: str) -> None:
+    """去掉注释和字符串后再数花括号，避免注释里的示例干扰判断。"""
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    bare = re.sub(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", "", bare)
+    if bare.count("{") != bare.count("}"):
+        die(f"{label} 花括号不配平，浏览器会静默丢规则")
+
+
+def load_runtime() -> str:
+    runtime = RUNTIME.read_text(encoding="utf-8")
+    for marker in REQUIRED_RUNTIME_MARKERS:
+        if marker not in runtime:
+            die(f"runtime.js 缺少必要标记：{marker}")
+    return runtime
+
+
 def load_css() -> str:
     css = PATCHES.read_text(encoding="utf-8")
     bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     if "data-dsh-skin" in bare:
         die("patches.css 含皮肤中心 scope 选择器，插件版不能用")
-    if "@import" in bare or "url(http" in bare:
+    if re.search(r"@import\b", bare, re.IGNORECASE) or REMOTE_URL.search(bare):
         die("patches.css 含远程引用")
     css = inline_assets(css)
     if re.search(r'url\(\s*["\']?assets/', css):
         die("仍有未内联的 assets 引用")
-    if css.count("{") != css.count("}"):
-        die("patches.css 花括号不配平，浏览器会静默丢规则")
+    assert_balanced_css(css, "patches.css")
     return css
 
 
@@ -142,13 +164,15 @@ def compat_css() -> str:
             "/* 4. skin.css 暗色块的正文色 */",
             "body[data-ds-dark-theme] {\n  " + "\n  ".join(dark) + "\n}",
         ]
-    return "\n".join(blocks) + "\n"
+    css = "\n".join(blocks) + "\n"
+    assert_balanced_css(css, "compat.css")
+    return css
 
 
 def render() -> str:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version, package = manifest["version"], manifest["name"]
-    runtime = RUNTIME.read_text(encoding="utf-8")
+    runtime = load_runtime()
     tokens = json.dumps(load_tokens(), ensure_ascii=False, indent=2)
     css = json.dumps(load_css() + "\n" + compat_css(), ensure_ascii=False)
     return (
