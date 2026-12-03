@@ -12,10 +12,11 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## What this is
 
-A skin for the DeepSeek Harness (DSH) Web GUI / desktop client, with no remote resources. **This branch
-(`dev`) is the v0.5.1 self-use build**: pure CSS plus one trusted `hooks.mjs` (the three-dot one-click
-theme toggle), and a standalone plugin bundle under `plugin/` for hosts that load plugins instead of the
-Skin Center. The **public build is v0.4.1 on `main`** — 13 files, pure CSS, no JS or hooks. The mood is the
+A skin for the DeepSeek Harness (DSH) Web GUI / desktop client, with no remote resources. The mainline is
+**`main`**: v0.5.1 of the skin (pure CSS plus one trusted `hooks.mjs` for the three-dot one-click theme
+toggle) **and** a standalone plugin bundle under `plugin/` for hosts that load plugins instead of the Skin
+Center. Older **pure-CSS distribution builds live in tags** (`v0.4.x` — 13 files, no JS, no hooks); see
+[Two artifacts](#two-artifacts-mainline-vs-tagged-dist-build). The mood is the
 "empty SEKAI" of Nightcord at 25:00: deep purple night, hairlines, generous whitespace. The daytime variant
 is the same room with the lights on — pale `#F5F5F9` lavender-grey ground with deep ink-purple text, **not
 an inverted dark theme**.
@@ -62,6 +63,14 @@ Then, inside DSH:
 
 Already have Skin Center? The plain `nightcord-at-25-v<version>.zip` (skin only, 13 files) is enough.
 
+### Plugin install (no Skin Center needed)
+
+`plugin/` is a self-contained DSH plugin bundle. Copy it to the profile's `node_modules`
+(`%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-skin-nightcord-at-25`), then **Settings → Plugins**
+and enable it. It inlines its own tokens and patches, so the Skin Center can stay disabled — but only run
+**one** theme plugin at a time (other theme plugins carry no detectable marker, so the conflict gate can't
+see them).
+
 ## Install (manual)
 
 Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
@@ -73,20 +82,23 @@ Requires DSH Web GUI (tested with `0.2.2-rc.5`) and
 
 ## Branches
 
-| Branch | Contents | Use |
+| Branch / ref | Contents | Use |
 |---|---|---|
-| `dev` | v0.5.1 self-use build — 15 skin files (incl. `hooks.mjs`) **+ the standalone plugin in `plugin/`** | this machine; plugin development |
-| `main` | v0.4.1 public build — 13 files, pure CSS, no JS | share / distribute |
-| `v0.5.0` | self-use build 0.5.1 without the plugin bundle — `hooks.mjs` + a **self-signed** `dsh-market.provenance.json` | this machine only |
+| `main` | **the mainline** — v0.5.1 skin (15 files, incl. `hooks.mjs`) **+ `plugin/` v1.0.0** | default branch; what you clone |
+| `dev` | development branch, fast-forwarded into `main` on release | day-to-day work |
+| tag `v0.4.x` | pure-CSS distribution build — 13 files, no JS, no hooks | hand to others / Releases |
+| tag `v0.5.0` | self-use skin without the plugin bundle | history |
 
 `hooks.mjs` turns the title-bar three dots into a one-click dark/light toggle. The host refuses to run hooks
 from a user-directory skin unless the executable identity is pinned, and the lock in this repo is
-self-signed — it does **not** mean the skin passed an official marketplace review. That is why it lives on
-a separate branch and is not part of the release download.
+self-signed — it does **not** mean the skin passed an official marketplace review. That is why the pure-CSS
+builds are the ones tagged for distribution.
 
 `plugin/` is the same skin packaged as a DSH plugin bundle (`dsh-skin-nightcord-at-25@1.0.0`) so it can run
 without the Skin Center: inlined tokens + patches, its own three-dot button, and a conflict gate that yields
 whenever another skin is active. Build/verify notes live in [`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md).
+`plugin/client.js` is **generated** from `skin/patches.css` + `skin/skin.css` + `docs/token-map.json` — if you
+edit any of those, rebuild it with `python tools/build_plugin.py` (CI fails otherwise).
 
 ## Layout
 
@@ -106,7 +118,7 @@ plugin/             Standalone DSH plugin bundle (v1.0.0): generated client.js, 
 docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
-dist/               Packaged artifacts (not tracked): v0.4.1 distributable / v0.5.1 local build / plugin v1.0.0 zip
+dist/               Packaged artifacts (not tracked): tagged v0.4.x dist build / skin v0.5.1 / plugin v1.0.0 zip
 shots/              Acceptance screenshots (kept local, not committed)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
@@ -115,7 +127,7 @@ refs/               Internal reference images (.gitignore; never distributed)
 
 ```powershell
 python tools\check_skin.py --skin skin          # contract checks (manifest / token allowlist / URLs / counts)
-python tools\test_skin.py                       # local assertions (this branch 38, `main` 32)
+python tools\test_skin.py                       # local assertions (38)
 python tools\build_plugin.py --check            # plugin bundle: token fingerprint / brace balance / no remote URLs
 node --test tools/test_plugin_runtime.mjs       # plugin runtime contract (6 scenarios)
 python tools\gen_skin_css.py --check            # skin.css is byte-identical to token-map.json
@@ -170,18 +182,21 @@ installing simply drops a plain directory into `%USERPROFILE%\.dsh\skins\nightco
 (the official shape of a DSH community skin — the previous version is backed up to
 `%USERPROFILE%\.dsh\backups\`).
 
-### Two versions: distributable vs local-only
+### Two artifacts: mainline vs tagged dist build
 
-| | **v0.4.1 (distributable)** | **v0.5.1 (local-only)** |
+There is one mainline (`main`, v0.5.1 + `plugin/`) and one distribution artifact family (tags `v0.4.x`,
+pure CSS). They are the same visual skin; the tags exist because a public download should not ship a
+self-signed `hooks.mjs`.
+
+| | **mainline `main`** | **tagged `v0.4.x`** |
 |---|---|---|
-| Branch | `main` | `dev` (this branch, also carries `plugin/`) / `v0.5.0` (skin only) |
-| Files | **13** (pure CSS) | **15** (+ `hooks.mjs` + `dsh-market.provenance.json`) |
-| Theme switch | follows the host appearance setting | **one-click dark/light on the three dots** |
-| Best for | **sharing / distribution** | **this machine** |
+| Contents | skin v0.5.1 + `plugin/` v1.0.0 | 13 files, pure CSS |
+| Theme switch | **one-click dark/light on the three dots** | follows the host appearance setting |
+| Use | this machine, plugin users | **sharing / distribution** |
 
 ```powershell
-# Pack the v0.4.1 distributable (reproduced from the v0.4.1 tag; leaves the worktree and
-# the installed build untouched)
+# Pack a distributable from a tag (byte-reproducible; leaves the worktree and the
+# installed build untouched)
 python tools/release.py pack --ref v0.4.1
 
 # Install a specific build
@@ -191,10 +206,10 @@ python tools/release.py install --zip dist/nightcord-at-25-v0.4.1.zip
 python tools/build_plugin.py
 ```
 
-> v0.4.1 is pure CSS (no JS) and is safe to hand to others. v0.5.1's `hooks.mjs` depends on a
-> **self-signed** executable-identity lock (the host gates hooks from user-directory skins);
-> for public distribution the provenance should be minted by the official marketplace, so
-> v0.5.0 stays local.
+> Tagged builds are pure CSS (no JS) and safe to hand to others. The mainline's `hooks.mjs` depends on a
+> **self-signed** executable-identity lock (the host gates hooks from user-directory skins); for public
+> distribution the provenance should be minted by the official marketplace, which is why the tags are what
+> get published as downloads.
 
 ### Pushing to a remote
 

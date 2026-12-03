@@ -1,11 +1,13 @@
-# 皮肤门禁：每次推 main / PR 跑四项静态检查（2026-12-03 整改 C3）。
+# 门禁：每次推 main / dev 与 PR 都跑（2026-12-03 整改 C3，同日主线收敛后扩到插件）。
 # 官方 token 白名单不在仓库里（属皮肤中心插件的 contracts，Apache-2.0），
 # CI 现场从 npm 取 0.4.22 的包，再用 DSH_OFFICIAL_TOKENS 指给 check_skin.py / test_skin.py。
+# 插件两步必须留：plugin/client.js 由 skin/patches.css + skin/skin.css + docs/token-map.json
+# 生成，皮肤漂移会让插件静默失效（不报错），只有 build_plugin --check 能拦。
 name: skin-check
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
@@ -36,6 +38,16 @@ jobs:
 
       - name: patches 颜色回收（与 token 同值的裸 hex）
         run: python tools/lint_patches_colors.py
+
+      - name: 插件与皮肤同源（client.js 未过期）
+        run: python tools/build_plugin.py --check
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 插件运行时契约（6 场景）
+        run: node --test tools/test_plugin_runtime.mjs
 
       # P1-4 已知债：light 的 state-success 对画布 4.41（< 4.5）。CI 用 4.4 放行这笔，
       # 其余配对（正文/链接/提示）仍按 4.5；想把债还掉就改 skin.css 的值再收回 4.5。

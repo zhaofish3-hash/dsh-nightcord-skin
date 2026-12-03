@@ -1,7 +1,21 @@
 # 变更记录
 
-两条版本线：`main`（`public` 分支）是**分发版**——纯 CSS，13 个文件；自用分支（`v0.5.0` 分支名）是**自用版**——多 `hooks.mjs` + 自签 `dsh-market.provenance.json`，15 个文件。
-对外发布的版本号取分发线；自用线跟随 +0.0.1 区分。发行包在 `dist/`（不入库），字节可复现。
+单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.0.0。
+**纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
+发行包在 `dist/`（不入库），字节可复现。
+
+## mainline — 2026-12-03（主线收敛，未发版）
+
+### 仓库结构
+
+- **`dev` 快进为 `main`**：两条历史本无共同祖先（`dev` 根 `6a2b697` / `main` 根 `317f1b4`），先用
+  `--allow-unrelated-histories` 合入，再把 `dev` 快进推给 `main`。此后主线 = 插件线，`dev` 只作开发分支。
+- **`public` 分支删除**：其内容早已包含在 `main` 中，双线并存的理由（"main 是纯 CSS 分发版"）取消，
+  纯 CSS 版改由 tag `v0.4.x` 承载。
+- **CI 扩到插件**：`skin-check` 新增"`client.js` 未过期"（`build_plugin.py --check`）与
+  "插件运行时契约"（`node --test tools/test_plugin_runtime.mjs`）两步；触发分支改为 `main` + `dev`。
+  新增这两步的原因是 `plugin/client.js` 由 `skin/patches.css` + `skin/skin.css` + `docs/token-map.json`
+  生成，皮肤漂移会让插件静默失效（不报错），必须有门禁。
 
 ## 0.4.1 — 2026-12-03（分发版）
 
