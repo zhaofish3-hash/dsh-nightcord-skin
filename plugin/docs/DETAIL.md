@@ -8,8 +8,8 @@
 浅色是同一间屋开了灯 —— 苍白淡紫底、深墨紫字，**不反色**。同一份样式同时管明暗两套，
 跟随宿主外观设置；标题栏那三颗夜标记圆点是**真按钮**，点一下就能在暗/亮之间切换。
 
-- 插件 id：`dsh-skin-nightcord-at-25`　版本：`1.0.1`
-- 需要 DSH `0.2.2-rc.5` ~ `<0.3.0`
+- 插件 id：`dsh-skin-nightcord-at-25`　版本：`1.0.2`
+- 需要 DSH `>=0.3.0-rc.2` `<0.4.0-0`
 - 只改观感，不动宿主文件、不联网、无远程资源
 
 > 两套主题的并排示意（手绘）：
@@ -88,5 +88,5 @@ active (`data-dsh-skin` / `data-dsh-custom-theme` on `<html>`) the plugin stands
 again once that skin is removed. Other theme plugins such as Bloom carry no detectable marker, so only one
 theme plugin should ever be enabled at a time.
 
-Requires DSH `0.2.2-rc.5` – `<0.3.0`. Uninstall = disable (cleanup is idempotent) and delete the folder.
+Requires DSH `>=0.3.0-rc.2` – `<0.4.0-0`. Uninstall = disable (cleanup is idempotent) and delete the folder.
 BSD 3-Clause. Unofficial fan work; no official artwork, logos or screenshots are included.

@@ -1,8 +1,23 @@
 # 变更记录
 
-单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.0.1。
+单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.0.2。
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
+
+## 1.0.2 — 2026-12-15（DSH 0.3 线适配）
+
+### 变更
+
+- `engines.dsh` 由 `>=0.2.2-rc.5 <0.3.0-0` 改为 `>=0.3.0-rc.2 <0.4.0-0`。
+  宿主 0.3.0-rc.2 只按 `engines.dsh` 判定兼容性，旧区间被插件管理器判为
+  `incompatible-version`（bundle 被拒、`rows` 为空），插件即使勾选启用也不会加载。
+  预发布版本号原样写进下界；不用版本豁免，也不改宿主判定。
+- 运行时与样式**零改动**：0.3.0-rc.2 仍提供 `window.__ModuleLoader__.load`、
+  `dsh.client` 清单三字段、`ctx.theme.overrideTokens/getTheme/setTheme`、`theme/change`、
+  `ctx.effect`；本插件不引用 React、不注册 Slot，React 19 与 `useTheme` 标准 prop 的迁移不涉及。
+  139 个 token 在目标版全部仍有定义。
+- 重新生成 `plugin/client.js`（版本常量随清单走），未手改。
+- 1.0.1 不撤回、不改档：它是 0.2 线的最后兼容版；本版不再接受 0.2 线安装。
 
 ## 1.0.1 — 2026-12-03（npm 插件修复版）
 

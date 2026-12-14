@@ -1,10 +1,10 @@
 /* 由 tools/build_plugin.py 生成，勿手改。
  * 源：docs/token-map.json（139 token）、skin/patches.css、plugin/src/runtime.js
- * dsh-skin-nightcord-at-25@1.0.1
+ * dsh-skin-nightcord-at-25@1.0.2
  */
 (function () {
   'use strict';
-  const PLUGIN_VERSION = "1.0.1";
+  const PLUGIN_VERSION = "1.0.2";
   const TOKENS = {
   "--dsw-alias-bg-base": {
     "light": "#F5F5F9",
