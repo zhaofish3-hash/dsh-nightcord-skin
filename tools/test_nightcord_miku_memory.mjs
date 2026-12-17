@@ -14,6 +14,7 @@ const {
   appendMemory,
   writeMemory,
   trimMemory,
+  tailMemoryLines,
   formatMemoryEntry,
   formatMemoryTime,
   MIKU_MEMORY_MAX_CHARS,
@@ -138,6 +139,31 @@ test('8000 字上限：超出时从最旧的行裁剪，只保留最新内容', 
   assert.equal(trimmed, longLine.slice(-50));
   assert.equal(trimMemory('  \n甲\n乙\n\n', 100), '甲\n乙');
   assert.equal(trimMemory('a\nb\nc', 1), 'c');
+});
+
+test('tailMemoryLines：注入取最新整行，不切行；最新单行自身超限时不注入', () => {
+  // 未超限：原样返回
+  assert.equal(tailMemoryLines('甲\n乙', 100), '甲\n乙');
+  // 超限：从末尾往前收整行，保持时间顺序
+  const lines = Array.from({ length: 12 }, (_, i) => `- [day] ${String(i).padStart(2, '0')} ${'x'.repeat(10)}`);
+  const src = lines.join('\n');
+  const max = 60;
+  const tail = tailMemoryLines(src, max);
+  assert.ok(tail.length <= max);
+  assert.equal(tail.endsWith(lines[11]), true);
+  assert.equal(tail.startsWith(lines[0]), false);
+  assert.deepEqual(tail.split('\n'), lines.slice(12 - tail.split('\n').length));
+  // 窗口刚好切到行首/行中：都只保留完整行
+  for (let budget = 1; budget < src.length; budget += 7) {
+    const out = tailMemoryLines(src, budget);
+    if (!out) continue;
+    assert.ok(out.length <= budget);
+    for (const line of out.split('\n')) assert.equal(lines.includes(line), true);
+  }
+  // 最新一行本身超过上限：返回空串，避免“半行”或旧头部冒充最新
+  assert.equal(tailMemoryLines(`旧行\n${'新'.repeat(80)}`, 70), '');
+  // CRLF 归一化
+  assert.equal(tailMemoryLines('甲\r\n乙\r\n', 100), '甲\n乙');
 });
 
 test('writeMemory：覆盖写入并裁剪；空文本写空文件', () => {

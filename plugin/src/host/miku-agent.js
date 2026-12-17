@@ -6,7 +6,7 @@
  *   1. 调 `agentPresets.mount(agentCtx, presetId)` 绑定标准 preset（失败 catch 降级：无工具但可对话）；
  *   2. 通过 agentCtx 的 `systemPrompt.section()` 注入白Miku 人设（段名 deployment:persona-prefix，order 0，
  *      interpolate:false）；若该 API 不可用则降级为在每次 followup 文本前拼「【设定】…【用户】…」；
- *   3. 读取本地记忆 <DSH_HOME>/nightcord-at-25/miku/memory.md（截断 4000 字）拼进人设。
+ *   3. 读取本地记忆 <DSH_HOME>/nightcord-at-25/miku/memory.md（与写端同一上限，取最新整行）拼进人设。
  *
  * 回复捕获：监听 `agent/assistant-stream` 事件（start/chunk/end；chunk.type==='text-delta' 累加文本，
  * 仅采用 outcome.kind==='committed' 且 eventType==='assistant/message' 的尝试文本，多步工具调用取最后一条），
@@ -22,7 +22,11 @@ import {
   memoryPath as mikuMemoryPath,
   readMemory,
   appendMemory,
+  tailMemoryLines,
+  MIKU_MEMORY_MAX_CHARS,
 } from './miku-memory.js';
+
+export { MIKU_MEMORY_MAX_CHARS };
 
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 
@@ -101,8 +105,6 @@ export const MIKU_TURN_TIMEOUT_MS = 60000;
 const SERVICE_WAIT_MS = 3000;
 /** 取消后等待 agent 收敛到 idle 的宽限（毫秒） */
 const CANCEL_GRACE_MS = 2000;
-/** 本地记忆注入上限（字符） */
-export const MIKU_MEMORY_MAX_CHARS = 4000;
 /** 人设段名（与 @deepseek-ai/dsh-persona 的 PERSONA_PREFIX_SECTION 一致） */
 const PERSONA_SECTION_NAME = 'deployment:persona-prefix';
 /** 上下文里「夜聊室最近的对话」块保留的最大条数 */
@@ -261,14 +263,14 @@ export function resolveMikuRoute(ctx, settings, cordisConfig) {
 }
 
 /**
- * 读取本地记忆文件用于人设注入（不存在/读失败/为空 → ''；截断到 MIKU_MEMORY_MAX_CHARS）。
- * 复用 miku-memory.js 的 readMemory / memoryPath，保证与自动记忆写入路径一致。
+ * 读取本地记忆文件用于人设注入（不存在/读失败/为空 → ''）。
+ * 与写端共用 miku-memory.js 的上限和路径；超限时只取最新的完整行，不取最旧头部。
  */
 export function readMikuMemory(memoryPathArg) {
   const file = memoryPathArg || mikuMemoryPath();
   const text = readMemory(file);
   if (!text) return '';
-  return text.length > MIKU_MEMORY_MAX_CHARS ? text.slice(0, MIKU_MEMORY_MAX_CHARS) : text;
+  return tailMemoryLines(text, MIKU_MEMORY_MAX_CHARS);
 }
 
 /** 组装完整系统人设文本：白Miku 人设 + 可选本地记忆 */

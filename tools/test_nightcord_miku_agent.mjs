@@ -542,7 +542,7 @@ test('systemPrompt.section 不可用 → 人设降级为 followup 消息前缀�
   await h.api.dispose();
 });
 
-test('本地记忆：memory.md 存在时拼进人设并截断到 4000 字；不存在时跳过', () => {
+test('本地记忆：memory.md 存在时拼进人设；超限取最新整行（与写端上限同源）；不存在时跳过', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-mem-'));
   try {
     const file = path.join(dir, 'memory.md');
@@ -555,9 +555,21 @@ test('本地记忆：memory.md 存在时拼进人设并截断到 4000 字；不�
     assert.ok(text.startsWith(MIKU_PERSONA));
     assert.ok(text.includes('【关于大家的记忆】\n记住：K 喜欢咖啡。'));
 
-    fs.writeFileSync(file, 'X'.repeat(MIKU_MEMORY_MAX_CHARS + 100), 'utf8');
+    // 构造超过存储上限的多行记忆：最新条目必须在，旧条目与半行都不能混进来
+    const lines = Array.from({ length: 120 }, (_, i) => `- [2026-12-18 00:00] 第${String(i).padStart(3, '0')}条 ${'x'.repeat(50)}`);
+    const raw = `${lines.join('\n')}\n`;
+    fs.writeFileSync(file, raw, 'utf8');
+    const mem = readMikuMemory(file);
+    assert.ok(mem.length <= MIKU_MEMORY_MAX_CHARS);
+    assert.equal(mem.endsWith(lines[lines.length - 1]), true);
+    assert.equal(mem.includes(lines[0]), false);
+    assert.deepEqual(mem.split('\n'), lines.slice(lines.length - mem.split('\n').length));
     const longText = buildMikuPersonaText(file);
-    assert.equal(longText, `${MIKU_PERSONA}\n\n【关于大家的记忆】\n${'X'.repeat(MIKU_MEMORY_MAX_CHARS)}`);
+    assert.equal(longText, `${MIKU_PERSONA}\n\n【关于大家的记忆】\n${mem}`);
+    // 最新单行自身超限：不注入半行
+    fs.writeFileSync(file, `最旧的完整行\n${'Y'.repeat(MIKU_MEMORY_MAX_CHARS + 100)}`, 'utf8');
+    assert.equal(readMikuMemory(file), '');
+    assert.equal(buildMikuPersonaText(file), MIKU_PERSONA);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

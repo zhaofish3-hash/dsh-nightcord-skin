@@ -95,6 +95,34 @@ export function trimMemory(text, maxChars = MIKU_MEMORY_MAX_CHARS) {
 }
 
 /**
+ * 从记忆全文里取最新的整行，总长度不超过上限（给 prompt 注入用）。
+ * 与 trimMemory 的写端裁剪不同：这里不制造半行，也不返回最旧的头部。
+ * 最新一行自身就超过上限（只可能来自手改/损坏文件）时返回 ''，宁可不注入也不切行。
+ * @param {string} text
+ * @param {number} [maxChars]
+ * @returns {string}
+ */
+export function tailMemoryLines(text, maxChars = MIKU_MEMORY_MAX_CHARS) {
+  const src = String(text == null ? '' : text)
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .trim();
+  const max = normalizeMax(maxChars);
+  if (src.length <= max) return src;
+  const lines = src.split('\n');
+  let start = lines.length;
+  let length = 0;
+  while (start > 0) {
+    const add = lines[start - 1].length + (start < lines.length ? 1 : 0);
+    if (length + add > max) break;
+    length += add;
+    start -= 1;
+  }
+  if (start === lines.length) return '';
+  return lines.slice(start).join('\n');
+}
+
+/**
  * 读取记忆文件全文（去掉首尾空白）；不存在 / 读失败 / 为空 → ''。
  * @param {string} [file]
  * @returns {string}
