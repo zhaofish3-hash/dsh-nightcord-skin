@@ -217,7 +217,9 @@ export function mapFailure(code) {
   if (c === 'AUTH' || c === 'INVALID_CREDENTIAL' || c === 'MISSING_CREDENTIAL') return 'AUTH';
   if (c === 'QUOTA' || c === 'ACCOUNT_QUOTA') return 'QUOTA';
   if (c === 'CONTEXT_WINDOW_EXCEEDED') return 'CONTEXT';
-  if (c === 'NO_ADAPTER') return 'NO_MODEL';
+  if (c === 'NO_ADAPTER' || c === 'UNKNOWN_MODEL' || c === 'MODEL_UNSUPPORTED') return 'NO_MODEL';
+  if (c === 'UNSUPPORTED_REASONING_EFFORT' || c === 'UNSUPPORTED_OPTION' || c === 'INVALID_REQUEST') return 'BAD_OPTION';
+  if (c === 'EMPTY_RESPONSE' || c === 'INVALID_RESPONSE' || c === 'MALFORMED_RESPONSE') return 'BAD_RESPONSE';
   if (c === 'TIMEOUT') return 'TIMEOUT';
   if (c === 'ABORTED') return 'ABORTED';
   return 'NETWORK';
@@ -264,7 +266,16 @@ export function createCallModel(ctx, { config = {} } = {}) {
         .filter((m) => m && m.role === 'system' && typeof m.content === 'string' && m.content)
         .map((m) => m.content);
       const system = systemParts.length > 0 ? systemParts.join('\n\n') : undefined;
-      const chatMessages = list.filter((m) => m && m.role !== 'system');
+      // DSH LLM 的 messages 要求 content 为 ContentBlock[]（如 [{type:'text',text}]），
+      // 直接传字符串会被适配器拒绝（INVALID_REQUEST/UNSUPPORTED_CONTENT）；这里统一转成块格式。
+      const chatMessages = list
+        .filter((m) => m && m.role !== 'system')
+        .map((m) => ({
+          role: m.role || 'user',
+          content: Array.isArray(m.content)
+            ? m.content
+            : [{ type: 'text', text: String(m.content == null ? '' : m.content) }],
+        }));
 
       const options = {
         provider: route.provider,
@@ -300,7 +311,15 @@ export function createCallModel(ctx, { config = {} } = {}) {
       if (finish && typeof finish === 'object') {
         const kind = finish.kind;
         if (kind === 'error') {
-          return { text: '', usage, error: mapFailure(finish.failure && finish.failure.code) };
+          const failure = finish.failure || {};
+          try {
+            console.warn(
+              '[dsh-skin-nightcord-at-25] 模型调用失败：',
+              failure.code || 'UNKNOWN',
+              failure.message || '',
+            );
+          } catch { /* ignore */ }
+          return { text: '', usage, error: mapFailure(failure.code) };
         }
         if (kind === 'aborted') {
           const timedOut = !!(signal && signal.aborted && isTimeoutReason(signal.reason));

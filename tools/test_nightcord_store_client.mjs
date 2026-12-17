@@ -392,6 +392,7 @@ test('SSE 连续失败 3 次（初始 + 2 次重试）→ 回退轮询，250ms �
 
 test('send：首次附带 fingerprint；202 → setTurn running 并拉 record render', async () => {
   let sent = false;
+  let recordsAfterSent = 0;
   const env = makeEnv({
     handler: (req) => {
       if (req.url.includes('/turn')) {
@@ -400,7 +401,9 @@ test('send：首次附带 fingerprint；202 → setTurn running 并拉 record re
       }
       if (req.url.includes('/record') && req.method === 'GET') {
         if (!sent) return jsonRes(200, { record: null });
-        return jsonRes(200, { record: { v: 1, sessionId: 's1', updatedAt: 'y', turns: [{ id: 't1', status: 'running', user: { text: '今天好累', at: 'x' }, rounds: [] }] } });
+        recordsAfterSent += 1;
+        const status = recordsAfterSent === 1 ? 'running' : 'done';
+        return jsonRes(200, { record: { v: 1, sessionId: 's1', updatedAt: 'y', turns: [{ id: 't1', status, user: { text: '今天好累', at: 'x' }, rounds: [] }] } });
       }
       return undefined;
     },
@@ -617,4 +620,63 @@ test('源码约束：无 import/export、无根绝对 fetch、无 EventSource、
   assert.equal(/https?:\/\//i.test(SOURCE), false);
   assert.equal(/\blocalStorage\b/.test(SOURCE), false);
   assert.equal(/\bdocument\.(querySelector|createElement|getElementById|body)\b/.test(SOURCE), false);
+});
+
+test('hello.running=false 且本地 busy（turn 事件错过）→ 拉 record 同步终态并解除 busy', async () => {
+  let recordCalls = 0;
+  const failedRecord = {
+    v: 1,
+    sessionId: 's1',
+    updatedAt: '2026-12-17T10:00:02.000Z',
+    turns: [{ id: 't1', status: 'failed', reason: 'error', user: { text: '你们在吗？', at: 'x' }, rounds: [] }],
+  };
+  const env = makeEnv({
+    handler: (req) => {
+      if (req.url.includes('/record') && req.method === 'GET') {
+        recordCalls += 1;
+        return jsonRes(200, { record: recordCalls === 1 ? null : failedRecord });
+      }
+      return undefined;
+    },
+  });
+  env.client.attach({ sessionId: 's1' });
+  await flushMicro();
+  // 模拟：先收到 running=true → busy；随后 hello.running=false（例如 turn 事件在 SSE 建连前就发完了）
+  env.streams[0].push(sseFrame('hello', { seq: 0, running: true }));
+  await flushMicro();
+  assert.equal(env.client.state.busy, true);
+  env.streams[0].push(sseFrame('hello', { seq: 1, running: false }));
+  await flushMicro();
+  assert.equal(env.client.state.busy, false);
+  assert.ok(env.callsOf('setTurn').some((c) => c[1] === 'failed' && c[2] === 'error'));
+  assert.ok(env.callsOf('setBanner').some((c) => String(c[1]).includes(STRINGS.quiet)));
+});
+
+test('send 202 后 record 已是 failed（8ms 快速失败）→ 立即解除 busy 并显示横幅', async () => {
+  let sent = false;
+  const failedRecord = {
+    v: 1,
+    sessionId: 's1',
+    updatedAt: '2026-12-17T10:00:02.000Z',
+    turns: [{ id: 't1', status: 'failed', reason: 'error', user: { text: '你们在吗？', at: 'x' }, rounds: [] }],
+  };
+  const env = makeEnv({
+    handler: (req) => {
+      if (req.url.includes('/turn')) {
+        sent = true;
+        return jsonRes(202, { turnId: 't1', status: 'running' });
+      }
+      if (req.url.includes('/record') && req.method === 'GET') {
+        return jsonRes(200, { record: sent ? failedRecord : null });
+      }
+      return undefined;
+    },
+  });
+  env.client.attach({ sessionId: 's1' });
+  await flushMicro();
+  await env.client.send('你们在吗？');
+  await flushMicro();
+  assert.equal(env.client.state.busy, false);
+  assert.ok(env.callsOf('setTurn').some((c) => c[1] === 'failed' && c[2] === 'error'));
+  assert.ok(env.callsOf('setBanner').some((c) => String(c[1]).includes(STRINGS.quiet)));
 });

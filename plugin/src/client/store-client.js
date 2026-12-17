@@ -189,12 +189,30 @@
     }
   }
 
+  /** 用记录里最后一条 turn 同步 busy 与终态（兜底：turn 事件可能早于 SSE 连接/丢失） */
+  function syncTurnFromRecord(record) {
+    var last = lastTurnOf(record);
+    if (!last) return;
+    if (last.status === 'running') {
+      if (!busy) {
+        busy = true;
+        if (page && typeof page.setTurn === 'function') page.setTurn('running');
+      }
+      return;
+    }
+    if (busy) {
+      busy = false;
+      applyTurnToPage(last.status, last.reason);
+    }
+  }
+
   function refreshRecord(myGen) {
     return ncFetch('record', { params: { sessionId: sessionId } }, myGen).then(function (res) {
       if (!res || res.stale || res.aborted || myGen !== generation || !attached) return;
       if (!res.ok) return;
       var record = res.data && res.data.record ? res.data.record : null;
       renderRecord(record);
+      syncTurnFromRecord(record);
     });
   }
 
@@ -233,12 +251,18 @@
 
     if (evt.event === 'hello') {
       if (seq !== null) lastSeq = Math.max(lastSeq, seq);
+      var wasMode = mode;
+      mode = 'sse';
       if (p.running === true && !busy) {
         busy = true;
         if (page && typeof page.setTurn === 'function') page.setTurn('running');
       }
-      if (mode !== 'sse' && seq !== null && seq < prevMax) refreshRecord(myGen);
-      mode = 'sse';
+      // 本地以为在生成但服务端已不在生成（turn 事件早于 SSE 建连或已丢失）→ 拉记录对齐终态
+      if (p.running !== true && busy) {
+        refreshRecord(myGen);
+        return;
+      }
+      if (wasMode !== 'sse' && seq !== null && seq < prevMax) refreshRecord(myGen);
       return;
     }
     if (evt.event === 'ping') {

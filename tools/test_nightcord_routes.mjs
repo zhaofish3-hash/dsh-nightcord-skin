@@ -244,6 +244,9 @@ test('callModel 正常流：文本/usage/关键 options，无 tools', async () =
   assert.equal(opts.signal, controller.signal);
   assert.equal(opts.messages.length, 2);
   assert.ok(opts.messages.every((m) => m.role !== 'system'));
+  // DSH LLM 要求 content 为 ContentBlock[]（不能是字符串）
+  assert.deepEqual(opts.messages[0].content, [{ type: 'text', text: 'U1' }]);
+  assert.deepEqual(opts.messages[1].content, [{ type: 'text', text: 'U2' }]);
   assert.equal('tools' in opts, false);
   void registerCalls;
 });
@@ -264,6 +267,11 @@ test('callModel 错误 finish → 错误码映射正确', async () => {
     ['ACCOUNT_QUOTA', 'QUOTA'],
     ['CONTEXT_WINDOW_EXCEEDED', 'CONTEXT'],
     ['NO_ADAPTER', 'NO_MODEL'],
+    ['UNKNOWN_MODEL', 'NO_MODEL'],
+    ['UNSUPPORTED_REASONING_EFFORT', 'BAD_OPTION'],
+    ['UNSUPPORTED_OPTION', 'BAD_OPTION'],
+    ['EMPTY_RESPONSE', 'BAD_RESPONSE'],
+    ['TRANSPORT', 'NETWORK'],
     ['SOMETHING_ELSE', 'NETWORK'],
   ];
   for (const [raw, expected] of cases) {

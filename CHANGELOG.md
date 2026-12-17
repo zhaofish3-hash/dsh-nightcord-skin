@@ -19,7 +19,7 @@
 - 设置项 `nightcordChat`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }` 即可关闭，
   关闭夜聊路由/面板/请求，皮肤行为与 1.0.2 一致（桌宠由 `whiteMikuPet` 单独控制）。
 - 页面：侧栏 4 人 + 消息流 + 输入框（IME 安全、Shift+Enter 换行、两步确认清空）+ 正在输入 + 错误横幅 + 求助块 + `#nc-pet-slot`；
-  内嵌 4 个头像与频道图标（发送/停止按钮为纯 CSS 图标；不内嵌字体，统一系统字体栈），新增体积 127,326 B（预算 300 KB）。
+  内嵌 4 个头像与频道图标（发送/停止按钮为纯 CSS 图标；不内嵌字体，统一系统字体栈），新增体积 128,109 B（预算 300 KB）。
   `NIGHTCORD_CSS` 由 trigger 在启用时注入 `<style data-plugin-css="nightcord-at-25/page.css">`（修复此前只内联进 `client.js` 却未注入 DOM 导致真机无样式的问题）。
   原生会话页显示「进入夜聊室」悬浮按钮（DOM 注入 `[data-nightcord-entry]`，兼容空白会话与已有会话；仅 chat 预设会话且不在夜聊页时显示），点击清除 `exited` 标记并 `selectPanel('nightcord')`；与「返回普通对话」形成往返。
 - **白初音 Live2D 桌宠（并入本插件）**：原独立插件 `@local/white-miku-pet` 的源码、模型（`plugin/lib/assets/model/`，4.7 MB）与打包产物（`plugin/src/pet/pet-bundle.js`，1.76 MB，含 Cubism Core + PixiJS + live2d-display）并入 `dsh-skin-nightcord-at-25`；
@@ -36,6 +36,10 @@
 - `tools/build_plugin.py`：多文件拼接、资产内联、体积预算与契约校验（禁 `--dsw-`、禁根选择器/远程 URL/非空 `innerHTML`、宿主仅 `node:`/`./` import），新增 `--strict`；
   桌宠 bundle 作为 vendored 段放在主 IIFE 之外（Cubism Core 的 `var` 必须全局），单独 2 MB 预算、不计入夜聊 300 KB。
 - `plugin/package.json`：`files` 增补 `lib`（模型资源）；`devDependencies` 增补 `rolldown` / `pixi.js` / `@sekai-world/pixi-live2d-display-mulmotion`（仅重打包桌宠 bundle 时需要）；`dsh.client.inject` 增补 `@deepseek-ai/dsh-client-ui-layout`。
+- 修复模型调用消息格式：`ctx.llm.stream` 的 `messages[].content` 必须是 ContentBlock[]（`[{ type: 'text', text }]`），不能传字符串；
+  原实现直接传字符串导致适配器立即返回错误（被映射为 `NETWORK`、turn 在数毫秒内 failed）；同时补充原始失败码/信息的 `console.warn`，并细化错误码映射（`BAD_OPTION` / `BAD_RESPONSE` / `UNKNOWN_MODEL → NO_MODEL`）。
+- 修复客户端 busy 卡死：`turn` 事件可能早于 SSE 建连（或丢失），原实现只在 `hello.running === true` 时更新状态；现在 `hello.running === false` 且本地 busy 时会重拉 `/record`，
+  并在 `refreshRecord` 后用最后一条 turn 同步终态（解除 busy、显示横幅）；`send` 后若记录已是终态（快速失败）也会立即解除 busy。
 - `plugin/package.json` `scripts.prepublishOnly` 依次运行宿主、客户端、运行时三套 node 测试（客户端套件含桌宠调度器 9 项）。
 - 新增 `tools/verify_pet_bundle.mjs`（桌宠 bundle 完整性/体积校验）、`tools/pet_remove_standalone.ps1`（从 profile 移除旧独立桌宠插件，避免双桌宠/路由冲突）。
 - locale `meta.title/description` 如实披露模型调用、本地记录与关闭方式。
@@ -55,8 +59,8 @@
 ### 验证
 
 - `build_plugin.py --strict` / `--check`、`check_skin.py`、`test_skin.py`（41）、`test_plugin_runtime.mjs`（6）、
-  `test_nightcord_host.mjs`（90）、`test_nightcord_client.mjs`（54，含桌宠调度器 9）、`verify_pet_bundle.mjs`（23 项）全绿；
-  夜聊前端 127,326 B / 307,200 B，桌宠 bundle 1,806,432 B / 2,097,152 B；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
+  `test_nightcord_host.mjs`（90）、`test_nightcord_client.mjs`（56，含桌宠调度器 9）、`verify_pet_bundle.mjs`（23 项）全绿；
+  夜聊前端 128,109 B / 307,200 B，桌宠 bundle 1,806,432 B / 2,097,152 B；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
 - 真机验收（T13 / T00 §B 探针清单）待本机 DSH 实跑回填。
 
 ## 1.0.2 — 2026-12-15（DSH 0.3 线适配）
