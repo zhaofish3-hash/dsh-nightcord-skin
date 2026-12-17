@@ -1,0 +1,573 @@
+/**
+ * Nightcord 夜聊室 · 宿主路由与模型调用（T05）
+ *
+ * 职责：
+ *  - createHub()：编排器事件 → 按 sessionId 路由的 SSE 事件总线（加 seq、剥离 sessionId）。
+ *  - registerRoutes(ctx, deps)：注册 6 条本地路由（全部默认鉴权，不设 anonymous）。
+ *  - resolveModel / createCallModel：解析模型路由并用 ctx.llm.stream 调一次模型。
+ *
+ * 所有宿主 API 均以 docs/tasks/notes/T00-spike.md 记录的签名实现；任何一步失败都降级，
+ * 不向上抛异常（apply 层另有总 try/catch）。
+ */
+
+const ROUTE_PREFIX = '/nightcord-at-25';
+const TEMPERATURE = 0.9;
+const MAX_TOKENS = 160;
+const PURPOSE = 'nightcord-chat';
+const BODY_LIMIT = 16 * 1024;
+const PING_INTERVAL_MS = 15000;
+
+/* ---------------- HTTP 小工具 ---------------- */
+
+function json(res, status, payload) {
+  try {
+    if (res.writableEnded) return;
+    const body = JSON.stringify(payload);
+    res.writeHead(status, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    });
+    res.end(body);
+  } catch {
+    // 响应已关闭则忽略
+  }
+}
+
+function errorBody(code, message) {
+  return { error: code, message: message || code };
+}
+
+/** 读取 JSON body；超过上限 / 非法 JSON 返回 null */
+function readJson(req, limit = BODY_LIMIT) {
+  return new Promise((resolve) => {
+    let size = 0;
+    let done = false;
+    const chunks = [];
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+    try {
+      req.on('data', (chunk) => {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+        size += buf.length;
+        if (size > limit) {
+          finish(null);
+          try {
+            req.destroy();
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        chunks.push(buf);
+      });
+      req.on('end', () => {
+        if (chunks.length === 0) return finish({});
+        try {
+          finish(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        } catch {
+          finish(null);
+        }
+      });
+      req.on('error', () => finish(null));
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+function methodOf(req) {
+  return String((req && req.method) || 'GET').toUpperCase();
+}
+
+function queryOf(req) {
+  try {
+    const url = new URL(String(req.url || '/'), 'http://localhost');
+    return url.searchParams;
+  } catch {
+    return new URLSearchParams();
+  }
+}
+
+function safeGet(ctx, name) {
+  try {
+    if (typeof ctx.get === 'function') {
+      const value = ctx.get(name);
+      if (value !== undefined) return value;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    return ctx[name];
+  } catch {
+    return undefined;
+  }
+}
+
+/* ---------------- 事件总线 ---------------- */
+
+/**
+ * 创建事件 hub：orchestrator 的 emit 直接传 hub.emit。
+ * payload 必须带 sessionId（T04 保证）；按 sessionId 路由给订阅者，剥离 sessionId 并加全局递增 seq。
+ * @returns {{ emit: Function, subscribe: Function, currentSeq: Function, nextSeq: Function, closeAll: Function }}
+ */
+export function createHub() {
+  /** @type {Map<string, Set<Function>>} */
+  const subs = new Map();
+  let seq = 0;
+
+  return {
+    emit(event, payload) {
+      const sessionId = payload && typeof payload === 'object' ? payload.sessionId : null;
+      const n = ++seq;
+      if (!sessionId) return;
+      const set = subs.get(sessionId);
+      if (!set || set.size === 0) return;
+      const out = { ...payload, seq: n };
+      delete out.sessionId;
+      for (const send of [...set]) {
+        try {
+          send(event, out);
+        } catch {
+          // 单个订阅者异常不影响其它连接
+        }
+      }
+    },
+    subscribe(sessionId, send) {
+      if (!sessionId || typeof send !== 'function') return () => {};
+      if (!subs.has(sessionId)) subs.set(sessionId, new Set());
+      subs.get(sessionId).add(send);
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        const set = subs.get(sessionId);
+        if (!set) return;
+        set.delete(send);
+        if (set.size === 0) subs.delete(sessionId);
+      };
+    },
+    currentSeq() {
+      return seq;
+    },
+    nextSeq() {
+      seq += 1;
+      return seq;
+    },
+    closeAll() {
+      subs.clear();
+    },
+  };
+}
+
+/* ---------------- 模型路由与调用 ---------------- */
+
+/**
+ * 解析模型路由：① config 显式 provider/model → ② agentDefaultModel.currentSelection() → ③ null。
+ * 每次 turn 开始解析一次，不缓存过期值。
+ * @param {any} ctx
+ * @param {any} [config]
+ * @returns {{ provider: string, model: string, reasoningEffort?: string } | null}
+ */
+export function resolveModel(ctx, config = {}) {
+  if (config && typeof config.provider === 'string' && config.provider && typeof config.model === 'string' && config.model) {
+    const route = { provider: config.provider, model: config.model };
+    if (typeof config.reasoningEffort === 'string' && config.reasoningEffort) {
+      route.reasoningEffort = config.reasoningEffort;
+    }
+    return route;
+  }
+  try {
+    const svc = safeGet(ctx, 'agentDefaultModel');
+    const selection = svc && typeof svc.currentSelection === 'function' ? svc.currentSelection() : null;
+    if (selection && typeof selection.provider === 'string' && selection.provider && typeof selection.model === 'string' && selection.model) {
+      const route = { provider: selection.provider, model: selection.model };
+      if (typeof selection.reasoningEffort === 'string' && selection.reasoningEffort) {
+        route.reasoningEffort = selection.reasoningEffort;
+      }
+      return route;
+    }
+  } catch {
+    // 服务不可用视为没有默认模型
+  }
+  return null;
+}
+
+/** 把适配器 failure.code 映射成对外错误码 */
+export function mapFailure(code) {
+  const c = String(code == null ? '' : code).toUpperCase();
+  if (c === 'RATE_LIMIT') return 'RATE_LIMIT';
+  if (c === 'AUTH' || c === 'INVALID_CREDENTIAL' || c === 'MISSING_CREDENTIAL') return 'AUTH';
+  if (c === 'QUOTA' || c === 'ACCOUNT_QUOTA') return 'QUOTA';
+  if (c === 'CONTEXT_WINDOW_EXCEEDED') return 'CONTEXT';
+  if (c === 'NO_ADAPTER') return 'NO_MODEL';
+  if (c === 'TIMEOUT') return 'TIMEOUT';
+  if (c === 'ABORTED') return 'ABORTED';
+  return 'NETWORK';
+}
+
+function isTimeoutReason(reason) {
+  if (reason === 'timeout' || reason === 'TimeoutError') return true;
+  if (reason && typeof reason === 'object' && (reason.name === 'TimeoutError' || reason.code === 'TIMEOUT')) return true;
+  return false;
+}
+
+/**
+ * 创建 callModel 闭包（由 index.js 注入 orchestrator）。
+ * callModel({ characterId, messages, signal, meta }) → Promise<{ text, usage, error? }>，永不抛出。
+ * @param {any} ctx
+ * @param {{ config?: any }} [opts]
+ */
+export function createCallModel(ctx, { config = {} } = {}) {
+  return async function callModel({ characterId, messages, signal, meta } = {}) {
+    try {
+      const route = resolveModel(ctx, config);
+      if (!route) return { text: '', usage: null, error: 'NO_MODEL' };
+
+      // reasoning 压到最低档（模型不支持 reasoning 元数据时静默省略）
+      let reasoningEffort = route.reasoningEffort;
+      if (!reasoningEffort) {
+        try {
+          const llm = safeGet(ctx, 'llm');
+          if (llm && typeof llm.resolveModelInfo === 'function') {
+            const info = await llm.resolveModelInfo(route.provider, route.model, signal);
+            const first = info && info.reasoning && Array.isArray(info.reasoning.efforts)
+              ? info.reasoning.efforts[0]
+              : null;
+            if (first && typeof first.id === 'string' && first.id) reasoningEffort = first.id;
+            else if (typeof first === 'string' && first) reasoningEffort = first;
+          }
+        } catch {
+          // 无 reasoning 元数据：省略字段
+        }
+      }
+
+      const list = Array.isArray(messages) ? messages : [];
+      const systemParts = list
+        .filter((m) => m && m.role === 'system' && typeof m.content === 'string' && m.content)
+        .map((m) => m.content);
+      const system = systemParts.length > 0 ? systemParts.join('\n\n') : undefined;
+      const chatMessages = list.filter((m) => m && m.role !== 'system');
+
+      const options = {
+        provider: route.provider,
+        model: route.model,
+        ...(system ? { system } : {}),
+        messages: chatMessages,
+        temperature: TEMPERATURE,
+        maxTokens: MAX_TOKENS,
+        ...(reasoningEffort ? { reasoningEffort } : {}),
+        ...(meta && meta.sessionId ? { sessionId: meta.sessionId } : {}),
+        purpose: PURPOSE,
+        ...(signal ? { signal } : {}),
+      };
+
+      let text = '';
+      let usage = null;
+      let finish = null;
+      const llm = safeGet(ctx, 'llm');
+      if (!llm || typeof llm.stream !== 'function') {
+        return { text: '', usage: null, error: 'NO_MODEL' };
+      }
+      for await (const chunk of llm.stream(options)) {
+        if (!chunk || typeof chunk !== 'object') continue;
+        if (chunk.type === 'text-delta') {
+          if (typeof chunk.text === 'string') text += chunk.text;
+        } else if (chunk.type === 'usage') {
+          usage = chunk.usage ?? null;
+        } else if (chunk.type === 'finish') {
+          finish = chunk.reason ?? null;
+        }
+      }
+
+      if (finish && typeof finish === 'object') {
+        const kind = finish.kind;
+        if (kind === 'error') {
+          return { text: '', usage, error: mapFailure(finish.failure && finish.failure.code) };
+        }
+        if (kind === 'aborted') {
+          const timedOut = !!(signal && signal.aborted && isTimeoutReason(signal.reason));
+          return { text: '', usage, error: timedOut ? 'TIMEOUT' : 'ABORTED' };
+        }
+      }
+      return { text, usage };
+    } catch (err) {
+      const reason = signal && signal.aborted ? signal.reason : null;
+      if (signal && signal.aborted) {
+        return { text: '', usage: null, error: isTimeoutReason(reason) ? 'TIMEOUT' : 'ABORTED' };
+      }
+      void characterId;
+      void err;
+      return { text: '', usage: null, error: 'UNKNOWN' };
+    }
+  };
+}
+
+/* ---------------- 路由注册 ---------------- */
+
+function sseResponse(request, sessionId, hub, orchestrator) {
+  const encoder = new TextEncoder();
+  let cleanup = () => {};
+
+  const stream = new ReadableStream({
+    start(controller) {
+      let closed = false;
+      let timer = null;
+      let unsubscribe = () => {};
+
+      const write = (event, data) => {
+        if (closed) return;
+        try {
+          const id = data && data.seq !== undefined ? data.seq : hub.currentSeq ? hub.currentSeq() : 0;
+          controller.enqueue(
+            encoder.encode(`id: ${id}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+          );
+        } catch {
+          // 流已关闭
+        }
+      };
+
+      const close = () => {
+        if (closed) return;
+        closed = true;
+        if (timer !== null) {
+          clearInterval(timer);
+          timer = null;
+        }
+        try {
+          unsubscribe();
+        } catch {
+          // ignore
+        }
+        try {
+          controller.close();
+        } catch {
+          // ignore
+        }
+      };
+
+      const send = (event, payload) => write(event, payload);
+      unsubscribe = hub.subscribe(sessionId, send);
+      cleanup = close;
+
+      let running = false;
+      try {
+        running = !!(orchestrator && typeof orchestrator.isRunning === 'function' && orchestrator.isRunning(sessionId));
+      } catch {
+        running = false;
+      }
+      write('hello', { seq: hub.currentSeq ? hub.currentSeq() : 0, running });
+
+      timer = setInterval(() => {
+        write('ping', { seq: hub.currentSeq ? hub.currentSeq() : 0 });
+      }, PING_INTERVAL_MS);
+      if (timer && typeof timer.unref === 'function') timer.unref();
+
+      try {
+        if (request && request.signal && typeof request.signal.addEventListener === 'function') {
+          if (request.signal.aborted) close();
+          else request.signal.addEventListener('abort', close, { once: true });
+        }
+      } catch {
+        // ignore
+      }
+    },
+    cancel() {
+      cleanup();
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      'connection': 'keep-alive',
+      'x-accel-buffering': 'no',
+    },
+  });
+}
+
+/**
+ * 注册全部夜聊路由，返回 disposer。
+ * @param {any} ctx
+ * @param {{ orchestrator: any, config: any, store: any, hub: any }} deps
+ * @returns {() => void}
+ */
+export function registerRoutes(ctx, deps) {
+  const { orchestrator, config = {}, store, hub } = deps || {};
+  const disposers = [];
+
+  const reg = (route) => {
+    try {
+      const dispose = ctx.webServer.register(route);
+      if (typeof dispose === 'function') disposers.push(dispose);
+    } catch (err) {
+      console.warn(`[dsh-skin-nightcord-at-25] 注册路由失败 ${route && route.path}:`, err);
+    }
+  };
+
+  const wrap = (fn) => async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      console.warn('[dsh-skin-nightcord-at-25] 路由处理异常:', err);
+      try {
+        if (!res.writableEnded) json(res, 500, errorBody('internal', '内部错误'));
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  /* 1. GET /config */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/config`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'GET' && methodOf(req) !== 'HEAD') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 GET'));
+      }
+      json(res, 200, { enabled: config.enabled !== false });
+    }),
+  });
+
+  /* 2. POST /turn */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/turn`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'POST') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 POST'));
+      }
+      const body = await readJson(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json(res, 400, errorBody('bad_request', '请求体必须是 JSON 对象'));
+      }
+      const { sessionId, text, fingerprint } = body;
+      if (!store.validateSessionId(sessionId)) {
+        return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
+      }
+      if (typeof text !== 'string' || !text.trim()) {
+        return json(res, 400, errorBody('bad_request', 'text 不能为空'));
+      }
+      if (!resolveModel(ctx, config)) {
+        return json(res, 503, errorBody('no_model', '未配置模型'));
+      }
+
+      let fp = null;
+      if (fingerprint && typeof fingerprint === 'object') {
+        if (Object.prototype.hasOwnProperty.call(fingerprint, 'firstUserTextHash')) {
+          fp = fingerprint;
+        } else {
+          try {
+            fp = store.fingerprintOf({
+              firstUserText: fingerprint.firstUserText,
+              sessionCreatedAt: fingerprint.sessionCreatedAt,
+            });
+          } catch {
+            fp = null;
+          }
+        }
+      }
+
+      try {
+        const { turnId } = orchestrator.startTurn({ sessionId, text, fingerprint: fp });
+        json(res, 202, { turnId, status: 'running' });
+      } catch (err) {
+        const code = err && err.code;
+        if (code === 'busy') return json(res, 409, errorBody('busy', '已有进行中的回合'));
+        if (code === 'bad_session') return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
+        if (code === 'bad_request') return json(res, 400, errorBody('bad_request', '请求参数非法'));
+        throw err;
+      }
+    }),
+  });
+
+  /* 3. POST /stop */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/stop`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'POST') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 POST'));
+      }
+      const body = await readJson(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json(res, 400, errorBody('bad_request', '请求体必须是 JSON 对象'));
+      }
+      const { sessionId } = body;
+      if (!store.validateSessionId(sessionId)) {
+        return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
+      }
+      const stopped = !!(orchestrator && typeof orchestrator.stopTurn === 'function' && orchestrator.stopTurn(sessionId));
+      json(res, 200, { stopped });
+    }),
+  });
+
+  /* 4. GET /record?sessionId=… */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/record`,
+    handler: wrap(async (req, res) => {
+      const method = methodOf(req);
+      const sessionId = queryOf(req).get('sessionId');
+      if (method === 'GET' || method === 'HEAD') {
+        if (!store.validateSessionId(sessionId)) {
+          return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
+        }
+        const loaded = store.loadRecord(sessionId);
+        return json(res, 200, { record: (loaded && loaded.record) || null });
+      }
+      if (method === 'DELETE') {
+        if (!store.validateSessionId(sessionId)) {
+          return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
+        }
+        if (orchestrator && typeof orchestrator.isRunning === 'function' && orchestrator.isRunning(sessionId)) {
+          return json(res, 409, errorBody('busy', '该会话正在生成中'));
+        }
+        const deleted = !!store.deleteRecord(sessionId);
+        return json(res, 200, { deleted });
+      }
+      return json(res, 405, errorBody('method_not_allowed', '仅支持 GET / DELETE'));
+    }),
+  });
+
+  /* 5. GET /events?sessionId=… (SSE) */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/events`,
+    resource: (request) => {
+      let sessionId = null;
+      try {
+        const url = new URL(String((request && request.url) || '/'), 'http://localhost');
+        sessionId = url.searchParams.get('sessionId');
+      } catch {
+        sessionId = null;
+      }
+      if (!store.validateSessionId(sessionId)) {
+        return new Response(JSON.stringify(errorBody('bad_session', 'sessionId 非法')), {
+          status: 400,
+          headers: { 'content-type': 'application/json; charset=utf-8' },
+        });
+      }
+      return sseResponse(request, sessionId, hub, orchestrator);
+    },
+  });
+
+  let disposed = false;
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    for (const dispose of disposers.reverse()) {
+      try {
+        dispose();
+      } catch {
+        // ignore
+      }
+    }
+  };
+}

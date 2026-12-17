@@ -1,6 +1,6 @@
 # T05 · 宿主入口 `index.js` + 路由 `routes.js` + 模型调用
 
-> 状态：⬜ 待开始 ｜ 阶段：M2 ｜ 依赖：T00（spike 结论）、T04（orchestrator） ｜ 预估：0.5 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M2 ｜ 依赖：T00（spike 结论）、T04（orchestrator） ｜ 预估：0.5 d
 > 产出：`plugin/index.js`、`plugin/src/host/routes.js`（含 `callModel` / `resolveModel` / `createHub`，可拆 `plugin/src/host/llm.js`）、`tools/test_nightcord_routes.mjs`
 
 ## 背景

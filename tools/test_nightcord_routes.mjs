@@ -1,0 +1,560 @@
+#!/usr/bin/env node
+/* T05 宿主路由 / 模型调用 / 入口 单测（node:test，零依赖，零联网）。
+ * DSH_HOME 指向 os.tmpdir() 临时目录，绝不读写真实 ~/.dsh。 */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-routes-'));
+process.env.DSH_HOME = TMP_HOME;
+
+const { apply } = await import('../plugin/index.js');
+const {
+  createHub,
+  registerRoutes,
+  resolveModel,
+  createCallModel,
+  mapFailure,
+} = await import('../plugin/src/host/routes.js');
+
+test.after(() => {
+  try {
+    fs.rmSync(TMP_HOME, { recursive: true, force: true });
+  } catch {
+    // ignore
+  }
+});
+
+/* ---------------- 测试桩 ---------------- */
+
+function makeRes() {
+  const res = {
+    statusCode: 0,
+    headers: null,
+    body: '',
+    writableEnded: false,
+    writeHead(status, headers) {
+      res.statusCode = status;
+      res.headers = headers || {};
+      return res;
+    },
+    end(body) {
+      if (body !== undefined) res.body += String(body);
+      res.writableEnded = true;
+      return res;
+    },
+    json() {
+      try {
+        return JSON.parse(res.body);
+      } catch {
+        return null;
+      }
+    },
+  };
+  return res;
+}
+
+function makeReq({ method = 'GET', url = '/', body = null, rawBody = null } = {}) {
+  const listeners = new Map();
+  let scheduled = false;
+  const emit = (type, arg) => {
+    for (const fn of listeners.get(type) || []) fn(arg);
+  };
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    setImmediate(() => {
+      if (rawBody !== null) {
+        emit('data', Buffer.from(rawBody, 'utf8'));
+      } else if (body !== null && body !== undefined) {
+        emit('data', Buffer.from(JSON.stringify(body), 'utf8'));
+      }
+      emit('end');
+    });
+  };
+  return {
+    method,
+    url,
+    on(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+      if (type === 'end') schedule();
+      return this;
+    },
+    destroy() {},
+  };
+}
+
+function makeStream(chunks) {
+  return {
+    async *[Symbol.asyncIterator]() {
+      for (const chunk of chunks) yield chunk;
+    },
+  };
+}
+
+function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' }, streamFactory, info } = {}) {
+  const routes = new Map();
+  const registerCalls = [];
+  const ctx = {
+    webServer: {
+      register(route) {
+        registerCalls.push(route);
+        routes.set(route.path, route);
+        return () => routes.delete(route.path);
+      },
+    },
+    llm: {
+      resolveModelInfo: async () => info ?? { reasoning: { efforts: [{ id: 'low' }, { id: 'high' }] } },
+      stream(options) {
+        ctx.llmCalls.push(options);
+        if (streamFactory) return streamFactory(options);
+        return makeStream([
+          { type: 'text-delta', text: '你好' },
+          { type: 'usage', usage: { inputTokens: 10, outputTokens: 5 } },
+          { type: 'finish', reason: { kind: 'stop' } },
+        ]);
+      },
+      calls: [],
+    },
+    llmCalls: [],
+    get(name) {
+      if (name === 'agentDefaultModel') {
+        return { currentSelection: () => selection };
+      }
+      return undefined;
+    },
+    effect(fn) {
+      ctx.disposers.push(fn());
+    },
+    disposers: [],
+  };
+  return { ctx, routes, registerCalls };
+}
+
+async function callHandler(route, req) {
+  const res = makeRes();
+  await route.handler(req, res);
+  return res;
+}
+
+async function readSseFrame(reader) {
+  const { value } = await reader.read();
+  return new TextDecoder().decode(value);
+}
+
+/* ---------------- 入口 / 开关 ---------------- */
+
+test('apply 在 nightcordChat=false 时零注册零副作用', () => {
+  const { ctx, registerCalls } = makeCtx();
+  apply(ctx, { nightcordChat: false });
+  assert.equal(registerCalls.length, 0);
+});
+
+test('apply 注册 5 条路径（6 组 方法+路径），全部默认鉴权（无 anonymous）', () => {
+  const { ctx, registerCalls, routes } = makeCtx();
+  const dispose = apply(ctx, {});
+  // 6 组 HTTP 契约：GET config、POST turn、POST stop、GET record、DELETE record、GET events；
+  // record 的 GET/DELETE 共用同一路径，故 webServer.register 实际注册 5 条路径。
+  assert.equal(registerCalls.length, 5);
+  const paths = [...routes.keys()].sort();
+  assert.deepEqual(paths, [
+    '/nightcord-at-25/config',
+    '/nightcord-at-25/events',
+    '/nightcord-at-25/record',
+    '/nightcord-at-25/stop',
+    '/nightcord-at-25/turn',
+  ]);
+  for (const route of registerCalls) {
+    assert.notEqual(route.auth, 'anonymous');
+    assert.equal(route.auth, undefined);
+    assert.equal(route.kind, 'exact');
+  }
+  assert.ok(routes.has('/nightcord-at-25/config'));
+  // 清理后路由全部注销
+  dispose();
+  assert.equal(routes.size, 0);
+});
+
+test('apply 在坏 ctx / 缺服务时降级不抛异常', () => {
+  assert.doesNotThrow(() => apply(null, {}));
+  assert.doesNotThrow(() => apply({}, {}));
+  assert.doesNotThrow(() => apply({ webServer: {} }, {}));
+  assert.doesNotThrow(() => apply({ webServer: { register() { throw new Error('boom'); } }, llm: {} }, {}));
+});
+
+/* ---------------- 模型解析与调用 ---------------- */
+
+test('resolveModel 优先级：config 显式 → agentDefaultModel → null', () => {
+  const { ctx } = makeCtx({ selection: { provider: 'p1', model: 'm1' } });
+  assert.deepEqual(resolveModel(ctx, {}), { provider: 'p1', model: 'm1' });
+  assert.deepEqual(
+    resolveModel(ctx, { provider: 'p2', model: 'm2', reasoningEffort: 'low' }),
+    { provider: 'p2', model: 'm2', reasoningEffort: 'low' },
+  );
+  assert.equal(resolveModel({ get: () => ({ currentSelection: () => null }) }, {}), null);
+  assert.equal(resolveModel({}, {}), null);
+});
+
+test('callModel 正常流：文本/usage/关键 options，无 tools', async () => {
+  const { ctx, registerCalls } = makeCtx();
+  const callModel = createCallModel(ctx, {});
+  const controller = new AbortController();
+  const messages = [
+    { role: 'system', content: 'SYS' },
+    { role: 'user', content: 'U1' },
+    { role: 'user', content: 'U2' },
+  ];
+  const out = await callModel({
+    characterId: 'ena',
+    messages,
+    signal: controller.signal,
+    meta: { sessionId: 's1', turnId: 't1', round: 1, style: '吐槽', purpose: 'nightcord-chat' },
+  });
+  assert.equal(out.error, undefined);
+  assert.equal(out.text, '你好');
+  assert.deepEqual(out.usage, { inputTokens: 10, outputTokens: 5 });
+  const opts = ctx.llmCalls[0];
+  assert.equal(opts.provider, 'deepseek');
+  assert.equal(opts.model, 'deepseek-chat');
+  assert.equal(opts.purpose, 'nightcord-chat');
+  assert.equal(opts.sessionId, 's1');
+  assert.equal(opts.temperature, 0.9);
+  assert.equal(opts.maxTokens, 160);
+  assert.equal(opts.system, 'SYS');
+  assert.equal(opts.reasoningEffort, 'low');
+  assert.equal(opts.signal, controller.signal);
+  assert.equal(opts.messages.length, 2);
+  assert.ok(opts.messages.every((m) => m.role !== 'system'));
+  assert.equal('tools' in opts, false);
+  void registerCalls;
+});
+
+test('callModel 无模型路由返回 NO_MODEL', async () => {
+  const { ctx } = makeCtx({ selection: null });
+  const callModel = createCallModel(ctx, {});
+  const out = await callModel({ characterId: 'ena', messages: [], meta: {} });
+  assert.equal(out.error, 'NO_MODEL');
+  assert.equal(ctx.llmCalls.length, 0);
+});
+
+test('callModel 错误 finish → 错误码映射正确', async () => {
+  const cases = [
+    ['RATE_LIMIT', 'RATE_LIMIT'],
+    ['INVALID_CREDENTIAL', 'AUTH'],
+    ['MISSING_CREDENTIAL', 'AUTH'],
+    ['ACCOUNT_QUOTA', 'QUOTA'],
+    ['CONTEXT_WINDOW_EXCEEDED', 'CONTEXT'],
+    ['NO_ADAPTER', 'NO_MODEL'],
+    ['SOMETHING_ELSE', 'NETWORK'],
+  ];
+  for (const [raw, expected] of cases) {
+    const { ctx } = makeCtx({
+      streamFactory: () =>
+        makeStream([
+          { type: 'text-delta', text: '半截' },
+          { type: 'finish', reason: { kind: 'error', failure: { code: raw, message: 'x' } } },
+        ]),
+    });
+    const callModel = createCallModel(ctx, {});
+    const out = await callModel({ characterId: 'ena', messages: [], meta: { sessionId: 's1' } });
+    assert.equal(out.error, expected, raw);
+    assert.equal(out.text, '');
+  }
+  assert.equal(mapFailure('QUOTA'), 'QUOTA');
+});
+
+test('callModel abort：timeout 原因 → TIMEOUT，其它 → ABORTED', async () => {
+  const c1 = new AbortController();
+  c1.abort('timeout');
+  const { ctx: ctx1 } = makeCtx({
+    streamFactory: () => makeStream([{ type: 'finish', reason: { kind: 'aborted', failure: { code: 'ABORTED' } } }]),
+  });
+  const out1 = await createCallModel(ctx1, {})({
+    characterId: 'ena',
+    messages: [],
+    signal: c1.signal,
+    meta: { sessionId: 's1' },
+  });
+  assert.equal(out1.error, 'TIMEOUT');
+
+  const c2 = new AbortController();
+  c2.abort('user');
+  const { ctx: ctx2 } = makeCtx({
+    streamFactory: () => makeStream([{ type: 'finish', reason: { kind: 'aborted', failure: { code: 'ABORTED' } } }]),
+  });
+  const out2 = await createCallModel(ctx2, {})({
+    characterId: 'ena',
+    messages: [],
+    signal: c2.signal,
+    meta: { sessionId: 's1' },
+  });
+  assert.equal(out2.error, 'ABORTED');
+});
+
+test('callModel 流抛异常时不抛出，返回错误码', async () => {
+  const { ctx } = makeCtx({
+    streamFactory: () => ({
+      async *[Symbol.asyncIterator]() {
+        throw new Error('network down');
+      },
+    }),
+  });
+  const out = await createCallModel(ctx, {})({ characterId: 'ena', messages: [], meta: { sessionId: 's1' } });
+  assert.equal(out.error, 'UNKNOWN');
+  assert.equal(out.text, '');
+});
+
+test('callModel 缺 resolveModelInfo 时省略 reasoningEffort', async () => {
+  const { ctx } = makeCtx();
+  ctx.llm.resolveModelInfo = undefined;
+  await createCallModel(ctx, {})({ characterId: 'ena', messages: [], meta: { sessionId: 's1' } });
+  assert.equal('reasoningEffort' in ctx.llmCalls[0], false);
+});
+
+/* ---------------- HTTP 路由 ---------------- */
+
+test('GET /config 返回 {enabled:true}，非 GET 405', async () => {
+  const { ctx, routes } = makeCtx();
+  apply(ctx, {});
+  const route = routes.get('/nightcord-at-25/config');
+  const ok = await callHandler(route, makeReq({ method: 'GET', url: '/nightcord-at-25/config' }));
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(ok.json(), { enabled: true });
+  const bad = await callHandler(route, makeReq({ method: 'POST' }));
+  assert.equal(bad.statusCode, 405);
+});
+
+test('POST /turn：202 → 二次 409；坏 JSON / 非法 sessionId / 空文本 400；无模型 503', async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { ctx, routes } = makeCtx({
+    streamFactory: () => ({
+      async *[Symbol.asyncIterator]() {
+        await gate;
+        yield { type: 'text-delta', text: '嗯' };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      },
+    }),
+  });
+  const sessionId = `route-turn-${Date.now()}`;
+  apply(ctx, {});
+  const route = routes.get('/nightcord-at-25/turn');
+
+  // 坏 JSON
+  const badJson = await callHandler(route, makeReq({ method: 'POST', rawBody: '{not json' }));
+  assert.equal(badJson.statusCode, 400);
+  assert.equal(badJson.json().error, 'bad_request');
+
+  // 非法 sessionId
+  const badSid = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: '../evil', text: 'hi' } }));
+  assert.equal(badSid.statusCode, 400);
+  assert.equal(badSid.json().error, 'bad_session');
+
+  // 空文本
+  const emptyText = await callHandler(route, makeReq({ method: 'POST', body: { sessionId, text: '   ' } }));
+  assert.equal(emptyText.statusCode, 400);
+  assert.equal(emptyText.json().error, 'bad_request');
+
+  // 202
+  const first = await callHandler(
+    route,
+    makeReq({ method: 'POST', body: { sessionId, text: '今天好累', fingerprint: { firstUserText: '今天好累' } } }),
+  );
+  assert.equal(first.statusCode, 202);
+  const body = first.json();
+  assert.equal(body.status, 'running');
+  assert.equal(body.turnId, 't1');
+
+  // 二次 409
+  const second = await callHandler(route, makeReq({ method: 'POST', body: { sessionId, text: '再来' } }));
+  assert.equal(second.statusCode, 409);
+  assert.equal(second.json().error, 'busy');
+
+  // 等本轮自然结束（放行 mock 流）
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 120));
+
+  // 无模型 503
+  const { ctx: ctxNoModel, routes: routesNoModel } = makeCtx({ selection: null });
+  apply(ctxNoModel, {});
+  const noModel = await callHandler(
+    routesNoModel.get('/nightcord-at-25/turn'),
+    makeReq({ method: 'POST', body: { sessionId: `nomodel-${Date.now()}`, text: 'hi' } }),
+  );
+  assert.equal(noModel.statusCode, 503);
+  assert.equal(noModel.json().error, 'no_model');
+});
+
+test('POST /stop、GET /record、DELETE /record（含 busy 409）往返', async () => {
+  const { ctx, routes } = makeCtx();
+  const sessionId = `route-rec-${Date.now()}`;
+  apply(ctx, {});
+  const turnRoute = routes.get('/nightcord-at-25/turn');
+  const recordRoute = routes.get('/nightcord-at-25/record');
+  const stopRoute = routes.get('/nightcord-at-25/stop');
+
+  // 先写一条记录并等其完成
+  const started = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId, text: '你好' } }));
+  assert.equal(started.statusCode, 202);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  const got = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(got.statusCode, 200);
+  const record = got.json().record;
+  assert.equal(record.sessionId, sessionId);
+  assert.ok(record.turns.length >= 1);
+  assert.equal(record.turns[0].status, 'done');
+
+  // 非法 sessionId
+  const badGet = await callHandler(recordRoute, makeReq({ method: 'GET', url: '/nightcord-at-25/record?sessionId=bad%20id' }));
+  assert.equal(badGet.statusCode, 400);
+  assert.equal(badGet.json().error, 'bad_session');
+
+  // stop：无进行中 turn 返回 stopped:false
+  const stopped = await callHandler(stopRoute, makeReq({ method: 'POST', body: { sessionId } }));
+  assert.equal(stopped.statusCode, 200);
+  assert.equal(stopped.json().stopped, false);
+
+  // DELETE 往返
+  const del = await callHandler(recordRoute, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(del.statusCode, 200);
+  assert.equal(del.json().deleted, true);
+  const delAgain = await callHandler(recordRoute, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(delAgain.json().deleted, false);
+  const after = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(after.json().record, null);
+});
+
+test('DELETE /record 在 turn 进行中返回 409 busy', async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { ctx, routes } = makeCtx({
+    streamFactory: () => ({
+      async *[Symbol.asyncIterator]() {
+        await gate;
+        yield { type: 'text-delta', text: '好了' };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      },
+    }),
+  });
+  const sessionId = `route-busy-${Date.now()}`;
+  apply(ctx, {});
+  const turnRoute = routes.get('/nightcord-at-25/turn');
+  const recordRoute = routes.get('/nightcord-at-25/record');
+  const stopRoute = routes.get('/nightcord-at-25/stop');
+
+  const started = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId, text: '在吗' } }));
+  assert.equal(started.statusCode, 202);
+
+  const del = await callHandler(recordRoute, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(del.statusCode, 409);
+  assert.equal(del.json().error, 'busy');
+
+  const stop = await callHandler(stopRoute, makeReq({ method: 'POST', body: { sessionId } }));
+  assert.equal(stop.json().stopped, true);
+
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 120));
+});
+
+/* ---------------- hub 与 SSE ---------------- */
+
+test('createHub：按 sessionId 路由、剥离 sessionId、seq 单调递增', () => {
+  const hub = createHub();
+  const a = [];
+  const b = [];
+  const offA = hub.subscribe('sa', (event, payload) => a.push([event, payload]));
+  hub.subscribe('sb', (event, payload) => b.push([event, payload]));
+
+  hub.emit('typing', { sessionId: 'sa', speaker: 'ena' });
+  hub.emit('line', { sessionId: 'sa', turnId: 't1', round: 1, line: { speaker: 'ena', text: '嗯' } });
+  hub.emit('turn', { sessionId: 'sb', turnId: 't9', status: 'done', reason: null });
+  hub.emit('turn', { sessionId: 'nobody', turnId: 't2', status: 'done', reason: null });
+
+  assert.equal(a.length, 2);
+  assert.equal(a[0][0], 'typing');
+  assert.deepEqual(a[0][1], { speaker: 'ena', seq: 1 });
+  assert.equal('sessionId' in a[0][1], false);
+  assert.equal(a[1][1].seq, 2);
+  assert.equal(b.length, 1);
+  assert.equal(b[0][1].seq, 3);
+  assert.equal('sessionId' in b[0][1], false);
+
+  offA();
+  hub.emit('typing', { sessionId: 'sa', speaker: 'kanade' });
+  assert.equal(a.length, 2);
+  assert.equal(b.length, 1);
+});
+
+test('SSE /events：首帧 hello，事件顺序与剥离 sessionId，断连清理', async () => {
+  const { ctx, routes } = makeCtx();
+  const sessionId = `sse-${Date.now()}`;
+  const hub = createHub();
+  const fakeOrchestrator = {
+    startTurn() { return { turnId: 't1' }; },
+    stopTurn() { return false; },
+    isRunning: () => false,
+    dispose() {},
+  };
+  const store = {
+    validateSessionId: (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id),
+    loadRecord: () => ({ record: null, fresh: true }),
+    deleteRecord: () => false,
+    fingerprintOf: () => null,
+  };
+  void ctx;
+  const webRoutes = new Map();
+  const rctx = { webServer: { register: (r) => { webRoutes.set(r.path, r); return () => webRoutes.delete(r.path); } } };
+  const dispose = registerRoutes(rctx, { orchestrator: fakeOrchestrator, config: { enabled: true }, store, hub });
+
+  const eventsRoute = webRoutes.get('/nightcord-at-25/events');
+  assert.ok(eventsRoute && typeof eventsRoute.resource === 'function');
+
+  // 非法 sessionId → 400
+  const bad = eventsRoute.resource({ url: '/nightcord-at-25/events?sessionId=..%2Fx', signal: new AbortController().signal });
+  assert.equal(bad.status, 400);
+
+  const controller = new AbortController();
+  const response = eventsRoute.resource({ url: `/nightcord-at-25/events?sessionId=${sessionId}`, signal: controller.signal });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/event-stream; charset=utf-8');
+  assert.equal(response.headers.get('cache-control'), 'no-cache, no-transform');
+
+  const reader = response.body.getReader();
+  const hello = await readSseFrame(reader);
+  assert.match(hello, /^id: \d+\nevent: hello\ndata: \{.*"running":false.*\}\n\n$/);
+
+  hub.emit('typing', { sessionId, speaker: 'ena' });
+  hub.emit('line', { sessionId, turnId: 't1', round: 1, line: { speaker: 'ena', text: '嗯' } });
+  hub.emit('turn', { sessionId, turnId: 't1', status: 'done', reason: null });
+
+  const f1 = await readSseFrame(reader);
+  const f2 = await readSseFrame(reader);
+  const f3 = await readSseFrame(reader);
+  assert.match(f1, /event: typing\ndata: \{.*"speaker":"ena".*"seq":\d+.*\}/);
+  assert.match(f2, /event: line\n/);
+  assert.match(f3, /event: turn\ndata: \{.*"status":"done".*"reason":null.*\}/);
+  for (const frame of [f1, f2, f3]) {
+    assert.equal(frame.includes('"sessionId"'), false, 'SSE 事件必须剥离 sessionId');
+  }
+  const seqOf = (frame) => Number(JSON.parse(frame.split('data: ')[1]).seq);
+  assert.ok(seqOf(f1) < seqOf(f2) && seqOf(f2) < seqOf(f3));
+
+  // 断连：abort 后 hub 不再保留订阅者
+  controller.abort();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  hub.emit('typing', { sessionId, speaker: 'kanade' });
+  // 已关闭的流不应再吐出数据
+  const after = await reader.read();
+  assert.equal(after.done, true);
+
+  dispose();
+  assert.equal(webRoutes.size, 0);
+});
