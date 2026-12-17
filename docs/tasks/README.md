@@ -23,7 +23,7 @@
 | [T00](T00-m0-spike.md) | M0 技术验证 spike（触发/面板/SSE/模型/延迟） | M0 | — | 1 d | 🟡 源码核对完成，真机清单待用户（见 `notes/T00-spike.md` §B） |
 | [T01](T01-host-store.md) | 宿主存储模块 `store.js` | M2 | — | 0.4 d | ✅ 2026-12-17 |
 | [T02](T02-character-cards.md) | 4 张精简人格卡 + 房间规则 + 说法池 `cards.js` | M2 | — | 0.5 d | ✅ 2026-12-17 |
-| [T03](T03-prompt-parse.md) | prompt 组装 + 输出解析/截断 `prompt.js` | M2 | T02 | 0.4 d | ⬜ 待开始 |
+| [T03](T03-prompt-parse.md) | prompt 组装 + 输出解析/截断 `prompt.js` | M2 | T02 | 0.4 d | ✅ 2026-12-17 |
 | [T04](T04-orchestrator.md) | 严格串行编排器 `orchestrator.js` | M2 | T01, T03 | 0.6 d | ⬜ 待开始 |
 | [T05](T05-host-routes-entry.md) | 宿主入口 `index.js` + 路由 `routes.js` + 模型调用 | M2 | T00, T04 | 0.5 d | ⬜ 待开始 |
 | [T06](T06-client-trigger.md) | 客户端触发 watcher（订阅式进入/退出/开关） | M3 | T00 | 0.4 d | ⬜ 待开始 |

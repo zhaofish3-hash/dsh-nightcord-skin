@@ -1,6 +1,6 @@
 # T04 · 严格串行编排器 `orchestrator.js`
 
-> 状态：⬜ 待开始 ｜ 阶段：M2 ｜ 依赖：T01（store）、T03（prompt） ｜ 预估：0.6 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M2 ｜ 依赖：T01（store）、T03（prompt） ｜ 预估：0.6 d
 > 产出：`plugin/src/host/orchestrator.js`、`tools/test_nightcord_orchestrator.mjs`
 
 ## 背景
