@@ -1,6 +1,6 @@
 # T08 · 客户端数据层 `store-client.js`
 
-> 状态：⬜ 待开始 ｜ 阶段：M3 ｜ 依赖：T05（HTTP/SSE 契约）、T06（`NC` 命名空间与 attach/detach 调用）、T07（page API） ｜ 预估：0.4 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M3 ｜ 依赖：T05（HTTP/SSE 契约）、T06（`NC` 命名空间与 attach/detach 调用）、T07（page API） ｜ 预估：0.4 d
 > 产出：`plugin/src/client/store-client.js`、`tools/test_nightcord_store_client.mjs`
 
 ## 背景
