@@ -161,4 +161,4 @@ git log --oneline origin/main..HEAD     # 我有而远端没有的
 `tools/probe-plugin/` 是仓库里的开发探针源码（已跟踪），随仓库推送没问题；它不会进 `plugin/` 的 npm 包或 `dist/*.zip`。你本机 profile 里安装的探针用 `pwsh -File tools/probe_uninstall.ps1` 卸载（不涉及仓库）。
 
 **Q：推送后 npm 还没发，用户装到的是什么？**
-npm 上仍是旧版本（当前 latest 为 1.1.0）；`dsh plugin add dsh-skin-nightcord-at-25` 只会拿到 npm 已发布的版本。要让用户拿到 1.2.0，需要按 `docs/npm-publish.md` 执行 `npm publish`。
+npm 上仍是旧版本（实测 `npm view dsh-skin-nightcord-at-25 version` → **1.0.2**，1.1.0 并未发到 npm，README 里“已发布”是旧口径）；`dsh plugin add dsh-skin-nightcord-at-25` 只会拿到 npm 已发布的 1.0.2。要让用户拿到 1.2.0（含 1.1.0 夜聊室 + 1.2.0 白Miku），需要按 `docs/npm-publish.md` 执行 `npm publish`，发布说明里应同时列出 1.1.0 与 1.2.0 的变更。

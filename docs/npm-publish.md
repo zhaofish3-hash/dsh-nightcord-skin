@@ -1,7 +1,7 @@
 # npm 发版指南（`dsh-skin-nightcord-at-25` · 1.2.0 更新包）
 
 > 包名：`dsh-skin-nightcord-at-25` · 仓库：`D:/remove/dsh-nightcord-skin` · 发布目录：`plugin/`
-> registry：`https://registry.npmjs.org/` · 当前已发布：`1.1.0`（README 已记录）· 本次目标：`1.2.0`
+> registry：`https://registry.npmjs.org/` · **npm 当前 latest：`1.0.2`**（实测 `npm view`；1.1.0 未发到 npm，README 的“已发布”是旧口径）· 本次目标：`1.2.0`（一次性覆盖 1.1.0 夜聊室 + 1.2.0 白Miku，发布说明请合并两版 CHANGELOG）
 > 最后更新：2026-12-18
 
 ---
@@ -109,6 +109,7 @@ npm pack --dry-run
 - **不应包含**：`node_modules/`、`tools/`（含 `probe-plugin`）、`dist/`、`shots/`、`*.test.*`、`plugin/package.json.bak*`；
 - 条目数参考：1.1.0 时 59 个文件（4.8 MB package / 9.3 MB unpacked）；1.2.0 会多出若干 host/client 源与 docs。
 - 包内版本：`npm pack --dry-run` 输出 `dsh-skin-nightcord-at-25@1.2.0`；`client.js` 里 `PLUGIN_VERSION = "1.2.0"`。
+- 由于 npm 上从 1.0.2 直接跳到 1.2.0，发布说明 / GitHub Release 正文请同时写清 1.1.0（夜聊室+桌宠）与 1.2.0（白Miku 独立 Agent+增强）的变更。
 
 ---
 
@@ -183,7 +184,7 @@ GitHub Release 可上传 `dist/nightcord-at-25-plugin-v1.2.0.zip`（与 npm 包�
   npm deprecate dsh-skin-nightcord-at-25@1.2.0 "1.2.0 有已知问题，请升级到 1.2.1"
   ```
   然后修代码、升版本到 `1.2.1` 重新走 §1–§5。
-- `npm dist-tag add dsh-skin-nightcord-at-25@1.1.0 latest` 可把 `latest` 指回旧版（旧版仍可安装），但已安装用户不会自动回退，仍需 `deprecate` 提示。
+- `npm dist-tag add dsh-skin-nightcord-at-25@1.0.2 latest` 可把 `latest` 指回旧版（旧版仍可安装），但已安装用户不会自动回退，仍需 `deprecate` 提示。
 
 ---
 
