@@ -215,9 +215,9 @@
 }
 
 .nc-root .nc-header-icon {
-  width: 27px;
+  width: 24px;
   height: 24px;
-  flex: 0 0 27px;
+  flex: 0 0 24px;
   object-fit: contain;
 }
 

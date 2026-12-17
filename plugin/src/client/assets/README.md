@@ -9,7 +9,7 @@
 | `avatar-mafuyu.png` | `discord-clone.html` 的 `AV.m_yuki`（yuki / 朝比奈真冬） | 76×76 PNG | 9428 |
 | `avatar-ena.png` | `discord-clone.html` 的 `AV.m_enana`（えななん / 东云绘名） | 76×76 PNG | 11218 |
 | `avatar-mizuki.png` | `discord-clone.html` 的 `AV.m_amia`（Amia / 晓山瑞希） | 76×76 PNG | 9933 |
-| `channel.svg` | 本仓库自绘（月牙 + 音符母题） | 64×64 SVG | 707 |
+| `channel.svg` | 本仓库自绘（纯白开口月牙 + 两眼点；几何按参考稿 `m_k`（= `avatar-kanade.png`，76×76 **完整**月牙）双圆拟合，开口余量 0.5 px，尖角落在其右侧实际断开处，IoU 0.9274；整圆落在 64 视口内不裁切） | 64×64 SVG | 780 |
 
 - 头像文件名与构建脚本 `tools/build_plugin.py` 的 `ASSET_ORDER` 对齐：`avatar-<id>.png` → `NIGHTCORD_ASSETS['avatar:<id>']`；`channel.svg` → `NIGHTCORD_ASSETS.channel`。
 - 构建期按固定顺序内联为 data URL 写进 `plugin/client.js`；源码目录里图片由 `page.js` 通过 `NC.ASSETS.avatar(id)` 设置 `img.src`，`page.css` 不引用图片。

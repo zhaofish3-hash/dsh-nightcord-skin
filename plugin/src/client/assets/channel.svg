@@ -1,13 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="nightcord">
-  <defs>
-    <linearGradient id="ncg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#b9a7ff"/>
-      <stop offset="1" stop-color="#7c6bd6"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="#2b2740"/>
-  <path d="M42.5 13.5a17.5 17.5 0 1 0 8.2 29.6A15 15 0 0 1 42.5 13.5z" fill="url(#ncg)"/>
-  <circle cx="24" cy="43" r="4.2" fill="#b9a7ff"/>
-  <path d="M28 43V25.5l11-2.6V40" fill="none" stroke="#b9a7ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="35" cy="40" r="4.2" fill="#b9a7ff"/>
+  <!-- 开口月牙：外圆（r30，圆心 32,32，四周留 2，整圆在视口内不裁切）减去内圆（越出外圆 → 右侧开口、上下尖角）。
+       几何取自参考稿 m_k（= avatar-kanade.png，76×76 完整月牙）双圆拟合，尖角落在其右侧实际断开处，IoU 0.9274。
+       两眼点落在内圆暗区内。设计目标：23px（侧栏胶囊）/ 24px（聊天区头部）下轮廓清晰。 -->
+  <path fill="#ffffff" d="M60.54 22.74A30.00 30.00 0 1 0 59.97 42.84A22.44 22.44 0 1 1 60.54 22.74Z"/>
+  <circle cx="31.44" cy="32.05" r="3.85" fill="#ffffff"/>
+  <circle cx="47.68" cy="32.07" r="3.72" fill="#ffffff"/>
 </svg>
