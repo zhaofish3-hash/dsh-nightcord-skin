@@ -49,6 +49,15 @@ jobs:
       - name: 插件运行时契约（6 场景）
         run: node --test tools/test_plugin_runtime.mjs
 
+      - name: 夜聊宿主测试（9 个模块）
+        run: node --test tools/test_nightcord_host.mjs
+
+      - name: 夜聊客户端与桌宠调度器测试（6 个模块）
+        run: node --test tools/test_nightcord_client.mjs
+
+      - name: 桌宠 bundle 完整性
+        run: node tools/verify_pet_bundle.mjs
+
       # install.ps1 是双击入口，语法错会让安装包在用户机器上「一闪就过」。
       # ubuntu-latest 自带 pwsh，只解析不执行。
       - name: 安装脚本语法（install.ps1）

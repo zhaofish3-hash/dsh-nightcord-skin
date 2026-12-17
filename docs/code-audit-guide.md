@@ -91,7 +91,7 @@ git describe --tags --always
 
 1. 读 `plugin/package.json`、`plugin/index.js`，搞清楚宿主拿到什么、注入什么、什么时候返回空操作。
 2. 扫 `tools/build_plugin.py` 头部注释与拼接列表，弄清客户端产物的组成部分和注入点（`PLUGIN_VERSION`、`NIGHTCORD_CSS`、`NIGHTCORD_ASSETS`、pet bundle 位置）。
-3. 用几句话写出**实际**架构：宿主侧有哪些对象、谁调谁、共享状态放哪；客户端怎么分四个文件；SSE 和轮询如何切换。
+3. 用几句话写出**实际**架构：宿主侧有哪些对象、谁调谁、共享状态放哪；客户端怎么分五个文件（trigger / store-client / page / miku-menu / miku-bubble）；SSE 和轮询如何切换。
 4. 再对比 `README.zh.md`、`plugin/docs/DETAIL.md`、`docs/v1.2-miku-agent-plan.md` 的说法。差异本身就是审计材料（文档可能滞后，也可能是实现偏差）。
 
 ### 4.2 追五条主链路（从入口到落盘/上屏，再走异常）

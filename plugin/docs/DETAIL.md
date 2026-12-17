@@ -38,12 +38,12 @@
 
 ## 1.2.0 新增：白初音独立 Agent 与夜聊室增强
 
-- **白初音独立 Agent**：插件启动时创建独立会话 `miku-nightcord-at-25`（侧栏可见，带标准 preset 与全部工具）；人设来自 25时初音未来角色卡，并注入本地记忆。模型默认跟随 DSH，可在设置里用 `mikuModel`（`provider:model` / `provider/model`）指定。
-- **桌宠气泡对话**：单击桌宠打开独立输入气泡，Enter 发送、Shift+Enter 换行、Esc/外部点击关闭；回复显示在跟随桌宠的说话气泡里（思考中有提示）。这是私聊：不写入夜聊记录，也不进入四人的上下文。
-- **点名插话**：公开夜聊里消息提到白初音（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）时，她先插一句，再由四人照常回应；私聊内容对四人不可见，但白初音带最近 12 条公开台词作上下文，不主动插话。
-- **本地记忆**：每轮对话成功后自动把「用户 → 白初音」的摘要追加到 `<DSH_HOME>/nightcord-at-25/miku/memory.md`（≤8000 字，超出裁剪）；`mikuAutoMemory` 可关；`GET /nightcord-at-25/miku/memory` 可读。清空会话（`POST /nightcord-at-25/miku/reset`）不会删除记忆。
-- **知识库总结**：`POST /nightcord-at-25/miku/summarize`、私聊里说「总结一下这次聊天」等，或桌宠右键菜单「总结本次聊天到知识库」→ 白初音把公开夜聊整理成 Markdown 写进知识库「Nightcord 夜聊总结」（可用 `mikuKnowledgeBase` 改名，不存在会自动建库；白初音生成失败时用本地模板兜底）。
-- **桌宠右键菜单**：插件开关（夜聊室 / 桌宠 / 清空自动备份 / 白初音自动记忆 / 危机关怀）、成员在线开关、白初音快捷动作（清空会话 / 总结 / 模型设置）、桌宠重置位置 / 缩放 / 透明度 / 诊断。
+- **白初音独立 Agent**：插件启动时创建独立会话 `miku-nightcord-at-25`（侧栏可见，带标准 preset 与全部工具）；人设来自 25时初音未来角色卡，并注入本地记忆。模型默认跟随 DSH，可在设置里用 `mikuModel`（`provider:model` / `provider/model`）指定；只影响之后新建/重建的会话，`GET /miku/status` 用 `model` / `pendingModel` / `modelPending` 标出当前与待生效，清空白Miku 会话（重读最新设置）或重载插件后生效。
+- **桌宠气泡对话**：单击桌宠打开独立输入气泡，Enter 发送、Shift+Enter 换行、Esc/外部点击关闭；回复显示在跟随桌宠的说话气泡里（思考中有提示）。这是私聊：不写入夜聊记录，也不进入四人的上下文。输入与总结只在当前夜聊室内可用：离开面板会清掉旧 sessionId 并禁用，避免拿旧会话的公开历史/通道。SSE 断线会持续退避重连（500→1000→…→30000ms 上限），断线清思考态并提示，重连前拒绝发送。
+- **点名插话**：公开夜聊里消息提到白初音（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）时，她先插一句，再由四人照常回应；私聊内容对四人不可见，但白初音带最近 12 条公开台词作上下文，不主动插话。插话计入整轮 90s 预算；`stop` 或插话超时通过 signal 取消白初音这一轮，迟到事件不再推公开气泡或写记忆。
+- **本地记忆**：每轮对话成功后自动把「用户 → 白初音」的摘要追加到 `<DSH_HOME>/nightcord-at-25/miku/memory.md`（保存上限 8000 字，超出从最旧行裁剪）；注入人设时共用同一上限，取文件末尾最新的完整行（不切半行、不取最旧头部）；`mikuAutoMemory` 可关；`GET /nightcord-at-25/miku/memory` 可读。清空会话（`POST /nightcord-at-25/miku/reset`）不会删除记忆。
+- **知识库总结**：`POST /nightcord-at-25/miku/summarize`、私聊里说「总结一下这次聊天」等，或桌宠右键菜单「总结本次聊天到知识库」→ 白初音把公开夜聊整理成 Markdown 写进知识库「Nightcord 夜聊总结」（可用 `mikuKnowledgeBase` 改名，不存在会自动建库；白初音生成失败时用本地模板兜底）。长会话只取最新一段（transcript 上限 12000 字、落库正文上限 16000 字）；被省略的内容会在 prompt、模板和正文里写明，不做全量分块摘要。
+- **桌宠右键菜单**：插件开关（夜聊室 / 桌宠 / 清空自动备份 / 白初音自动记忆 / 危机关怀）、成员在线开关、白初音快捷动作（清空会话 / 总结 / 模型设置）、桌宠重置位置 / 缩放 / 透明度 / 诊断。白Miku 正在回复或有排队回合时清空会返回 `409 busy`（稍后再试）且不打断当前回合。
 - **网名、在线开关与用户资料**：消息头显示网名 K（奏）/ 雪（真冬）/ enana（绘名）/ Amia（瑞希）；点侧栏成员可切换上线/下线（离线不参与轮次，全部离线禁止发送）；用户消息头默认取 DSH 账号资料，可用 `localStorage['nightcord-at-25:user']` 覆盖（`NC.page.setUserProfile`）。
 - **危机关怀（默认关）**：`crisisCare` 默认 `false`，关闭时房间规则只注入前 4 条，人设与指令不提 `[CARE]`/跳出扮演；开启后恢复第 5 条与 `[CARE]` 指令，白初音也追加关怀规则。可在右键菜单或设置里切换，下一轮生效。
 - **运行时设置**：`<DSH_HOME>/nightcord-at-25/settings.json`，经 `GET|POST /nightcord-at-25/settings` 读写（也由右键菜单切换），优先级高于 `cordis.patch.yml`。9 个键：`nightcordChat`（默认 true）、`whiteMikuPet`（true）、`backupOnClear`（true）、`mikuAutoMemory`（true）、`crisisCare`（false）、`mikuModel`（`''`，跟随 DSH 默认）、`mikuKnowledgeBase`（`Nightcord 夜聊总结`）、`petScale`（1，范围 0.6–1.6）、`petOpacity`（1，范围 0.2–1）。

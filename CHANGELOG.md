@@ -4,6 +4,22 @@
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
+## 未发布 — 2026-12-18（v1.2.0 审计修复）
+
+> 版本号未变（仍是 `1.2.0`），未发 npm / tag / zip，改动只在本地 `main`。
+
+- **记忆注入取反修正**：`readMikuMemory` 不再取最旧的前 4000 字；注入与存储共用 8000 字上限，超限时取文件末尾最新的完整行（不切半行）。旧测试写死错误方向，已改成带编号的多行样本断言。
+- **知识库总结有界**：只取最新一段 transcript（上限 12000 字）并提示省略较早内容；模型结果与本地模板兜底都夹到落库正文上限 16000 字，截断附说明；结果增加 `omittedEntries` / `truncated`。
+- **白Miku 回合归属与 reset 竞态**：reset/暂停期间有排队回合或正在回复时返回 `busy`（HTTP 409），零副作用；reset 递增 generation，`assistant-stream` 只接收本轮 agent 实例的帧，迟到的 committed 帧不再推气泡、写记忆或改状态；宿主恢复的 adopted 会话没有可靠 dispose 时 `reset` 明确返回 `reset_unsupported`。
+- **点名插话可取消**：`sayAndWait` 新增内部可选 `signal`；`stop` 或插话超时会立即中止该轮并调用 `agent.cancel`，不给已放弃的回合补公开气泡；插话耗时计入整轮 90s 预算，单次模型调用超时也按剩余预算收紧，不再重置 deadline。
+- **离开夜聊室不再串会话**：`NC.client.detach()` 清掉旧 `sessionId`；气泡输入与右键总结在无当前夜聊会话时禁用并提示，不再把旧 A 的公开历史当作 B 的上下文；气泡不再回退读取静态 opts.sessionId。
+- **气泡 SSE 可恢复**：重试改为 500→1000→2000→4000→8000→16000→30000ms 后持续每 30s 重试，收到 hello 才归零；断线清掉思考态并显示重连提示，连接未就绪时拒绝发送；收到 hello 后清重连提示。
+- **模型配置同源**：`index.js` 把白名单的 `provider` / `model` / `reasoningEffort` 同时交给 `createCallModel` 与 `registerRoutes`，`/turn` 的 `resolveModel` 门禁不再在只有 cordis 显式模型时误报 503 `no_model`。
+- **mikuModel 生效时机说清楚**：`ensureAgent` 用实时 `getSettings()` 重建；`status` 加 `pendingModel` / `modelPending`；菜单读取 `/miku/status`，显示「当前 → 待重置」，保存文案改为「清空白Miku 会话或重载插件后生效」；补齐菜单默认值缺失的 `mikuKnowledgeBase` 并与宿主 `DEFAULTS` 做 parity 断言。
+- **门禁接线**：CI 增加 `test_nightcord_host.mjs`、`test_nightcord_client.mjs`、`verify_pet_bundle.mjs`；`prepublishOnly` 增加 bundle 校验与 `build_plugin.py --check`。两个汇总测试头注释同步为九组 / 六组。
+- **桌宠构建不再写回源文件**：`plugin/src/pet/build.mjs` 用 rolldown `transform.define` 在构建期注入时长，不再覆盖 `pet-core.js`；model3.json 默认只读，仅显式 `--write-manifest` 才重新生成。
+- **文档/注释对齐**：`miku-bubble.js` 注释明确 250ms 自调度 setTimeout（不是无轮询）；README / DETAIL 更新记忆双向上限、模型生效时机、SSE、总结预算；审计指南「客户端四个文件」改为五个。
+
 ## 1.2.0 — 2026-12-18（白初音独立 Agent + 夜聊室增强）
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。

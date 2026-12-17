@@ -72,7 +72,7 @@
     "access": "public"
   },
   "scripts": {
-    "prepublishOnly": "node --test ../tools/test_nightcord_host.mjs && node --test ../tools/test_nightcord_client.mjs && node --test ../tools/test_plugin_runtime.mjs"
+    "prepublishOnly": "node --test ../tools/test_nightcord_host.mjs && node --test ../tools/test_nightcord_client.mjs && node --test ../tools/test_plugin_runtime.mjs && node ../tools/verify_pet_bundle.mjs && python ../tools/build_plugin.py --check"
   },
   "devDependencies": {
     "@sekai-world/pixi-live2d-display-mulmotion": "^0.5.1",

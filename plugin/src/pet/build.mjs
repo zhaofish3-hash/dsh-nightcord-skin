@@ -13,6 +13,7 @@
  * 用法（在 plugin/ 下）：
  *   npm install            # 首次或依赖丢失时（devDependencies: pixi.js / live2d-display / rolldown）
  *   node src/pet/build.mjs
+ *   node src/pet/build.mjs --write-manifest   # 显式重新生成 model3.json（默认只读，不写源文件）
  * 说明：本仓库没有 node_modules 时，会回退到本机 `D:/wp2/node_modules/rolldown`（与桌宠项目一致）。
  */
 import fs from 'node:fs';
@@ -54,40 +55,37 @@ const banner = `/*!
  */
 `;
 
-// ── 1. 注入时长表（rolldown 不支持 define）────────────────────
+// ── 1. 注入时长表（构建期 define，只改传给 rolldown 的代码，不写回源文件）──
 const srcPath = path.join(here, 'pet-core.js');
 const original = fs.readFileSync(srcPath, 'utf8');
 if (!original.includes('__DURATIONS__')) {
   throw new Error('src/pet/pet-core.js 里找不到 __DURATIONS__ 占位符');
 }
-fs.writeFileSync(srcPath, original.replace('__DURATIONS__', JSON.stringify(durations)));
+const durationsDefine = JSON.stringify(durations);
 
-// ── 2. 生成模型清单（model3.json 已随仓库提交，重建时保持一致）──
-const manifest = buildManifest();
-fs.writeFileSync(
-  path.join(modelDir, 'v2_21miku_night_t01.model3.json'),
-  JSON.stringify(manifest, null, 2) + '\n',
-);
+// ── 2. 模型清单是受版本控制的输入：默认不重写；确实要更新时显式加 --write-manifest ──
+if (process.argv.includes('--write-manifest')) {
+  const manifest = buildManifest();
+  fs.writeFileSync(
+    path.join(modelDir, 'v2_21miku_night_t01.model3.json'),
+    JSON.stringify(manifest, null, 2) + '\n',
+  );
+}
 
 // ── 3. 打包（入口 register.js，导出 mountWhiteMikuPet）──────────
-let result;
-try {
-  result = await build({
-    input: path.join(here, 'register.js'),
-    output: {
-      file: outFile,
-      format: 'iife',
-      banner,
-      name: 'WhiteMikuPet',
-      globals: { live2dcubismcore: 'Live2DCubismCore' },
-    },
-    external: ['live2dcubismcore'],
-    platform: 'browser',
-  });
-} finally {
-  // 还原源文件，保持工作区干净
-  fs.writeFileSync(srcPath, original);
-}
+const result = await build({
+  input: path.join(here, 'register.js'),
+  transform: { define: { __DURATIONS__: durationsDefine } },
+  output: {
+    file: outFile,
+    format: 'iife',
+    banner,
+    name: 'WhiteMikuPet',
+    globals: { live2dcubismcore: 'Live2DCubismCore' },
+  },
+  external: ['live2dcubismcore'],
+  platform: 'browser',
+});
 
 // ── 4. Cubism Core 原样内联到头部（IIFE 之外）──────────────────
 const core = fs.readFileSync(cubismCore, 'utf8');
