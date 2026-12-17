@@ -101,6 +101,11 @@ export function apply(ctx, config = {}) {
         return effective;
       }
     };
+    // 模型路由只取显式白名单字段：夜聊门禁（/turn 的 resolveModel）与真实调用必须看同一份配置
+    const modelConfig = {};
+    for (const key of ['provider', 'model', 'reasoningEffort']) {
+      if (typeof cfg[key] === 'string' && cfg[key]) modelConfig[key] = cfg[key];
+    }
     if (nightcordEnabled) {
       try {
         mikuAgent = createMikuAgent({
@@ -128,7 +133,7 @@ export function apply(ctx, config = {}) {
         console.warn(`[${PLUGIN_ID}] 白Miku 总结初始化失败（总结降级为不可用）`, err);
         mikuSummary = null;
       }
-      const callModel = createCallModel(ctx, { config: { ...cfg, ...effective } });
+      const callModel = createCallModel(ctx, { config: modelConfig });
       orchestrator = createOrchestrator({
         store,
         callModel,
@@ -147,6 +152,7 @@ export function apply(ctx, config = {}) {
         backupOnClear,
         settings: effective,
         cordisConfig: cfg,
+        ...modelConfig,
       },
       store,
       hub,

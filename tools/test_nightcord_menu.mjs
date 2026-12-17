@@ -48,8 +48,9 @@ test('源码约束：无 import/export、无根绝对 fetch、无 EventSource、
   assert.equal(/^(?:document|window)\./m.test(SOURCE), false, '顶层不得访问 document/window');
 });
 
-test('NC.menu 导出挂载函数与纯逻辑函数', () => {
+test('NC.menu 导出挂载函数与纯逻辑函数；客户端默认值与宿主 settings.DEFAULTS 完全一致', async () => {
   const menu = loadMenu();
+  const { DEFAULTS } = await import('../plugin/src/host/settings.js');
   assert.equal(typeof menu.mount, 'function');
   assert.equal(typeof menu.cycleScale, 'function');
   assert.equal(typeof menu.cycleOpacity, 'function');
@@ -63,9 +64,11 @@ test('NC.menu 导出挂载函数与纯逻辑函数', () => {
     mikuAutoMemory: true,
     crisisCare: false,
     mikuModel: '',
+    mikuKnowledgeBase: 'Nightcord 夜聊总结',
     petScale: 1,
     petOpacity: 1,
   });
+  assert.deepEqual(plain({ ...menu.defaults }), { ...DEFAULTS });
 });
 
 test('缩放循环：1 → 1.2 → 0.8 → 1；未知值回到 1.2', () => {
@@ -159,6 +162,18 @@ test('菜单四组构建：插件开关 / 成员在线 / 白Miku 快捷动作 / 
   const custom = plain(menu.sections({ settings: { mikuModel: 'deepseek-chat' } }));
   assert.equal(custom[2].items[2].label, '模型：deepseek-chat');
   assert.deepEqual(custom[1].items.map((i) => i.checked), [true, true, true, true]);
+
+  // 有 /miku/status 时优先显示实际运行模型；已保存未重建时标「待重置」
+  const running = plain(menu.sections({
+    settings: { mikuModel: 'p:m2' },
+    mikuStatus: { model: { provider: 'p', model: 'm1' }, pendingModel: { provider: 'p', model: 'm2' }, modelPending: true },
+  }));
+  assert.equal(running[2].items[2].label, '模型：p:m1 → p:m2（待重置）');
+  const settled = plain(menu.sections({
+    settings: { mikuModel: 'p:m2' },
+    mikuStatus: { model: { provider: 'p', model: 'm2' }, pendingModel: { provider: 'p', model: 'm2' }, modelPending: false },
+  }));
+  assert.equal(settled[2].items[2].label, '模型：p:m2');
 });
 
 /* ---------------- 挂载与白Miku 快捷动作（v1.2 P6） ---------------- */
@@ -288,6 +303,7 @@ function makeFakeMenuEnv({ fetchHandler, sessionId = 'sess-1', promptValue = nul
     whiteMikuPet: true,
     backupOnClear: true,
     mikuAutoMemory: true,
+    crisisCare: false,
     mikuModel: '',
     mikuKnowledgeBase: 'Nightcord 夜聊总结',
     petScale: 1,
@@ -481,7 +497,7 @@ test('右键菜单：模型 → window.prompt 输入 provider:model → POST /se
     const posts = env.requests.filter((r) => r.url.endsWith('/nightcord-at-25/settings') && r.method === 'POST');
     assert.equal(posts.length, 1);
     assert.deepEqual(posts[0].body, { mikuModel: 'deepseek-account:deepseek-flash' });
-    assert.equal(env.statusText(), '模型已保存（下次生效/需重载）');
+    assert.equal(env.statusText(), '模型已保存；清空白Miku 会话或重载插件后生效');
     dispose();
   }
   {
@@ -496,4 +512,63 @@ test('右键菜单：模型 → window.prompt 输入 provider:model → POST /se
     assert.equal(env.requests.some((r) => r.url.endsWith('/nightcord-at-25/settings') && r.method === 'POST'), false);
     dispose();
   }
+});
+
+test('右键菜单打开时读取 /miku/status：实际模型与待生效模型都显示，保存/重置后刷新状态', async () => {
+  let savedModel = '';
+  let liveModel = { provider: 'deepseek-account', model: 'deepseek-flash' };
+  const env = makeFakeMenuEnv({
+    promptValue: 'deepseek-account:deepseek-pro',
+    fetchHandler: (req) => {
+      if (req.url.endsWith('/nightcord-at-25/miku/status')) {
+        const desired = savedModel
+          ? { provider: 'deepseek-account', model: savedModel.split(':')[1] || savedModel }
+          : liveModel;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ready: true,
+            model: liveModel,
+            pendingModel: desired,
+            modelPending: desired.provider !== liveModel.provider || desired.model !== liveModel.model,
+          }),
+        };
+      }
+      if (req.url.endsWith('/nightcord-at-25/settings') && req.method === 'POST') {
+        savedModel = req.body.mikuModel;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ settings: req.body, effective: { ...env.defaults, mikuModel: savedModel } }),
+        };
+      }
+      if (req.url.endsWith('/nightcord-at-25/miku/reset') && req.method === 'POST') {
+        liveModel = { provider: 'deepseek-account', model: savedModel.split(':')[1] || savedModel };
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      return undefined;
+    },
+  });
+  const dispose = env.menu.mount({}, (id) => id);
+  await flushMenu();
+  env.openMenu();
+  await flushMenu();
+  assert.equal(env.findButton('miku:model').textContent, '模型：deepseek-account:deepseek-flash');
+  const statusGets = env.requests.filter((r) => r.url.endsWith('/miku/status') && r.method === 'GET');
+  assert.equal(statusGets.length, 1, '打开菜单应读取一次 /miku/status');
+
+  env.findButton('miku:model').click();
+  await flushMenu();
+  assert.equal(
+    env.findButton('miku:model').textContent,
+    '模型：deepseek-account:deepseek-flash → deepseek-account:deepseek-pro（待重置）',
+  );
+  assert.equal(env.statusText(), '模型已保存；清空白Miku 会话或重载插件后生效');
+
+  env.findButton('miku:clearSession').click();
+  await flushMenu();
+  assert.equal(env.findButton('miku:model').textContent, '模型：deepseek-account:deepseek-pro');
+  assert.equal(env.statusText(), '已清空白Miku会话');
+  dispose();
 });

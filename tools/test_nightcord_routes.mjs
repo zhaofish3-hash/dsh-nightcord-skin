@@ -114,7 +114,7 @@ function makeStream(chunks) {
   };
 }
 
-function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' }, streamFactory, info, account } = {}) {
+function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' }, streamFactory, info, account, noDefaultModel = false } = {}) {
   const routes = new Map();
   const registerCalls = [];
   const ctx = {
@@ -141,6 +141,7 @@ function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' },
     llmCalls: [],
     get(name) {
       if (name === 'agentDefaultModel') {
+        if (noDefaultModel) return undefined;
         return { currentSelection: () => selection };
       }
       if (name === 'deepseekAccount') return account;
@@ -445,6 +446,28 @@ test('POST /turn：202 → 二次 409；坏 JSON / 非法 sessionId / 空文本 
   );
   assert.equal(noModel.statusCode, 503);
   assert.equal(noModel.json().error, 'no_model');
+});
+
+test('apply：无默认模型服务但 cordis config 显式 provider/model → /turn 202，真实调用吃同一路由（F-06）', async () => {
+  resetSettingsFile();
+  const { ctx, routes } = makeCtx({ noDefaultModel: true });
+  const dispose = apply(ctx, { provider: 'cfg-provider', model: 'cfg-model', reasoningEffort: 'low' });
+  const route = routes.get('/nightcord-at-25/turn');
+  const res = await callHandler(
+    route,
+    makeReq({ method: 'POST', body: { sessionId: `cfg-model-${Date.now()}`, text: '不用默认模型也能发' } }),
+  );
+  assert.equal(res.statusCode, 202, res.body);
+  const deadline = Date.now() + 2000;
+  while (ctx.llmCalls.length === 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.ok(ctx.llmCalls.length >= 1, '应真正发起模型调用');
+  assert.equal(ctx.llmCalls[0].provider, 'cfg-provider');
+  assert.equal(ctx.llmCalls[0].model, 'cfg-model');
+  assert.equal(ctx.llmCalls[0].reasoningEffort, 'low');
+  assert.equal(typeof dispose, 'function');
+  dispose();
 });
 
 test('POST /stop、GET /record、DELETE /record（含 busy 409）往返', async () => {

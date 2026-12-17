@@ -18,6 +18,7 @@ const NC_MENU_DEFAULTS = {
   mikuAutoMemory: true,
   crisisCare: false,
   mikuModel: '',
+  mikuKnowledgeBase: 'Nightcord 夜聊总结',
   petScale: 1,
   petOpacity: 1,
 };
@@ -102,9 +103,26 @@ function ncMenuFormatOpacity(value) {
   return Math.round(safe * 100) + '%';
 }
 
+/** 模型标签：优先显示实际运行的模型；保存的新值尚未重建会话时标「待重置」。 */
+function ncMenuModelLabel(effective, mikuStatus) {
+  const eff = effective || {};
+  const st = mikuStatus && typeof mikuStatus === 'object' ? mikuStatus : null;
+  const cur = st && st.model && typeof st.model === 'object' ? st.model : null;
+  const hasCurrent = !!(cur && typeof cur.provider === 'string' && cur.provider
+    && typeof cur.model === 'string' && cur.model);
+  if (!hasCurrent) return eff.mikuModel ? String(eff.mikuModel) : '跟随默认';
+  const current = cur.provider + ':' + cur.model;
+  const want = st && st.pendingModel && typeof st.pendingModel === 'object' ? st.pendingModel : null;
+  const hasPending = !!(st.modelPending === true && want
+    && typeof want.provider === 'string' && want.provider
+    && typeof want.model === 'string' && want.model);
+  if (hasPending) return current + ' → ' + want.provider + ':' + want.model + '（待重置）';
+  return current;
+}
+
 /**
  * 构建菜单四组描述（纯函数，便于单测）。
- * state: { settings, online, diagOn, characters }
+ * state: { settings, online, diagOn, characters, mikuStatus }
  */
 function ncMenuSections(state) {
   const s = state || {};
@@ -112,7 +130,7 @@ function ncMenuSections(state) {
   const chars = Array.isArray(s.characters) && s.characters.length ? s.characters : ncMenuCharacters();
   const allIds = chars.map(function (c) { return c.id; });
   const online = ncMenuNormalizeOnline(s.online || allIds, allIds);
-  const modelLabel = eff.mikuModel ? String(eff.mikuModel) : '跟随默认';
+  const modelLabel = ncMenuModelLabel(eff, s.mikuStatus);
   return [
     {
       id: 'plugin',
@@ -257,6 +275,7 @@ function mountMikuMenu(ctx, require) {
   let statusTimer = null;
   let settingsState = Object.assign({}, NC_MENU_DEFAULTS);
   let settingsLoaded = false;
+  let mikuStatus = null;
   let onlineState = null;
   let diagOn = ncMenuReadDiag();
   let look = { scale: NC_MENU_DEFAULTS.petScale, opacity: NC_MENU_DEFAULTS.petOpacity };
@@ -379,6 +398,21 @@ function mountMikuMenu(ctx, require) {
         return true;
       })
       .catch(function () { return false; });
+  }
+
+  function loadMikuStatus() {
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    const url = ncMenuRouteUrl('miku/status');
+    if (!url) return Promise.resolve(null);
+    return Promise.resolve()
+      .then(function () { return fetch(url, { credentials: 'same-origin' }); })
+      .then(function (res) { return res && res.ok ? res.json() : null; })
+      .then(function (json) {
+        if (disposed || !json || typeof json !== 'object') return null;
+        mikuStatus = json;
+        return json;
+      })
+      .catch(function () { return null; });
   }
 
   function saveSettings(patch) {
@@ -660,6 +694,7 @@ function mountMikuMenu(ctx, require) {
           const json = out.json || {};
           if (res && res.ok && json.ok !== false) {
             setStatus('已清空白Miku会话', true);
+            loadMikuStatus().then(function () { if (!disposed && menuEl) renderMenu(); });
             return;
           }
           const reason = json.message || json.error || ('HTTP ' + (res ? res.status : '?'));
@@ -709,7 +744,8 @@ function mountMikuMenu(ctx, require) {
         .then(function (json) {
           if (disposed) return;
           settingsState = Object.assign({}, NC_MENU_DEFAULTS, json.effective);
-          setStatus('模型已保存（下次生效/需重载）', true);
+          setStatus('模型已保存；清空白Miku 会话或重载插件后生效', true);
+          loadMikuStatus().then(function () { if (!disposed && menuEl) renderMenu(); });
         })
         .catch(function (error) {
           if (disposed) return;
@@ -756,6 +792,7 @@ function mountMikuMenu(ctx, require) {
       online: onlineState,
       diagOn: diagOn,
       characters: ncMenuCharacters(),
+      mikuStatus: mikuStatus,
     });
     for (let s = 0; s < sections.length; s += 1) {
       const section = sections[s];
@@ -872,6 +909,11 @@ function mountMikuMenu(ctx, require) {
     attachOutside();
     loadSettings().then(function (ok) {
       if (disposed || !ok || !menuEl) return;
+      renderMenu();
+      positionMenu(menuEl, x, y);
+    });
+    loadMikuStatus().then(function (status) {
+      if (disposed || !status || !menuEl) return;
       renderMenu();
       positionMenu(menuEl, x, y);
     });

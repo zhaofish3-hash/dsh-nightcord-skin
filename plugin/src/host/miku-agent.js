@@ -353,6 +353,17 @@ export function createMikuAgent(opts = {}) {
   const sessionsRoot = typeof opts.sessionsRoot === 'string' && opts.sessionsRoot ? opts.sessionsRoot : null;
   const getSettings = typeof opts.getSettings === 'function' ? opts.getSettings : () => settings;
 
+  /** 读当前生效设置（配置保存后无需重载；读取失败/非法时退回启动快照）。 */
+  function liveSettings() {
+    try {
+      const live = getSettings();
+      if (live && typeof live === 'object') return live;
+    } catch {
+      // ignore
+    }
+    return settings;
+  }
+
   let disposed = false;
   let ready = false;
   let lastError = null;
@@ -658,7 +669,7 @@ export function createMikuAgent(opts = {}) {
     const pre = adoptExisting(ag);
     if (pre) return pre;
 
-    const route = resolveMikuRoute(ctx, settings, cordisConfig);
+    const route = resolveMikuRoute(ctx, liveSettings(), cordisConfig);
     currentModel = route || null;
     const agentOptions = agentOptionsOf(route);
     if (sessionsRoot || !workspaceDir) cleanupLegacyNoCwdSession(sessionId, sessionsRoot);
@@ -1174,10 +1185,20 @@ export function createMikuAgent(opts = {}) {
   }
 
   function status() {
+    let desiredModel = null;
+    try {
+      desiredModel = resolveMikuRoute(ctx, liveSettings(), cordisConfig);
+    } catch {
+      desiredModel = null;
+    }
+    const modelPending = !!(currentModel && desiredModel
+      && (currentModel.provider !== desiredModel.provider || currentModel.model !== desiredModel.model));
     return {
       ready: !!ready && !!agent && !disposed,
       sessionId,
       model: currentModel ? { ...currentModel } : null,
+      pendingModel: desiredModel ? { ...desiredModel } : null,
+      modelPending,
       presetMounted: !!presetMounted,
       busy: !!activeTurn || pendingTurns > 0 || resetting,
       lastError: lastError || null,

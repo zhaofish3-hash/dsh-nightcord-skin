@@ -515,6 +515,22 @@ test('settings.mikuModel 覆盖模型（provider:model 与 provider/model 两种
   await h2.api.dispose();
 });
 
+test('F-06 同源：无默认模型时，cordis config 显式 provider/model 也用于白Miku 会话（与夜聊 /turn 一致）', async () => {
+  const h = makeHarness({
+    selection: null,
+    cordisConfig: { provider: 'cfg-provider', model: 'cfg-model', reasoningEffort: 'low' },
+  });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(h.calls.create.length, 1);
+  assert.deepEqual({ ...h.calls.create[0].agentOptions }, {
+    provider: 'cfg-provider',
+    model: 'cfg-model',
+    reasoningEffort: 'low',
+  });
+  assert.deepEqual(h.api.status().model, { provider: 'cfg-provider', model: 'cfg-model' });
+  await h.api.dispose();
+});
+
 test('preset 绑定失败（mount 抛错）→ 降级无工具对话：presetMounted=false、warn、仍注入人设且 ready', async () => {
   const h = makeHarness({ mountError: new Error('preset boom') });
   assert.equal(await waitFor(() => h.api.status().ready), true);
@@ -753,6 +769,41 @@ test('sayAndWait()：等待本轮完成返回回复文本，仍推 hub.say(kind)
     { sessionId: 'sess-wait', thinking: false },
   ]);
   assert.equal(h.api.status().busy, false);
+  await h.api.dispose();
+});
+
+test('F-10 mikuModel：status 反映当前/待生效；reset 重读实时设置并让新模型真正生效', async () => {
+  let live = { mikuModel: 'provider-a:model-old' };
+  const h = makeHarness({ getSettings: () => live });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.deepEqual(h.api.status().model, { provider: 'provider-a', model: 'model-old' });
+  assert.equal(h.api.status().modelPending, false);
+  assert.deepEqual(h.api.status().pendingModel, { provider: 'provider-a', model: 'model-old' });
+
+  // 保存新设置后：正在运行的会话不变，但 status 明确显示待生效
+  live = { mikuModel: 'provider-b:model-new' };
+  const pending = h.api.status();
+  assert.deepEqual(pending.model, { provider: 'provider-a', model: 'model-old' });
+  assert.deepEqual(pending.pendingModel, { provider: 'provider-b', model: 'model-new' });
+  assert.equal(pending.modelPending, true);
+  assert.equal(h.calls.create[h.calls.create.length - 1].agentOptions.provider, 'provider-a');
+
+  // 空闲时重置：重建必须用新模型，重建后 pending 消失
+  const res = await h.api.reset();
+  assert.deepEqual(res, { ok: true });
+  assert.equal(h.calls.create.length, 2);
+  assert.deepEqual(h.calls.create[1].agentOptions, { provider: 'provider-b', model: 'model-new' });
+  const after = h.api.status();
+  assert.deepEqual(after.model, { provider: 'provider-b', model: 'model-new' });
+  assert.equal(after.modelPending, false);
+
+  // 清空 mikuModel → pendingModel 回落默认选择，重置后回到默认
+  live = { mikuModel: '' };
+  assert.equal(h.api.status().modelPending, true);
+  assert.deepEqual(h.api.status().pendingModel, { provider: 'deepseek-account', model: 'deepseek-flash' });
+  await h.api.reset();
+  assert.deepEqual(h.api.status().model, { provider: 'deepseek-account', model: 'deepseek-flash' });
+  assert.equal(h.api.status().modelPending, false);
   await h.api.dispose();
 });
 
