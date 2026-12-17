@@ -23,6 +23,14 @@
 除模型调用外不联网、无遥测；页面样式、4 张头像与频道图标全部内联在 `client.js`（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 角色台词由模型生成，不代表官方设定。
 
+## 白初音 Live2D 桌宠（并入 1.1.0，默认开启）
+
+原独立插件 `@local/white-miku-pet` 已并入本插件：全局常驻所有会话/面板；进入夜聊页自动吸附 `#nc-pet-slot`（槽位 300×386，窗口 <720px 缩到 0.7、<480px 隐藏），离开恢复全局位置。
+保留单击/双击/拖拽与 14 个动作池、透明处点击穿透（不挡夜聊页输入/按钮）、z-index 9999、跟随宿主明暗主题；位置记忆分全局与夜聊页两套（`white-miku-pet:pos` / `white-miku-pet:pos:nightcord`）。
+模型（4.7 MB）放在 `lib/assets/model/` 由宿主路由 `/white-miku-pet/*` 读取；桌宠 bundle（1.76 MB，含 Cubism Core + PixiJS + live2d-display）内联进 `client.js`（插件包约 7 MB）。
+设置项 `whiteMikuPet`（默认开，独立于 `nightcordChat`）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { whiteMikuPet: false }` 可关闭。
+装合并版前先移除旧独立桌宠插件（`tools/pet_remove_standalone.ps1`）。本期不做台词→桌宠联动，`petLines` 仍为 `[]`。
+
 ## 安装
 
 ```bash
@@ -50,6 +58,7 @@ npm install dsh-skin-nightcord-at-25
 - `:has()` 需要 Chromium 105+。
 - 夜聊室：模型调用绕开 DSH 会话日志（用量/审计/导出不可见）；串行延迟目标 10–30 s；`[CARE]` 为通用建议不含具体热线号码；
   `chat` 会话里侧栏可能显示「未开始/无标题」或空白会话被复用（宿主行为）。
+- 桌宠：仅显示/定位整合（无台词→动作/说话联动，`petLines` 恒 `[]`）；<720px 缩到 0.7、<480px 隐藏；模型 + bundle 使包体积约 7 MB。
 - 素材（R8）：1.1.0 仅本机自用，`src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已移除，改系统字体栈）；
   公开发布前必须替换为自绘/占位头像（见 `src/client/assets/README.md`）。
 

@@ -10,7 +10,21 @@
  * 不向上抛异常（apply 层另有总 try/catch）。
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 const ROUTE_PREFIX = '/nightcord-at-25';
+/** 桌宠模型资源路由（与 plugin/src/pet/PetView.js 的 ROUTE 对应） */
+const PET_ROUTE = '/white-miku-pet';
+/** 桌宠模型目录：plugin/lib/assets/model（不内联，由本路由从磁盘读取） */
+const PET_MODEL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'assets', 'model');
+const PET_ASSET_TYPES = {
+  '.moc3': 'application/octet-stream',
+  '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8',
+  '.physics3': 'application/json; charset=utf-8',
+};
 const TEMPERATURE = 0.9;
 const MAX_TOKENS = 160;
 const PURPOSE = 'nightcord-chat';
@@ -399,6 +413,8 @@ function sseResponse(request, sessionId, hub, orchestrator) {
  */
 export function registerRoutes(ctx, deps) {
   const { orchestrator, config = {}, store, hub } = deps || {};
+  const nightcordEnabled = config.enabled !== false;
+  const petEnabled = config.petEnabled !== false;
   const disposers = [];
 
   const reg = (route) => {
@@ -423,7 +439,7 @@ export function registerRoutes(ctx, deps) {
     }
   };
 
-  /* 1. GET /config */
+  /* 1. GET /config —— 宿主半可用即注册；同时回报夜聊与桌宠两个开关 */
   reg({
     kind: 'exact',
     path: `${ROUTE_PREFIX}/config`,
@@ -431,10 +447,11 @@ export function registerRoutes(ctx, deps) {
       if (methodOf(req) !== 'GET' && methodOf(req) !== 'HEAD') {
         return json(res, 405, errorBody('method_not_allowed', '仅支持 GET'));
       }
-      json(res, 200, { enabled: config.enabled !== false });
+      json(res, 200, { enabled: nightcordEnabled, petEnabled });
     }),
   });
 
+  if (nightcordEnabled) {
   /* 2. POST /turn */
   reg({
     kind: 'exact',
@@ -557,6 +574,72 @@ export function registerRoutes(ctx, deps) {
       return sseResponse(request, sessionId, hub, orchestrator);
     },
   });
+
+  } // end if (nightcordEnabled)
+
+  /* 6. 桌宠模型资源路由（/white-miku-pet/*，默认鉴权；与旧独立桌宠插件同名，装合并版前须卸载旧插件） */
+  if (petEnabled) {
+    reg({
+      kind: 'prefix',
+      path: PET_ROUTE,
+      handler: (req, res) => {
+        try {
+          const url = new URL(req.url ?? '/', 'http://dsh.internal');
+          let rel = '';
+          try {
+            rel = decodeURIComponent(url.pathname).replace(new RegExp(`^${PET_ROUTE}/?`), '');
+          } catch {
+            rel = '';
+          }
+          if (rel === '' || rel.includes('..')) {
+            res.writeHead(404);
+            res.end('not found');
+            return;
+          }
+          const file = path.normalize(path.join(PET_MODEL_ROOT, rel));
+          if (file !== PET_MODEL_ROOT && !file.startsWith(PET_MODEL_ROOT + path.sep)) {
+            res.writeHead(403);
+            res.end('outside root');
+            return;
+          }
+          let stat;
+          try {
+            stat = fs.statSync(file);
+          } catch {
+            res.writeHead(404);
+            res.end('not found');
+            return;
+          }
+          if (stat.isDirectory()) {
+            res.writeHead(404);
+            res.end('not found');
+            return;
+          }
+          const dot = file.lastIndexOf('.');
+          const type = dot < 0
+            ? 'application/octet-stream'
+            : (PET_ASSET_TYPES[file.slice(dot).toLowerCase()] ?? 'application/octet-stream');
+          res.writeHead(200, {
+            'content-type': type,
+            'content-length': String(stat.size),
+            'cache-control': 'no-store',
+          });
+          if (methodOf(req) === 'HEAD') {
+            res.end();
+            return;
+          }
+          res.end(fs.readFileSync(file));
+        } catch (error) {
+          try {
+            res.writeHead(500);
+            res.end(String(error));
+          } catch {
+            // ignore
+          }
+        }
+      },
+    });
+  }
 
   let disposed = false;
   return () => {

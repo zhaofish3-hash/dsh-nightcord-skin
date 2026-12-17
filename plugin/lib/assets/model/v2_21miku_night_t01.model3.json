@@ -1,0 +1,104 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "v2_21miku_night_t01.moc3",
+    "Textures": [
+      "v2_21miku_night_t01.2048/texture_00.png"
+    ],
+    "Physics": "v2_21miku_night_t01.physics3",
+    "Motions": {
+      "idle": [
+        {
+          "File": "motions/w-normal04-tilthead.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-normal15-tilthead.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-cute12-tilthead.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        }
+      ],
+      "positive": [
+        {
+          "File": "motions/w-normal15-greeting.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-normal15-nod.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-normal04-relief.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-happy14-glad.motion3.json",
+          "FadeInTime": 1,
+          "FadeOutTime": 1
+        }
+      ],
+      "shy": [
+        {
+          "File": "motions/w-normal15-shy.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-normal04-blushed.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        }
+      ],
+      "negative": [
+        {
+          "File": "motions/w-normal08-sad.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        },
+        {
+          "File": "motions/w-normal07-sigh.motion3.json",
+          "FadeInTime": 1,
+          "FadeOutTime": 1
+        }
+      ],
+      "special": [
+        {
+          "File": "motions/w-adult15-sleep.motion3.json",
+          "FadeInTime": 1,
+          "FadeOutTime": 1
+        },
+        {
+          "File": "motions/w-cool01-thumb.motion3.json",
+          "FadeInTime": 1,
+          "FadeOutTime": 1
+        },
+        {
+          "File": "motions/w-normal15-shakehead.motion3.json",
+          "FadeInTime": 0.5,
+          "FadeOutTime": 0.5
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": []
+    },
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": []
+    }
+  ]
+}

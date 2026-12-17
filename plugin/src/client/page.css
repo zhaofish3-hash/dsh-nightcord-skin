@@ -532,8 +532,9 @@
   position: absolute;
   right: 16px;
   bottom: 84px;
-  width: 220px;
-  height: 260px;
+  /* 并入桌宠后扩大槽位：与桌宠画布逻辑尺寸一致（300×386，1:1 不缩放；窄窗口由桌宠侧缩到 0.7 / 隐藏） */
+  width: 300px;
+  height: 386px;
   pointer-events: none;
   z-index: 20;
 }

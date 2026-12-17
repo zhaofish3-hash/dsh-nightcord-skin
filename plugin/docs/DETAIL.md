@@ -36,6 +36,14 @@
 关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行下加 `config: { nightcordChat: false }`，
 关闭后不注册路由、不注册面板、不发请求，皮肤行为与 1.0.2 完全一致。
 
+## 白初音 Live2D 桌宠（并入 1.1.0，默认开启）
+
+原独立插件 `@local/white-miku-pet` 并入本插件：全局常驻；进入夜聊页时吸附 `#nc-pet-slot`（槽位 300×386，窗口 <720px 缩到 0.7、<480px 隐藏），离开恢复全局位置。
+单击/双击/拖拽、14 个动作池、透明处点击穿透、z-index 9999、跟随宿主明暗主题均沿用原实现；位置记忆分全局与夜聊页两套。
+模型（`lib/assets/model/`，4.7 MB）由宿主路由 `/white-miku-pet/*` 读取；桌宠 bundle（`src/pet/pet-bundle.js`，1.76 MB）内联进 `client.js`。
+设置项 `whiteMikuPet` 默认开、独立于 `nightcordChat`；关闭方式同上（`config: { whiteMikuPet: false }`）。调试入口沿用 `white-miku-pet:diag` / `?wmp-diag=1` / `__whiteMikuPetDiag`。
+装合并版前需用 `tools/pet_remove_standalone.ps1` 移除旧独立桌宠插件；本期不做台词→动作/说话联动，`petLines` 恒为 `[]`。
+
 ## 安装
 
 1. 把整个目录放到 profile 的 `node_modules`：

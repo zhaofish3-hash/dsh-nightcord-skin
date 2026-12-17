@@ -4,7 +4,7 @@
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
-## 1.1.0 — 2026-12-17（Nightcord 夜聊室）
+## 1.1.0 — 2026-12-17（Nightcord 夜聊室 + 白初音桌宠）
 
 ### 新增
 
@@ -17,17 +17,25 @@
 - 传输：`GET /nightcord-at-25/events` SSE（hello / typing / line / care / turn / ping，15 s 保活）+ 连续失败回退 250 ms 轮询；
   `POST /turn`、`POST /stop`、`GET|DELETE /record`、`GET /config` 全部默认鉴权。
 - 设置项 `nightcordChat`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }` 即可关闭，
-  关闭后不注册路由/面板、不发请求，皮肤行为与 1.0.2 一致。
+  关闭夜聊路由/面板/请求，皮肤行为与 1.0.2 一致（桌宠由 `whiteMikuPet` 单独控制）。
 - 页面：侧栏 4 人 + 消息流 + 输入框（IME 安全、Shift+Enter 换行、两步确认清空）+ 正在输入 + 错误横幅 + 求助块 + `#nc-pet-slot` 空位；
   内嵌 4 个头像与频道图标（发送/停止按钮为纯 CSS 图标；不内嵌字体，统一系统字体栈），新增体积 123,383 B（预算 300 KB）。
-- 为白ミク桌宠项目预留稳定挂载点 `#nc-pet-slot`（`aria-hidden="true"`、`pointer-events:none`）与记录字段 `petLines`（本期恒为 `[]`）。
+- **白初音 Live2D 桌宠（并入本插件）**：原独立插件 `@local/white-miku-pet` 的源码、模型（`plugin/lib/assets/model/`，4.7 MB）与打包产物（`plugin/src/pet/pet-bundle.js`，1.76 MB，含 Cubism Core + PixiJS + live2d-display）并入 `dsh-skin-nightcord-at-25`；
+  全局常驻所有会话/面板，进入夜聊页自动吸附到 `#nc-pet-slot`（槽位扩大为 300×386；窗口 <720px 缩到 0.7、<480px 隐藏），离开恢复全局位置。
+  支持拖拽与两套位置记忆（全局 `white-miku-pet:pos` / 夜聊页 `white-miku-pet:pos:nightcord`）、跟随宿主明暗主题（`ctx.theme` / `theme/change`）、z-index 9999、透明处点击穿透（alpha 命中测试，不拦截夜聊页输入/按钮）。
+  模型资源由合并后的宿主路由 `/white-miku-pet/*` 从磁盘读取；设置项 `whiteMikuPet`（**默认开**）独立于 `nightcordChat`；诊断开关与调试入口（`localStorage['white-miku-pet:diag']`、`?wmp-diag=1`、`__whiteMikuPetDiag`、`window.__whiteMikuPet`、`data-white-miku-pet`、`canvas[data-pet]`）原样保留。
+  本期不做台词→桌宠动作/说话联动，`petLines` 仍恒为 `[]`。
 
 ### 变更
 
-- 插件定位由「纯换肤」扩展为「换肤 + 夜聊室」：`plugin/index.js` 新增宿主半（路由 + `ctx.llm.stream` 调用），
-  `plugin/src/host/`（store / cards / prompt / orchestrator / routes）与 `plugin/src/client/`（trigger / store-client / page / page.css / assets）落地。
-- `tools/build_plugin.py`：多文件拼接、资产内联、体积预算与契约校验（禁 `--dsw-`、禁根选择器/远程 URL/非空 `innerHTML`、宿主仅 `node:`/`./` import），新增 `--strict`。
-- `plugin/package.json` `scripts.prepublishOnly` 依次运行宿主、客户端、运行时三套 node 测试。
+- 插件定位由「纯换肤」扩展为「换肤 + 夜聊室 + 桌宠」：`plugin/index.js` 新增宿主半（夜聊路由 + `ctx.llm.stream` 调用 + `/white-miku-pet/*` 模型资源路由），
+  `plugin/src/host/`（store / cards / prompt / orchestrator / routes）、`plugin/src/client/`（trigger / store-client / page / page.css / assets）与 `plugin/src/pet/`（pet-core / scheduler / theme / PetView / layer / register / build.mjs / pet-bundle.js）落地。
+  `GET /nightcord-at-25/config` 返回 `{ enabled, petEnabled }`；两开关都关时不注册任何路由。
+- `tools/build_plugin.py`：多文件拼接、资产内联、体积预算与契约校验（禁 `--dsw-`、禁根选择器/远程 URL/非空 `innerHTML`、宿主仅 `node:`/`./` import），新增 `--strict`；
+  桌宠 bundle 作为 vendored 段放在主 IIFE 之外（Cubism Core 的 `var` 必须全局），单独 2 MB 预算、不计入夜聊 300 KB。
+- `plugin/package.json`：`files` 增补 `lib`（模型资源）；`devDependencies` 增补 `rolldown` / `pixi.js` / `@sekai-world/pixi-live2d-display-mulmotion`（仅重打包桌宠 bundle 时需要）；`dsh.client.inject` 增补 `@deepseek-ai/dsh-client-ui-layout`。
+- `plugin/package.json` `scripts.prepublishOnly` 依次运行宿主、客户端、运行时三套 node 测试（客户端套件含桌宠调度器 9 项）。
+- 新增 `tools/verify_pet_bundle.mjs`（桌宠 bundle 完整性/体积校验）、`tools/pet_remove_standalone.ps1`（从 profile 移除旧独立桌宠插件，避免双桌宠/路由冲突）。
 - locale `meta.title/description` 如实披露模型调用、本地记录与关闭方式。
 
 ### 已知偏差与限制
@@ -39,11 +47,14 @@
 - `[CARE]` 求助文案为通用建议（找信任的人 / 当地心理援助热线或专业机构），不含具体电话号码，避免地区不符或编造。
 - **R8 素材**：1.1.0 仅本机自用，`plugin/src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已在前端重做中移除，统一系统字体栈）；
   **公开发布（npm / 公开仓库）前必须替换为自绘/占位头像**（逐文件登记见 `plugin/src/client/assets/README.md`）。
+- **桌宠**：本期只做显示/定位整合（全局常驻 + 夜聊页槽位 + 拖拽/位置记忆 + 主题），不做夜聊台词→动作/说话联动（`petLines` 仍 `[]`）；
+  窄窗口（<720px）缩到 0.7、<480px 隐藏；模型与 bundle 使插件包增至约 7 MB；旧独立桌宠插件需用 `tools/pet_remove_standalone.ps1` 移除。
 
 ### 验证
 
 - `build_plugin.py --strict` / `--check`、`check_skin.py`、`test_skin.py`（41）、`test_plugin_runtime.mjs`（6）、
-  `test_nightcord_host.mjs`（87）、`test_nightcord_client.mjs`（43）全绿；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
+  `test_nightcord_host.mjs`（90）、`test_nightcord_client.mjs`（52，含桌宠调度器 9）、`verify_pet_bundle.mjs`（23 项）全绿；
+  夜聊前端 123,528 B / 307,200 B，桌宠 bundle 1,806,432 B / 2,097,152 B；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
 - 真机验收（T13 / T00 §B 探针清单）待本机 DSH 实跑回填。
 
 ## 1.0.2 — 2026-12-15（DSH 0.3 线适配）

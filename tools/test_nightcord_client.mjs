@@ -6,3 +6,4 @@
 import './test_nightcord_trigger.mjs';
 import './test_nightcord_page.mjs';
 import './test_nightcord_store_client.mjs';
+import './test_pet_scheduler.mjs';

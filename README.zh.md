@@ -87,6 +87,19 @@ npm install dsh-skin-nightcord-at-25
   公开发布前必须替换为自绘/占位头像（见 `plugin/src/client/assets/README.md`）。
 - **角色台词由模型生成**，不代表官方设定；夜聊室为同人二创功能，与官方无关。
 
+## 白初音 Live2D 桌宠（并入 1.1.0，默认开启）
+
+原独立插件 `@local/white-miku-pet` 已并入 `dsh-skin-nightcord-at-25`（源码 `plugin/src/pet/`、模型 `plugin/lib/assets/model/`、打包产物 `plugin/src/pet/pet-bundle.js`）：
+
+- **全局常驻**：所有会话/面板都显示；进入夜聊页时自动吸附到 `#nc-pet-slot`（槽位扩大为 300×386；窗口 <720 px 缩到 0.7，<480 px 隐藏），离开恢复全局位置。
+- **交互**：单击/双击/拖拽与原有动作池（14 个动作）不变；透明区域点击穿透（alpha 命中测试），不拦截夜聊页输入/按钮；z-index 9999；拖拽结束写位置记忆——全局与夜聊页各一套（`white-miku-pet:pos` / `white-miku-pet:pos:nightcord`）。
+- **主题**：跟随宿主明暗主题（`ctx.theme` / `theme/change`），模型本色不变。
+- **开关**：设置项 `whiteMikuPet`（**默认开**，独立于 `nightcordChat`）；在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { whiteMikuPet: false }` 可关闭桌宠。`GET /nightcord-at-25/config` 返回 `{ enabled, petEnabled }`。
+- **资源**：模型（4.7 MB，moc3/贴图/14 动作/physics3/model3）由宿主路由 `/white-miku-pet/*` 从 `plugin/lib/assets/model/` 读取（默认鉴权）；桌宠 bundle（1.76 MB，含 Cubism Core + PixiJS + live2d-display）内联在 `plugin/client.js`，使插件 zip 约 7 MB。
+- **调试**：`localStorage['white-miku-pet:diag']='1'` / `?wmp-diag=1` / `__whiteMikuPetDiag(true|false)`；`window.__whiteMikuPet`、`window.__whiteMikuPetFrames`、`data-white-miku-pet`、`canvas[data-pet]` 原样保留。
+- **安装注意**：装合并版前先移除旧的独立桌宠插件（运行 `tools/pet_remove_standalone.ps1`），否则会出现两只桌宠且 `/white-miku-pet` 路由冲突。
+- **本期范围**：只做显示/定位整合，不做夜聊台词→桌宠动作/说话联动，记录字段 `petLines` 仍恒为 `[]`。
+
 ## 手动安装
 
 前置：DSH Web GUI（`skin/` 纯 CSS 路径实测 `0.2.2-rc.5`；`plugin/` 插件包现要求 `>=0.3.0-rc.2 <0.4.0-0`）+ 皮肤中心

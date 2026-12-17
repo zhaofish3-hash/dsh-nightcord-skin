@@ -106,6 +106,28 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
   must be replaced with self-drawn/placeholder avatars (see `plugin/src/client/assets/README.md`).
 - **Character lines are model-generated** and do not represent official canon.
 
+## White Miku Live2D desktop pet (merged in 1.1.0, on by default)
+
+The former standalone plugin `@local/white-miku-pet` is now part of `dsh-skin-nightcord-at-25` (sources in `plugin/src/pet/`,
+model assets in `plugin/lib/assets/model/`, built bundle at `plugin/src/pet/pet-bundle.js`):
+
+- **Always on**: visible on every session/panel; when the Nightcord chat room is active it snaps to `#nc-pet-slot`
+  (slot enlarged to 300×386; viewport <720 px scales to 0.7, <480 px hides it) and restores its global position on leave.
+- **Interaction**: click / double-click / drag and the 14-motion pool are unchanged; transparent pixels pass clicks through
+  (alpha hit test), so it never blocks the chat room's input or buttons; z-index stays 9999; drag-end position memory is kept
+  separately for global and chat-room layouts (`white-miku-pet:pos` / `white-miku-pet:pos:nightcord`).
+- **Theme**: follows the host light/dark theme (`ctx.theme` / `theme/change`); the model's own colours are untouched.
+- **Switch**: `whiteMikuPet` (**default on**, independent of `nightcordChat`); add `config: { whiteMikuPet: false }` to the
+  `nightcord-at-25` row in `cordis.patch.yml` to turn the pet off. `GET /nightcord-at-25/config` returns `{ enabled, petEnabled }`.
+- **Assets**: the 4.7 MB model (moc3 / textures / 14 motions / physics3 / model3) is served by the host route `/white-miku-pet/*`
+  from `plugin/lib/assets/model/` (default auth); the 1.76 MB pet bundle (Cubism Core + PixiJS + live2d-display) is inlined into
+  `plugin/client.js`, bringing the plugin zip to about 7 MB.
+- **Debug**: `localStorage['white-miku-pet:diag']='1'` / `?wmp-diag=1` / `__whiteMikuPetDiag(true|false)`; `window.__whiteMikuPet`,
+  `window.__whiteMikuPetFrames`, `data-white-miku-pet`, `canvas[data-pet]` are kept as-is.
+- **Install note**: remove the old standalone pet plugin first (run `tools/pet_remove_standalone.ps1`), otherwise two pets
+  appear and `/white-miku-pet` routes collide.
+- **Scope**: display/positioning only this release — no chat-line → pet motion/speech linkage yet; `petLines` stays `[]`.
+
 ## Install (manual)
 
 Requires DSH Web GUI — the `skin/` CSS path was verified with `0.2.2-rc.5`, while the `plugin/` bundle

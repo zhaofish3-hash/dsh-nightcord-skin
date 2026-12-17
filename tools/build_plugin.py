@@ -56,6 +56,12 @@ HOST_DIR = PLUGIN_DIR / "src" / "host"
 
 EXPECTED_TOKENS = 139
 SIZE_BUDGET = 300 * 1024  # 新增客户端体积上限（字节），见方案 §5 / R11
+# 桌宠（并入 1.1.0）：vendored bundle 单独预算、不计入夜聊 300 KB；模型资产不内联、由宿主路由从磁盘读
+PET_BUNDLE = PLUGIN_DIR / "src" / "pet" / "pet-bundle.js"
+PET_BUNDLE_BUDGET = 2 * 1024 * 1024
+PET_BUNDLE_MARKERS = ("Live2DCubismCore", "WhiteMikuPet", "mountWhiteMikuPet")
+PET_MODEL_DIR = PLUGIN_DIR / "lib" / "assets" / "model"
+PET_MODEL_ENTRY = PET_MODEL_DIR / "v2_21miku_night_t01.model3.json"
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
 ASSET_URL = re.compile(r'url\(\s*["\']?assets/([A-Za-z0-9._-]+)["\']?\s*\)')
 REMOTE_URL = re.compile(r'url\(\s*["\']?\s*(?:https?:)?//', re.IGNORECASE)
@@ -417,16 +423,45 @@ def check_manifest_files(manifest: dict) -> None:
         die("plugin/package.json 的 files 未覆盖运行时文件：" + "、".join(missing))
 
 
-def print_size_report(sizes: list[tuple[str, int]]) -> None:
+def load_pet_bundle(strict: bool) -> str:
+    """读取桌宠 vendored bundle（不做夜聊源的严格源码校验；只查存在/大小/关键标记/模型资产）。"""
+    if not PET_BUNDLE.is_file():
+        if strict:
+            die(f"--strict：缺少桌宠 bundle {rel(PET_BUNDLE)}")
+        warn(f"缺少 {rel(PET_BUNDLE)}，桌宠不打包")
+        return ""
+    raw = PET_BUNDLE.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        die(f"{rel(PET_BUNDLE)} 带 UTF-8 BOM")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as error:
+        die(f"{rel(PET_BUNDLE)} 不是合法 UTF-8：{error}")
+    size = utf8_len(text)
+    if size > PET_BUNDLE_BUDGET:
+        die(f"桌宠 bundle {size} 字节超过预算 {PET_BUNDLE_BUDGET} 字节（2 MB）")
+    for marker in PET_BUNDLE_MARKERS:
+        if marker not in text:
+            die(f"{rel(PET_BUNDLE)} 缺少关键标记：{marker}")
+    if not PET_MODEL_ENTRY.is_file():
+        if strict:
+            die(f"--strict：缺少桌宠模型清单 {rel(PET_MODEL_ENTRY)}")
+        warn(f"缺少 {rel(PET_MODEL_ENTRY)}，桌宠资源路由将 404")
+    return text
+
+
+def print_size_report(sizes: list[tuple[str, int]], pet_size: int = 0) -> None:
     total = sizes[-1][1]
     print(f"[SIZE] 新增客户端体积明细（预算 {SIZE_BUDGET} 字节 = 300 KB）")
     width = max(len(name) for name, _ in sizes[:-1])
     for name, size in sizes[:-1]:
         print(f"[SIZE]   {name.ljust(width)}  {size:>8} B")
     print(f"[SIZE]   {'合计'.ljust(width)}  {total:>8} B / {SIZE_BUDGET} B（余量 {SIZE_BUDGET - total} B）")
+    if pet_size:
+        print(f"[SIZE]   桌宠 bundle（vendored，单独预算，不计入上面的 300 KB） {pet_size} B / {PET_BUNDLE_BUDGET} B")
 
 
-def render(strict: bool = False) -> tuple[str, list[tuple[str, int]]]:
+def render(strict: bool = False) -> tuple[str, list[tuple[str, int]], int]:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version, package = manifest["version"], manifest["name"]
     runtime = load_runtime()
@@ -457,13 +492,35 @@ def render(strict: bool = False) -> tuple[str, list[tuple[str, int]]]:
         print_size_report(sizes)
         die(f"新增客户端体积 {total} 字节超过预算 {SIZE_BUDGET} 字节（300 KB）")
 
+    pet_bundle = load_pet_bundle(strict)
+    pet_size = utf8_len(pet_bundle)
+
     lines = [
         "/* 由 tools/build_plugin.py 生成，勿手改。",
         " * 源：docs/token-map.json（139 token）、skin/patches.css、skin/skin.css、",
         " *     plugin/src/runtime.js、plugin/src/client/{trigger,store-client,page}.js、",
-        " *     plugin/src/client/page.css、plugin/src/client/assets/*",
+        " *     plugin/src/client/page.css、plugin/src/client/assets/*、",
+        " *     plugin/src/pet/pet-bundle.js（vendored，含 Cubism Core，必须在主 IIFE 之外）",
         f" * {package}@{version}",
         " */",
+    ]
+    if pet_bundle:
+        lines += [
+            "",
+            "/* ---- 桌宠 bundle（vendored：Live2D Cubism Core 原样内联 + PixiJS/live2d + 桌宠代码） ---- */",
+            "/* Cubism Core 的 `var Live2DCubismCore` 必须留在顶层（IIFE 之外）才能挂到全局；",
+            " * 外层只做浏览器环境守卫与降级保护（Node/vm 测试环境无 atob/WebAssembly 时整段跳过）。 */",
+            "if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof atob === 'function' && typeof WebAssembly !== 'undefined') {",
+            "try {",
+            pet_bundle.rstrip(),
+            "} catch (error) {",
+            "  if (typeof console !== 'undefined' && console.warn) console.warn('[dsh-skin-nightcord-at-25] 桌宠 bundle 初始化失败', error);",
+            "}",
+            "}",
+            ";",
+        ]
+    lines += [
+        "",
         "(function () {",
         "  'use strict';",
         f"  const PLUGIN_VERSION = {json.dumps(version)};",
@@ -478,7 +535,7 @@ def render(strict: bool = False) -> tuple[str, list[tuple[str, int]]]:
     for path, text in client_parts:
         lines += ["", f"/* ---- {rel(path)} ---- */", text.rstrip()]
     lines += ["})();", ""]
-    return "\n".join(lines), sizes
+    return "\n".join(lines), sizes, pet_size
 
 
 def main() -> int:
@@ -487,7 +544,7 @@ def main() -> int:
     parser.add_argument("--strict", action="store_true", help="缺少 1.1.0 客户端源/资产时直接失败")
     args = parser.parse_args()
 
-    text, sizes = render(strict=args.strict)
+    text, sizes, pet_size = render(strict=args.strict)
     if args.check:
         if not OUT.is_file():
             die(f"{OUT} 不存在，先跑一次 build")
@@ -495,13 +552,13 @@ def main() -> int:
             die("client.js 与源不一致，跑 python tools/build_plugin.py 重建")
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
         print(f"[OK] client.js 最新（{len(text)} 字符，sha256={digest}）")
-        print_size_report(sizes)
+        print_size_report(sizes, pet_size)
         return 0
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8", newline="\n")
     print(f"[OK] 写入 {OUT}（{len(text)} 字符）")
-    print_size_report(sizes)
+    print_size_report(sizes, pet_size)
     return 0
 
 

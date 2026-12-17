@@ -162,6 +162,20 @@ function mount(ctx, require) {
     console.warn(`[${PLUGIN_ID}] nightcord 未启用`, error);
   }
 
+  /* 白初音桌宠（并入 1.1.0）：bundle 在 client.js 顶层（主 IIFE 之外）挂到全局 WhiteMikuPet；
+   * 由它自己检查 /config 的 petEnabled 后再挂载，失败只告警，不影响皮肤与夜聊。 */
+  try {
+    const petApi = (typeof WhiteMikuPet !== 'undefined' && WhiteMikuPet)
+      ? WhiteMikuPet
+      : (typeof window !== 'undefined' ? window.WhiteMikuPet : null);
+    if (petApi && typeof petApi.mountWhiteMikuPet === 'function') {
+      const disposePet = petApi.mountWhiteMikuPet(ctx, require);
+      if (typeof disposePet === 'function') disposers.push(disposePet);
+    }
+  } catch (error) {
+    console.warn(`[${PLUGIN_ID}] 桌宠未启用`, error);
+  }
+
   let disposed = false;
   return () => {
     if (disposed) return;

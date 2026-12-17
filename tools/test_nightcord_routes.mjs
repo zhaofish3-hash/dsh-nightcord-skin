@@ -147,18 +147,33 @@ async function readSseFrame(reader) {
 
 /* ---------------- 入口 / 开关 ---------------- */
 
-test('apply 在 nightcordChat=false 时零注册零副作用', () => {
+test('apply：两个开关都关时零注册零副作用', () => {
   const { ctx, registerCalls } = makeCtx();
-  apply(ctx, { nightcordChat: false });
+  apply(ctx, { nightcordChat: false, whiteMikuPet: false });
   assert.equal(registerCalls.length, 0);
 });
 
-test('apply 注册 5 条路径（6 组 方法+路径），全部默认鉴权（无 anonymous）', () => {
+test('apply：nightcordChat=false 只保留 /config（enabled:false）与桌宠资源路由', async () => {
+  const { ctx, registerCalls, routes } = makeCtx();
+  apply(ctx, { nightcordChat: false });
+  assert.equal(registerCalls.length, 2);
+  assert.deepEqual([...routes.keys()].sort(), ['/nightcord-at-25/config', '/white-miku-pet']);
+  const res = await callHandler(routes.get('/nightcord-at-25/config'), makeReq({ method: 'GET' }));
+  assert.deepEqual(res.json(), { enabled: false, petEnabled: true });
+});
+
+test('apply：whiteMikuPet=false 时不注册桌宠资源路由', () => {
+  const { ctx, registerCalls, routes } = makeCtx();
+  apply(ctx, { whiteMikuPet: false });
+  assert.equal(registerCalls.length, 5);
+  assert.equal(routes.has('/white-miku-pet'), false);
+});
+
+test('apply 注册 6 条路径（夜聊 5 路径 + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   const dispose = apply(ctx, {});
-  // 6 组 HTTP 契约：GET config、POST turn、POST stop、GET record、DELETE record、GET events；
-  // record 的 GET/DELETE 共用同一路径，故 webServer.register 实际注册 5 条路径。
-  assert.equal(registerCalls.length, 5);
+  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ 桌宠模型资源 /white-miku-pet → 共 6 条
+  assert.equal(registerCalls.length, 6);
   const paths = [...routes.keys()].sort();
   assert.deepEqual(paths, [
     '/nightcord-at-25/config',
@@ -166,11 +181,12 @@ test('apply 注册 5 条路径（6 组 方法+路径），全部默认鉴权（�
     '/nightcord-at-25/record',
     '/nightcord-at-25/stop',
     '/nightcord-at-25/turn',
+    '/white-miku-pet',
   ]);
   for (const route of registerCalls) {
     assert.notEqual(route.auth, 'anonymous');
     assert.equal(route.auth, undefined);
-    assert.equal(route.kind, 'exact');
+    assert.ok(route.kind === 'exact' || route.kind === 'prefix');
   }
   assert.ok(routes.has('/nightcord-at-25/config'));
   // 清理后路由全部注销
@@ -322,7 +338,7 @@ test('GET /config 返回 {enabled:true}，非 GET 405', async () => {
   const route = routes.get('/nightcord-at-25/config');
   const ok = await callHandler(route, makeReq({ method: 'GET', url: '/nightcord-at-25/config' }));
   assert.equal(ok.statusCode, 200);
-  assert.deepEqual(ok.json(), { enabled: true });
+  assert.deepEqual(ok.json(), { enabled: true, petEnabled: true });
   const bad = await callHandler(route, makeReq({ method: 'POST' }));
   assert.equal(bad.statusCode, 405);
 });
@@ -462,6 +478,36 @@ test('DELETE /record 在 turn 进行中返回 409 busy', async () => {
 
   release();
   await new Promise((resolve) => setTimeout(resolve, 120));
+});
+
+/* ---------------- 桌宠模型资源路由 ---------------- */
+
+test('桌宠资源路由：读取 model3.json、拒绝路径穿越、缺失文件 404', async () => {
+  const { ctx, routes } = makeCtx();
+  apply(ctx, {});
+  const route = routes.get('/white-miku-pet');
+  assert.ok(route);
+  assert.equal(route.kind, 'prefix');
+  assert.notEqual(route.auth, 'anonymous');
+
+  // 200：真实 model3.json
+  const res = makeRes();
+  await route.handler(makeReq({ method: 'GET', url: '/white-miku-pet/v2_21miku_night_t01.model3.json' }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-type'], 'application/json; charset=utf-8');
+  assert.ok(res.body.includes('v2_21miku_night_t01.moc3'));
+
+  // 路径穿越 / 空路径 → 404
+  for (const bad of ['/white-miku-pet/', '/white-miku-pet/../package.json', '/white-miku-pet/..%2F..%2Fpackage.json']) {
+    const r = makeRes();
+    await route.handler(makeReq({ method: 'GET', url: bad }), r);
+    assert.equal(r.statusCode, 404, bad);
+  }
+
+  // 缺失文件 → 404
+  const missing = makeRes();
+  await route.handler(makeReq({ method: 'GET', url: '/white-miku-pet/no-such-file.json' }), missing);
+  assert.equal(missing.statusCode, 404);
 });
 
 /* ---------------- hub 与 SSE ---------------- */

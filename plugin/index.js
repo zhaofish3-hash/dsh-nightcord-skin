@@ -1,8 +1,9 @@
 /**
- * Nightcord 夜聊室 · 宿主入口（T05）
+ * Nightcord 夜聊室 + 白初音桌宠 · 宿主入口（T05 / 桌宠整合）
  *
- * 把宿主路由、模型调用与严格串行编排器装配起来：
- *  - config.nightcordChat === false → 直接返回：零注册、零副作用。
+ * 把宿主路由、模型调用、严格串行编排器与桌宠模型资源路由装配起来：
+ *  - config.nightcordChat === false 关闭夜聊室；config.whiteMikuPet === false 关闭桌宠（两者默认开）。
+ *  - 两者都关 → 直接返回：零注册、零副作用。
  *  - 任何装配异常只 console.warn 并返回，不影响宿主启动与皮肤。
  *  - 卸载时注销路由、停止编排器、关闭全部 SSE 连接。
  */
@@ -46,8 +47,10 @@ export function apply(ctx, config = {}) {
   };
 
   try {
-    const enabled = !config || config.nightcordChat !== false;
-    if (!enabled) return;
+    const cfg = config || {};
+    const nightcordEnabled = cfg.nightcordChat !== false;
+    const petEnabled = cfg.whiteMikuPet !== false;
+    if (!nightcordEnabled && !petEnabled) return;
 
     if (!ctx || !ctx.webServer || typeof ctx.webServer.register !== 'function') {
       console.warn(`[${PLUGIN_ID}] nightcord 未启用：宿主缺少 webServer 服务`);
@@ -55,17 +58,19 @@ export function apply(ctx, config = {}) {
     }
 
     hub = createHub();
-    const callModel = createCallModel(ctx, { config: config || {} });
-    orchestrator = createOrchestrator({
-      store,
-      callModel,
-      emit: hub.emit,
-      rng: Math.random,
-      config: config || {},
-    });
+    if (nightcordEnabled) {
+      const callModel = createCallModel(ctx, { config: cfg });
+      orchestrator = createOrchestrator({
+        store,
+        callModel,
+        emit: hub.emit,
+        rng: Math.random,
+        config: cfg,
+      });
+    }
     disposeRoutes = registerRoutes(ctx, {
       orchestrator,
-      config: { enabled: true, ...(config || {}) },
+      config: { enabled: nightcordEnabled, petEnabled },
       store,
       hub,
     });

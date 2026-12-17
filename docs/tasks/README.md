@@ -10,7 +10,7 @@
 - **本轮开工**：只做**批次 1**（T01、T02、T07、T11，互不依赖）。T00 的源码核对由主代理完成并写入 `docs/tasks/notes/T00-spike.md`，**真机验证清单**交用户执行，回填后再放 T05 / T06 / T13。
 - **发布范围**：1.1.0 **仅本机自用**——T09 可沿用克隆稿的头像/字体，`assets/README.md` 登记来源与替换清单；T14 只出本地 zip 与本地提交，**不执行 npm publish、不推送公开仓库**；文档如实披露模型调用与本地存储。
 - **桌宠**：保持 D1——本期只留 `#nc-pet-slot` 稳定挂载点与 `petLines` 字段；白ミク桌宠后续将嵌入本插件，嵌入契约与前端渲染由后续单独会话定，本期不写契约、不做嵌入。
-  - 2026-12-17 进展：桌宠项目（`D:/wp2/white-miku-haruki`，独立插件 `@local/white-miku-pet`）M0–M4 已实机通过、M5 验收进行中（见 `D:/wp2/white-miku-haruki/report/白Miku桌宠项目交接文档.md`）；目前仍以独立 Portal 浮层挂载在 `document.body`，尚未接入 `#nc-pet-slot`，嵌入契约待后续会话。
+  - 2026-12-17 进展：桌宠项目（`D:/wp2/white-miku-haruki`）M0–M5 已通过；**已按用户拍板并入本插件**（全局常驻；夜聊页吸附 `#nc-pet-slot` 并扩大槽位到 300×386；可拖拽/两套位置记忆；z-index 9999；跟随宿主主题；`whiteMikuPet` 默认开）。实现与契约见 `docs/tasks/notes/T15-pet-integration.md`；原桌宠项目保留为历史参考，旧独立插件需用 `tools/pet_remove_standalone.ps1` 移除。
 - **测试文件**：各实现任务把用例写进自己的 `tools/test_nightcord_<模块>.mjs`（见 §3.2），互不改同一文件；T12 再汇总为 `tools/test_nightcord_host.mjs` 与 `tools/test_nightcord_client.mjs` 并接入门禁命令。
 - **人格卡母本**：`C:/Users/Lenovo/WorkBuddy/2026-12-16-22-25-07/25ji_角色卡_01..05.md`（已确认在位；01–04 提炼，05 白ミク不进本插件）。
 - **T00 真机探针**：`tools/probe-plugin/`（包名 `nc-probe`，开发用、不进发布物）+ `tools/probe_install.ps1` / `tools/probe_uninstall.ps1`；用法见 `tools/probe-plugin/README.md` 与 `notes/T00-spike.md` §B。
@@ -213,7 +213,8 @@ PURPOSE               = 'nightcord-chat'
 
 | 方法与路径 | 请求 | 响应 |
 |---|---|---|
-| `GET /nightcord-at-25/config` | — | `200 { "enabled": boolean }`（**开关关闭时不注册任何路由**，该请求落到宿主回退即 404；客户端把非 200 或 `enabled !== true` 一律视为关闭） |
+| `GET /nightcord-at-25/config` | — | `200 { "enabled": boolean, "petEnabled": boolean }`（`enabled` = 夜聊室开关，`petEnabled` = 桌宠开关；两者都关时零注册、该请求落到宿主回退即 404；客户端把非 200 或 `enabled !== true` 视为夜聊关闭、`petEnabled !== true` 视为桌宠关闭） |
+| `GET|HEAD /white-miku-pet/*` | — | 桌宠模型资源（从 `plugin/lib/assets/model/` 读取；`prefix` 路由，默认鉴权；路径穿越/空路径 404） |
 | `POST /nightcord-at-25/turn` | `{ sessionId, text, fingerprint? }`，`fingerprint = { firstUserText?, sessionCreatedAt? }`（宿主用 `store.fingerprintOf` 归一化为哈希指纹，客户端只在会话首轮附带） | `202 { "turnId": "t1", "status": "running" }`；`409 { error: "busy" }` 已有进行中 turn；`400 { error: "bad_request" }`；`503 { error: "disabled" }` 开关关闭/依赖缺失；`400 { error: "bad_session" }` sessionId 非法；`503 { error: "no_model" }` 取不到模型 |
 | `POST /nightcord-at-25/stop` | `{ sessionId }` | `200 { "stopped": boolean }` |
 | `GET /nightcord-at-25/record?sessionId=…` | — | `200 { "record": <记录或 null> }`；`400 bad_session` |
@@ -296,7 +297,8 @@ export function registerRoutes(ctx, deps)   // 返回 disposer；deps = { orches
 ### 3.8 设置项
 
 - 宿主 `plugin/index.js` 的 `apply(ctx, config)` 读取 `config?.nightcordChat !== false`（默认 `true`）。
-- 关闭时：不注册任何路由、不实例化 orchestrator、不写文件；`/config` 也不可用（客户端拿不到 `enabled: true` 就不激活）。
+- 关闭夜聊（`nightcordChat: false`）时：不注册夜聊路由（turn/stop/record/events）、不实例化 orchestrator、不写文件；`/config` 仍返回 `enabled: false`（供客户端门控与桌宠开关）。
+- 桌宠开关 `whiteMikuPet`（默认开，独立于 `nightcordChat`）：为 `false` 时不注册 `/white-miku-pet/*` 资源路由，客户端 `petEnabled !== true` 时不挂载桌宠；两者都关时零注册。
 - 客户端 `mountNightcord` 第一步 `GET config`，`enabled !== true` → 直接返回空 dispose，不注册面板、不改 DOM。
 - 文档（README）需写明如何关闭：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`（T14 负责写进 README；若宿主支持导出 `Config` 并在插件页展示开关，T10 可升级为 schema，但不得引入新依赖）。
 
