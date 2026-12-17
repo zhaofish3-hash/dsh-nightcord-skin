@@ -30,3 +30,17 @@
 - P4 白Miku 独立 Agent：`ctx.agents.create` 路线**已验证可行**（创建/模型/方法/dispose 全通）。
 - P6 知识库总结：优先走 dsh-knowledge 的模型工具（`knowledge_create_base` / `knowledge_add_document`），无需自己拼 HTTP。
 - P3/P4 用户资料：优先 `remoteAccess.whenAccess('account/watch', …)` 取 `getProfile`，失败再退回 DOM / localStorage 覆盖。
+
+---
+
+## 第二轮（2026-12-17 23:52）
+
+- 宿主 `injected.agents.proto`：`create / resume / createFromData / register / enter / detachEntered / get / list / …`（`agents.create` 再次成功，`listBefore 1 → listAfter 2 → dispose`）。
+- 宿主 `injected.tools.proto`：`register / names / registered / get / getAll / read / visible / execute / guard / callRoot / setRoot / restrict / include …`（列工具名待第三轮 `names()`）。
+- 宿主 `injected.computerUse.proto`：`providerName / register`；`cua` 服务不存在（CUA 工具走 tools 注册表）。
+- 宿主 `injected.knowledge.proto` 很完整：`whenReady / listBases / createBase / addTextDocument / addFileDocument / importFromPath / addUrlDocument / deleteDocument / getConfig / setConfig / enabledBases …` → **P6 总结可直接调用 `knowledge` 宿主服务**（无需自己拼 HTTP；也可用 14 个 knowledge_* 模型工具）。
+- 宿主存在 `deepseekAccount` 服务（keys 含 `lastProfile / detailsLifetime / platform / origin …`）与 `agentLoop`（`ctx, name, config, ownership, runtime, factory, …`）。
+- 客户端：`remoteScopePresent / remoteAccessPresent` 均为 true，但 `remote.account` 仍报 `cannot get property "remote.account" without inject` —— 原因是插件级 `inject` 未声明 `remote/remoteAccess`（第三轮已改为 `inject: ['slots','layout','sessions','remote','remoteAccess']` 并在 `ctx.remote.account` 上调用）。
+- **DOM 兜底成功**（不依赖 remote 就能拿到用户资料）：
+  - 侧栏账号按钮：`button._5Qcc8a_trigger`，文本 = 登录用户名（本机为 `IMAWANOKIWA`），内含 24×24 头像 `<img class="zSpNNG_image" src="https://static.deepseek.com/user-avatar/c-…">`。
+  - 结论：用户头像/名字解析顺序定为 `localStorage['nightcord-at-25:user']` 覆盖 > DOM 账号按钮（头像 src + 名字文本）> `remote.account.getProfile`（若第三轮可用）> 默认「你」。
