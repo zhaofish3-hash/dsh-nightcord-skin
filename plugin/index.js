@@ -13,6 +13,7 @@ import { readSettings, effectiveConfig } from './src/host/settings.js';
 import { createOrchestrator } from './src/host/orchestrator.js';
 import { createHub, registerRoutes, createCallModel } from './src/host/routes.js';
 import { createMikuHub } from './src/host/miku.js';
+import { createMikuAgent } from './src/host/miku-agent.js';
 
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 
@@ -26,6 +27,7 @@ export const inject = ['webServer', 'llm'];
 export function apply(ctx, config = {}) {
   let hub = null;
   let mikuHub = null;
+  let mikuAgent = null;
   let orchestrator = null;
   let disposeRoutes = null;
   let disposed = false;
@@ -47,6 +49,14 @@ export function apply(ctx, config = {}) {
       if (hub && typeof hub.closeAll === 'function') hub.closeAll();
     } catch {
       // ignore
+    }
+    try {
+      if (mikuAgent && typeof mikuAgent.dispose === 'function') {
+        const p = mikuAgent.dispose();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (err) {
+      console.warn(`[${PLUGIN_ID}] 释放白Miku 会话失败`, err);
     }
     try {
       if (mikuHub && typeof mikuHub.closeAll === 'function') mikuHub.closeAll();
@@ -86,6 +96,18 @@ export function apply(ctx, config = {}) {
         rng: Math.random,
         config: { ...cfg, ...effective },
       });
+      try {
+        mikuAgent = createMikuAgent({
+          ctx,
+          hub: mikuHub,
+          settings: effective,
+          cordisConfig: cfg,
+          warn: (message, error) => console.warn(`[${PLUGIN_ID}] ${message}`, error || ''),
+        });
+      } catch (err) {
+        console.warn(`[${PLUGIN_ID}] 白Miku agent 初始化失败（气泡降级为不可用）`, err);
+        mikuAgent = null;
+      }
     }
     disposeRoutes = registerRoutes(ctx, {
       orchestrator,
@@ -99,6 +121,7 @@ export function apply(ctx, config = {}) {
       store,
       hub,
       mikuHub,
+      mikuAgent,
     });
 
     if (typeof ctx.effect === 'function') {

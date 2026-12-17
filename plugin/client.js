@@ -39062,31 +39062,84 @@ function ncStart(scope, require, isDisposed) {
     }
   }
 
+  function parseAccountProfile(json) {
+    try {
+      if (!json || typeof json !== 'object' || json.ok !== true) return null;
+      const p = json.profile;
+      if (!p || typeof p !== 'object') return null;
+      const name = typeof p.name === 'string' ? p.name.trim() : '';
+      const avatar = typeof p.avatarUrl === 'string' ? p.avatarUrl.trim() : '';
+      if (!name && !avatar) return null;
+      return { name: name, avatar: avatar };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /* DOM 兜底：侧栏账号按钮（button 文本 = 用户名，内含 24×24 非 data: 头像 img） */
+  function readDomAccountProfile() {
+    try {
+      if (typeof document === 'undefined' || !document || typeof document.querySelectorAll !== 'function') return null;
+      const imgs = document.querySelectorAll('img');
+      if (!imgs) return null;
+      for (let i = 0; i < imgs.length; i += 1) {
+        const img = imgs[i];
+        if (!img) continue;
+        let src = typeof img.src === 'string' ? img.src : '';
+        if (!src && typeof img.getAttribute === 'function') src = img.getAttribute('src') || '';
+        if (!src || src.indexOf('data:') === 0) continue;
+        let rect = null;
+        try {
+          if (typeof img.getBoundingClientRect === 'function') rect = img.getBoundingClientRect();
+        } catch (error) {
+          rect = null;
+        }
+        const w = rect ? Number(rect.width) : 0;
+        const h = rect ? Number(rect.height) : 0;
+        if (!(w >= 16 && w <= 32 && h >= 16 && h <= 32)) continue;
+        let btn = null;
+        try {
+          if (typeof img.closest === 'function') btn = img.closest('button');
+        } catch (error) {
+          btn = null;
+        }
+        if (!btn) continue;
+        const name = typeof btn.textContent === 'string' ? btn.textContent.trim() : '';
+        if (!name) continue;
+        return { name: name, avatar: src };
+      }
+    } catch (error) {
+      // DOM 兜底失败忽略
+    }
+    return null;
+  }
+
+  function setAccountProfile(profile) {
+    if (!profile) return;
+    accountProfile = { name: profile.name || '', avatar: profile.avatar || '' };
+    if (lastPage) applyUserProfile(lastPage);
+  }
+
   function loadAccountProfile() {
     try {
-      if (!ctx || typeof ctx.inject !== 'function') return;
-      ctx.inject(['remote'], (scope) => {
-        try {
-          const acct = scope.remote && scope.remote.account;
-          if (!acct || typeof acct.getProfile !== 'function') return;
-          const meta = {
-            version: '0.3.0-rc.2',
-            locale: (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : 'zh-CN',
-            utcOffsetSeconds: -new Date().getTimezoneOffset() * 60,
-          };
-          Promise.resolve(acct.getProfile(meta)).then((res) => {
-            const v = res && res.ok && res.value && res.value.status === 'ready' ? res.value.value : null;
-            if (!v) return;
-            accountProfile = {
-              name: typeof v.name === 'string' ? v.name : '',
-              avatar: typeof v.avatarUrl === 'string' ? v.avatarUrl : '',
-            };
-            if (lastPage) applyUserProfile(lastPage);
-          }).catch(() => {});
-        } catch (error) {
-          // 账号服务不可用：保持默认
-        }
-      });
+      if (typeof fetch !== 'function' || typeof document === 'undefined' || !document || !document.baseURI) return;
+      const url = new URL('nightcord-at-25/me', document.baseURI).toString();
+      Promise.resolve()
+        .then(() => fetch(url, { credentials: 'same-origin' }))
+        .then((res) => (res && res.ok ? res.json() : null))
+        .then((json) => {
+          const fromMe = parseAccountProfile(json);
+          if (fromMe) {
+            setAccountProfile(fromMe);
+            return;
+          }
+          const fromDom = readDomAccountProfile();
+          if (fromDom) setAccountProfile(fromDom);
+        })
+        .catch(() => {
+          const fromDom = readDomAccountProfile();
+          if (fromDom) setAccountProfile(fromDom);
+        });
     } catch (error) {
       // ignore
     }
@@ -41629,6 +41682,7 @@ const NC_BUBBLE_THINKING_TEXT = '…';
 const NC_BUBBLE_HINT_PENDING = '白Miku 还没接入（P4）';
 const NC_BUBBLE_HINT_NO_SESSION = '会话还没就绪，先进入夜聊室再试';
 const NC_BUBBLE_HINT_FAILED = '发送失败，请稍后再试';
+const NC_BUBBLE_HINT_UNAVAILABLE = '白Miku 暂时没接上，请稍后再试';
 
 let ncBubbleState = null;
 
@@ -42083,7 +42137,10 @@ function mountMikuBubble(ctx, opts) {
             }
             const status = res ? res.status : 0;
             if (status === 501) showHint(NC_BUBBLE_HINT_PENDING);
-            else if (status === 400) showHint(NC_BUBBLE_HINT_NO_SESSION);
+            else if (status === 503) {
+              const msg = data && typeof data.message === 'string' && data.message ? data.message : NC_BUBBLE_HINT_UNAVAILABLE;
+              showHint(msg);
+            } else if (status === 400) showHint(NC_BUBBLE_HINT_NO_SESSION);
             else showHint(NC_BUBBLE_HINT_FAILED);
             return { ok: false, status: status, data: data };
           });
@@ -42295,7 +42352,7 @@ function mountMikuBubble(ctx, opts) {
     }
     if (evt.event === 'ping') return;
     if (evt.event === 'miku-say') {
-      say(data.text, { kind: data.kind, pending: data.pending === true });
+      say(data.text, { kind: data.kind, pending: data.pending === true, system: data.system === true });
       return;
     }
     if (evt.event === 'miku-state') {

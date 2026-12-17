@@ -27,6 +27,7 @@ const NC_BUBBLE_THINKING_TEXT = '…';
 const NC_BUBBLE_HINT_PENDING = '白Miku 还没接入（P4）';
 const NC_BUBBLE_HINT_NO_SESSION = '会话还没就绪，先进入夜聊室再试';
 const NC_BUBBLE_HINT_FAILED = '发送失败，请稍后再试';
+const NC_BUBBLE_HINT_UNAVAILABLE = '白Miku 暂时没接上，请稍后再试';
 
 let ncBubbleState = null;
 
@@ -481,7 +482,10 @@ function mountMikuBubble(ctx, opts) {
             }
             const status = res ? res.status : 0;
             if (status === 501) showHint(NC_BUBBLE_HINT_PENDING);
-            else if (status === 400) showHint(NC_BUBBLE_HINT_NO_SESSION);
+            else if (status === 503) {
+              const msg = data && typeof data.message === 'string' && data.message ? data.message : NC_BUBBLE_HINT_UNAVAILABLE;
+              showHint(msg);
+            } else if (status === 400) showHint(NC_BUBBLE_HINT_NO_SESSION);
             else showHint(NC_BUBBLE_HINT_FAILED);
             return { ok: false, status: status, data: data };
           });
@@ -693,7 +697,7 @@ function mountMikuBubble(ctx, opts) {
     }
     if (evt.event === 'ping') return;
     if (evt.event === 'miku-say') {
-      say(data.text, { kind: data.kind, pending: data.pending === true });
+      say(data.text, { kind: data.kind, pending: data.pending === true, system: data.system === true });
       return;
     }
     if (evt.event === 'miku-state') {

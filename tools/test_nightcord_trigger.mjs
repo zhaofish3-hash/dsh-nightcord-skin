@@ -30,7 +30,7 @@ function makeReact(container) {
 }
 
 function makeEnv(options = {}) {
-  const { fetchImpl, injectEnabled = true, reactContainer = null } = options;
+  const { fetchImpl, injectEnabled = true, reactContainer = null, images = [] } = options;
   const panelListeners = new Set();
   const sessionListeners = new Set();
   const ui = { activePanelId: null };
@@ -116,6 +116,7 @@ function makeEnv(options = {}) {
       removeChild: (el) => el.remove(),
     },
     createElement: (tag) => makeEl(tag),
+    querySelectorAll: (selector) => (selector === 'img' ? images : []),
   };
 
   const warnings = [];
@@ -433,6 +434,94 @@ test('面板组件挂载：创建 NC.page、_bind、attach；卸载 destroy + de
   assert.ok(clientCalls.filter((c) => c[0] === 'detach').length >= 1);
   assert.ok(pageCalls.some((c) => c[0] === 'destroy'));
   dispose();
+});
+
+test('用户资料：走宿主 /me（相对 document.baseURI）应用到页面；DOM 兜底；都没有保持默认', async () => {
+  const container = { id: 'fake-container' };
+  const fetchCalls = [];
+  const env = makeEnv({
+    reactContainer: container,
+    fetchImpl: async (url) => {
+      const u = String(url);
+      fetchCalls.push(u);
+      if (u.endsWith('nightcord-at-25/config')) {
+        return { ok: true, json: async () => ({ enabled: true, petEnabled: true }) };
+      }
+      if (u.endsWith('nightcord-at-25/me')) {
+        return {
+          ok: true,
+          json: async () => ({ ok: true, profile: { name: 'IMAWANOKIWA', avatarUrl: 'https://avatar.example/a.png' } }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+  });
+  env.sessionsState.byId = { s1: chatRow('s1') };
+  const profiles = [];
+  env.NC.page = {
+    create: () => ({
+      setUserProfile: (p) => profiles.push({ ...p }),
+      destroy: () => {},
+    }),
+  };
+  const dispose = env.mount();
+  for (let i = 0; i < 6; i += 1) await flush();
+  const entry = env.registered.get('nightcord');
+  entry.component();
+  for (let i = 0; i < 6; i += 1) await flush();
+
+  assert.ok(fetchCalls.includes('dsh-app://app/nightcord-at-25/me'), '/me 必须相对 document.baseURI');
+  assert.ok(fetchCalls.includes('dsh-app://app/nightcord-at-25/config'));
+  assert.equal(profiles.length >= 1, true);
+  assert.deepEqual(profiles[profiles.length - 1], {
+    name: 'IMAWANOKIWA',
+    avatar: 'https://avatar.example/a.png',
+  });
+  dispose();
+
+  // DOM 兜底：/me 为空 → 扫描 16–32px 非 data: 头像 img 的 closest('button') 文本 + src
+  const domEnv = makeEnv({
+    reactContainer: container,
+    images: [
+      {
+        src: 'data:image/png;base64,AAAA',
+        getBoundingClientRect: () => ({ width: 24, height: 24 }),
+        closest: () => ({ textContent: '不应命中' }),
+      },
+      {
+        src: 'https://avatar.example/dom.png',
+        getBoundingClientRect: () => ({ width: 24, height: 24 }),
+        closest: () => ({ textContent: ' DOM_USER ' }),
+      },
+    ],
+    fetchImpl: async (url) => {
+      if (String(url).endsWith('nightcord-at-25/config')) {
+        return { ok: true, json: async () => ({ enabled: true, petEnabled: true }) };
+      }
+      if (String(url).endsWith('nightcord-at-25/me')) {
+        return { ok: true, json: async () => ({ ok: true, profile: null }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+  });
+  domEnv.sessionsState.byId = { s1: chatRow('s1') };
+  const domProfiles = [];
+  domEnv.NC.page = {
+    create: () => ({
+      setUserProfile: (p) => domProfiles.push({ ...p }),
+      destroy: () => {},
+    }),
+  };
+  const disposeDom = domEnv.mount();
+  for (let i = 0; i < 6; i += 1) await flush();
+  domEnv.registered.get('nightcord').component();
+  for (let i = 0; i < 6; i += 1) await flush();
+  assert.equal(domProfiles.length >= 1, true);
+  assert.deepEqual(domProfiles[domProfiles.length - 1], {
+    name: 'DOM_USER',
+    avatar: 'https://avatar.example/dom.png',
+  });
+  disposeDom();
 });
 
 /* ---------------- 清理与静态约束 ---------------- */

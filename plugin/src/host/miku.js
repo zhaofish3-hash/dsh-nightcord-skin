@@ -61,6 +61,7 @@ export function createMikuHub() {
         at: typeof o.at === 'string' && o.at ? o.at : new Date().toISOString(),
       };
       if (o.pending === true) payload.pending = true;
+      if (o.system === true) payload.system = true;
       emit(MIKU_EVENT_SAY, payload);
     },
     /** 推思考态（气泡显示「…」） */

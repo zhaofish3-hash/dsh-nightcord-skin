@@ -1,0 +1,596 @@
+#!/usr/bin/env node
+/* v1.2 P4 白Miku 独立 agent 单测（node:test，零依赖，零联网）。
+ * 用假的 agents / agentPresets / hub 服务对象注入 createMikuAgent，
+ * 覆盖：启动创建、模型解析（默认 / settings.mikuModel）、preset 绑定与降级、
+ * persona 注入（systemPrompt.section / 前缀降级 / 本地记忆）、say 回复捕获（事件流 / 会话历史）、
+ * 串行队列、错误与超时路径、status()、dispose()。 */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+import {
+  createMikuAgent,
+  parseMikuModel,
+  resolveMikuRoute,
+  buildMikuPersonaText,
+  readMikuMemory,
+  MIKU_AGENT_SESSION_ID,
+  MIKU_PERSONA,
+  MIKU_MEMORY_MAX_CHARS,
+} from '../plugin/src/host/miku-agent.js';
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitFor(predicate, ms = 1500) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    if (predicate()) return true;
+    await sleep(5);
+  }
+  return !!predicate();
+}
+
+function makeHarness(options = {}) {
+  const sid = options.sessionId || MIKU_AGENT_SESSION_ID;
+  const calls = {
+    create: [],
+    resume: [],
+    mount: [],
+    sections: [],
+    followups: [],
+    cancel: [],
+    warnings: [],
+    hubSay: [],
+    hubState: [],
+    dispose: 0,
+  };
+  const selection = options.selection === undefined
+    ? { provider: 'deepseek-account', model: 'deepseek-flash' }
+    : options.selection;
+  const agentPresets = options.agentPresets === null ? null : {
+    mount: async (agentCtx, id) => {
+      calls.mount.push({ agentCtx, id });
+      if (options.mountError) throw options.mountError;
+      return { id: id || 'standard' };
+    },
+    list: async () => [{ id: 'standard' }],
+  };
+  const systemPrompt = options.noSystemPrompt ? null : {
+    section(opts) {
+      calls.sections.push(opts);
+    },
+    getSectionOrder: () => 0,
+  };
+  const hub = {
+    say(sessionId, opts) {
+      calls.hubSay.push({ sessionId, ...opts });
+    },
+    state(sessionId, thinking) {
+      calls.hubState.push({ sessionId, thinking });
+    },
+  };
+  const messages = Array.isArray(options.messages) ? options.messages.slice() : [];
+  let currentIdle = null;
+  let createCount = 0;
+  let liveAgent = null;
+  const listeners = new Map();
+  let active = 0;
+  let maxActive = 0;
+
+  function emitStream(payload) {
+    for (const fn of [...(listeners.get('agent/assistant-stream') || [])]) fn(payload);
+  }
+
+  function makeAgentCtx() {
+    return {
+      get(name) {
+        if (name === 'systemPrompt') return systemPrompt || undefined;
+        if (name === 'agentPresets') return agentPresets || undefined;
+        return undefined;
+      },
+      systemPrompt: systemPrompt || undefined,
+    };
+  }
+
+  function makeAgent(id, opts) {
+    const agent = {
+      id,
+      model: {
+        current: () => ({
+          provider: (opts.agentOptions && opts.agentOptions.provider) || 'deepseek-account',
+          model: (opts.agentOptions && opts.agentOptions.model) || 'deepseek-flash',
+        }),
+      },
+      session: { deriveMessages: () => messages.slice() },
+      followups: [],
+      status: 'idle',
+      followup(msg) {
+        calls.followups.push(msg);
+        agent.followups.push(msg);
+        if (options.followupError) throw options.followupError;
+        active += 1;
+        if (active > maxActive) maxActive = active;
+        let resolveIdle;
+        let rejectIdle;
+        const idle = new Promise((res, rej) => {
+          resolveIdle = res;
+          rejectIdle = rej;
+        });
+        currentIdle = { promise: idle, resolve: resolveIdle, reject: rejectIdle };
+        const finish = (fn, delay) => {
+          const t = setTimeout(() => {
+            active -= 1;
+            fn();
+          }, delay);
+          if (t && typeof t.unref === 'function') t.unref();
+        };
+        const behavior = options.behavior || 'stream';
+        if (behavior === 'throwIdle') {
+          finish(() => rejectIdle(new Error('idle boom')), options.delay || 0);
+          return;
+        }
+        if (behavior === 'hang') {
+          agent._hang = true;
+          return;
+        }
+        if (behavior === 'empty') {
+          emitStream({ agent, frame: { type: 'start', attemptId: 'a1', revision: 1, turn: 1, step: 1 } });
+          emitStream({
+            agent,
+            frame: {
+              type: 'end',
+              attemptId: 'a1',
+              revision: 2,
+              index: 0,
+              outcome: { kind: 'committed', eventType: 'assistant/attempt', seq: 5 },
+            },
+          });
+          finish(() => resolveIdle(), options.delay || 0);
+          return;
+        }
+        if (behavior === 'session') {
+          messages.push({ role: 'assistant', content: [{ type: 'text', text: options.reply || '来自会话历史' }] });
+          finish(() => resolveIdle(), options.delay || 0);
+          return;
+        }
+        const reply = typeof options.reply === 'string' ? options.reply : '晚上好～';
+        const attemptId = `a${calls.followups.length}`;
+        emitStream({ agent, frame: { type: 'start', attemptId, revision: 1, turn: 1, step: 1 } });
+        const half = Math.ceil(reply.length / 2);
+        emitStream({
+          agent,
+          frame: {
+            type: 'chunk',
+            attemptId,
+            revision: 2,
+            index: 0,
+            time: Date.now(),
+            chunk: { type: 'text-delta', index: 0, text: reply.slice(0, half) },
+          },
+        });
+        emitStream({
+          agent,
+          frame: {
+            type: 'chunk',
+            attemptId,
+            revision: 3,
+            index: 1,
+            time: Date.now(),
+            chunk: { type: 'text-delta', index: 0, text: reply.slice(half) },
+          },
+        });
+        emitStream({
+          agent,
+          frame: {
+            type: 'end',
+            attemptId,
+            revision: 4,
+            index: 2,
+            outcome: { kind: 'committed', eventType: 'assistant/message', seq: 7 },
+          },
+        });
+        finish(() => resolveIdle(), options.delay || 0);
+      },
+      cancel(cause) {
+        calls.cancel.push(cause);
+        if (agent._hang) {
+          agent._hang = false;
+          const idle = currentIdle;
+          setTimeout(() => {
+            active -= 1;
+            if (idle) idle.resolve();
+          }, 1);
+        }
+      },
+      whenIdle() {
+        return currentIdle ? currentIdle.promise : Promise.resolve();
+      },
+    };
+    return agent;
+  }
+
+  const agents = {
+    get(id) {
+      if (options.existingAgent && id === sid) return options.existingAgent;
+      return liveAgent && liveAgent.id === id ? liveAgent : undefined;
+    },
+    list: () => (liveAgent ? [liveAgent] : []),
+    async create(opts) {
+      createCount += 1;
+      calls.create.push(opts);
+      if (options.createFailures && createCount <= options.createFailures) throw new Error('create failed');
+      if (options.createError) throw options.createError;
+      const agent = makeAgent(opts.sessionId, opts);
+      if (typeof opts.setup === 'function') await opts.setup(makeAgentCtx(), agent);
+      liveAgent = agent;
+      return {
+        agent,
+        dispose: async () => {
+          calls.dispose += 1;
+          liveAgent = null;
+        },
+      };
+    },
+    async resume(opts) {
+      calls.resume.push(opts);
+      if (options.resumeError) throw options.resumeError;
+      const agent = makeAgent(opts.resumeSessionId, opts);
+      if (typeof opts.setup === 'function') await opts.setup(makeAgentCtx(), agent);
+      liveAgent = agent;
+      return {
+        agent,
+        dispose: async () => {
+          calls.dispose += 1;
+          liveAgent = null;
+        },
+      };
+    },
+  };
+
+  const ctx = {
+    get(name) {
+      if (name === 'agents') return agents;
+      if (name === 'agentPresets') return agentPresets || undefined;
+      if (name === 'agentDefaultModel') return selection ? { currentSelection: () => selection } : undefined;
+      return undefined;
+    },
+    inject(names, cb) {
+      const scope = {};
+      for (const n of names) {
+        if (n === 'agents') scope.agents = agents;
+        if (n === 'agentPresets') scope.agentPresets = agentPresets || undefined;
+      }
+      cb(scope);
+      return () => {};
+    },
+    on(event, fn) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event).add(fn);
+      return () => listeners.get(event).delete(fn);
+    },
+  };
+
+  const api = createMikuAgent({
+    ctx,
+    hub,
+    settings: options.settings || {},
+    cordisConfig: options.cordisConfig || {},
+    warn: (m, e) => calls.warnings.push(e ? `${m}: ${e.message || e}` : m),
+    timeoutMs: options.timeoutMs,
+    serviceWaitMs: options.serviceWaitMs === undefined ? 100 : options.serviceWaitMs,
+    presetId: options.presetId,
+    memoryPath: options.memoryPath,
+    sessionId: sid,
+  });
+
+  return {
+    api,
+    calls,
+    hub,
+    ctx,
+    messages,
+    listeners,
+    get agent() { return liveAgent; },
+    get maxActive() { return maxActive; },
+    get active() { return active; },
+  };
+}
+
+/* ---------------- 模型解析 ---------------- */
+
+test('parseMikuModel：provider:model / provider/model / 无分隔符沿用默认 provider / 空串回落默认', () => {
+  const fallback = { provider: 'deepseek-account', model: 'deepseek-flash' };
+  assert.deepEqual(parseMikuModel('', fallback), fallback);
+  assert.deepEqual(parseMikuModel('  ', fallback), fallback);
+  assert.deepEqual(parseMikuModel('p1:m1', fallback), { provider: 'p1', model: 'm1' });
+  assert.deepEqual(parseMikuModel('p2/m2', fallback), { provider: 'p2', model: 'm2' });
+  assert.deepEqual(parseMikuModel('m3', fallback), { provider: 'deepseek-account', model: 'm3' });
+  assert.deepEqual(parseMikuModel('p1:m1', null), { provider: 'p1', model: 'm1' });
+  assert.equal(parseMikuModel('m3', null), null);
+});
+
+test('resolveMikuRoute：settings.mikuModel 覆盖 > 默认模型', () => {
+  const ctx = { get: (n) => (n === 'agentDefaultModel' ? { currentSelection: () => ({ provider: 'def', model: 'm' }) } : undefined) };
+  assert.deepEqual(resolveMikuRoute(ctx, {}, {}), { provider: 'def', model: 'm' });
+  assert.deepEqual(resolveMikuRoute(ctx, { mikuModel: 'ov:x' }, {}), { provider: 'ov', model: 'x' });
+  assert.deepEqual(resolveMikuRoute(ctx, { mikuModel: 'ov/x' }, {}), { provider: 'ov', model: 'x' });
+});
+
+/* ---------------- 启动创建 / preset / persona ---------------- */
+
+test('启动即创建：sessionId 固定、agentOptions 来自默认模型、setup 调 agentPresets.mount(agentCtx,"standard") 并注入人设段', async () => {
+  const h = makeHarness();
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(h.calls.create.length, 1);
+  const opts = h.calls.create[0];
+  assert.equal(opts.sessionId, MIKU_AGENT_SESSION_ID);
+  assert.deepEqual(opts.agentOptions, { provider: 'deepseek-account', model: 'deepseek-flash' });
+  assert.equal(typeof opts.setup, 'function');
+
+  assert.equal(h.calls.mount.length, 1);
+  assert.equal(h.calls.mount[0].id, 'standard');
+  assert.ok(h.calls.mount[0].agentCtx, 'mount 应收到 setup 的 agentCtx');
+  assert.equal(h.calls.sections.length, 1);
+  const sec = h.calls.sections[0];
+  assert.equal(sec.name, 'deployment:persona-prefix');
+  assert.equal(sec.order, 0);
+  assert.equal(sec.interpolate, false);
+  assert.equal(sec.text, MIKU_PERSONA);
+  assert.ok(sec.text.includes('白初音'));
+  assert.ok(sec.text.length >= 250 && sec.text.length <= 400, `人设字数 ${sec.text.length} 应在 250–400`);
+
+  const st = h.api.status();
+  assert.equal(st.ready, true);
+  assert.equal(st.sessionId, MIKU_AGENT_SESSION_ID);
+  assert.deepEqual(st.model, { provider: 'deepseek-account', model: 'deepseek-flash' });
+  assert.equal(st.presetMounted, true);
+  assert.equal(st.busy, false);
+  assert.equal(st.lastError, null);
+  await h.api.dispose();
+});
+
+test('settings.mikuModel 覆盖模型（provider:model 与 provider/model 两种格式）', async () => {
+  const h1 = makeHarness({ settings: { mikuModel: 'deepseek-account:deepseek-flash' } });
+  assert.equal(await waitFor(() => h1.api.status().ready), true);
+  assert.deepEqual(h1.calls.create[0].agentOptions, { provider: 'deepseek-account', model: 'deepseek-flash' });
+  assert.deepEqual(h1.api.status().model, { provider: 'deepseek-account', model: 'deepseek-flash' });
+  await h1.api.dispose();
+
+  const h2 = makeHarness({
+    settings: { mikuModel: 'custom/model-x' },
+    selection: { provider: 'def', model: 'def-model' },
+  });
+  assert.equal(await waitFor(() => h2.api.status().ready), true);
+  assert.deepEqual(h2.calls.create[0].agentOptions, { provider: 'custom', model: 'model-x' });
+  await h2.api.dispose();
+});
+
+test('preset 绑定失败（mount 抛错）→ 降级无工具对话：presetMounted=false、warn、仍注入人设且 ready', async () => {
+  const h = makeHarness({ mountError: new Error('preset boom') });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const st = h.api.status();
+  assert.equal(st.presetMounted, false);
+  assert.equal(st.ready, true);
+  assert.ok(h.calls.warnings.some((w) => w.includes('agent preset')), '应记录 preset 降级告警');
+  assert.equal(h.calls.sections.length, 1);
+  assert.equal(h.calls.sections[0].text, MIKU_PERSONA);
+  await h.api.dispose();
+});
+
+test('systemPrompt.section 不可用 → 人设降级为 followup 消息前缀（【设定】…【用户】…）', async () => {
+  const h = makeHarness({ noSystemPrompt: true });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(h.calls.sections.length, 0);
+  const res = await h.api.say({ sessionId: 's1', text: '你好' });
+  assert.deepEqual(res, { ok: true, queued: true });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  const msg = h.calls.followups[0];
+  assert.equal(msg.content.length, 1);
+  assert.equal(msg.content[0].type, 'text');
+  assert.ok(msg.content[0].text.startsWith('【设定】\n'));
+  assert.ok(msg.content[0].text.includes(MIKU_PERSONA));
+  assert.ok(msg.content[0].text.includes('\n\n【用户】\n你好'));
+  await h.api.dispose();
+});
+
+test('本地记忆：memory.md 存在时拼进人设并截断到 4000 字；不存在时跳过', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-mem-'));
+  try {
+    const file = path.join(dir, 'memory.md');
+    assert.equal(readMikuMemory(file), '');
+    assert.equal(buildMikuPersonaText(file), MIKU_PERSONA);
+
+    fs.writeFileSync(file, '记住：K 喜欢咖啡。\n', 'utf8');
+    assert.equal(readMikuMemory(file), '记住：K 喜欢咖啡。');
+    const text = buildMikuPersonaText(file);
+    assert.ok(text.startsWith(MIKU_PERSONA));
+    assert.ok(text.includes('【关于大家的记忆】\n记住：K 喜欢咖啡。'));
+
+    fs.writeFileSync(file, 'X'.repeat(MIKU_MEMORY_MAX_CHARS + 100), 'utf8');
+    const longText = buildMikuPersonaText(file);
+    assert.equal(longText, `${MIKU_PERSONA}\n\n【关于大家的记忆】\n${'X'.repeat(MIKU_MEMORY_MAX_CHARS)}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('记忆文件经 memoryPath 注入到人设段', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-mem2-'));
+  try {
+    const file = path.join(dir, 'memory.md');
+    fs.writeFileSync(file, '雪喜欢草莓蛋糕。', 'utf8');
+    const h = makeHarness({ memoryPath: file });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    assert.ok(h.calls.sections[0].text.includes('雪喜欢草莓蛋糕。'));
+    await h.api.dispose();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ---------------- say：回复捕获 / 队列 / 错误 ---------------- */
+
+test('say()：followup 带 content + source，assistant-stream 回复经 hub.say 推为 private，miku-state 思考态 true→false', async () => {
+  const h = makeHarness({ reply: '晚上好呀～' });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const res = await h.api.say({ sessionId: 'sess-1', text: '在吗' });
+  assert.deepEqual(res, { ok: true, queued: true });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+
+  assert.equal(h.calls.followups.length, 1);
+  assert.deepEqual(h.calls.followups[0].content, [{ type: 'text', text: '在吗' }]);
+  assert.deepEqual(h.calls.followups[0].source, { kind: 'nightcord-at-25' });
+
+  assert.equal(h.calls.hubSay.length, 1);
+  const said = h.calls.hubSay[0];
+  assert.equal(said.sessionId, 'sess-1');
+  assert.equal(said.text, '晚上好呀～');
+  assert.equal(said.kind, 'private');
+  assert.equal(typeof said.at, 'string');
+  assert.equal(said.system, undefined);
+
+  assert.deepEqual(h.calls.hubState, [
+    { sessionId: 'sess-1', thinking: true },
+    { sessionId: 'sess-1', thinking: false },
+  ]);
+  assert.equal(h.api.status().lastError, null);
+  await h.api.dispose();
+});
+
+test('回复兜底：assistant-stream 没拿到文本时读 session.deriveMessages() 新增 assistant 消息', async () => {
+  const h = makeHarness({
+    behavior: 'session',
+    reply: '从会话历史里拿到的回复',
+    messages: [{ role: 'assistant', content: [{ type: 'text', text: '旧回复' }] }],
+  });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  await h.api.say({ sessionId: 'sess-2', text: '再说一次' });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  assert.equal(h.calls.hubSay[0].text, '从会话历史里拿到的回复');
+  assert.equal(h.calls.hubSay[0].system, undefined);
+  await h.api.dispose();
+});
+
+test('串行队列：连续两次 say 不并发（maxActive===1），各自推送回复', async () => {
+  const h = makeHarness({ reply: '嗯～', delay: 20 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const r1 = await h.api.say({ sessionId: 'sess-q', text: '第一句' });
+  const r2 = await h.api.say({ sessionId: 'sess-q', text: '第二句' });
+  assert.equal(r1.ok, true);
+  assert.equal(r2.ok, true);
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 2, 2000), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  assert.equal(h.maxActive, 1, '两轮不得并发');
+  assert.equal(h.calls.followups.length, 2);
+  assert.equal(h.calls.followups[0].content[0].text, '第一句');
+  assert.equal(h.calls.followups[1].content[0].text, '第二句');
+  assert.equal(h.calls.hubSay.length, 2);
+  assert.ok(h.calls.hubSay.every((s) => s.kind === 'private'));
+  await h.api.dispose();
+});
+
+test('followup 抛错 → 推 system 提示（不伪造台词），state 仍回到 false', async () => {
+  const h = makeHarness({ followupError: Object.assign(new Error('followup boom'), { code: 'E_FOLLOW' }) });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const res = await h.api.say({ sessionId: 'sess-err', text: '在吗' });
+  assert.equal(res.ok, true);
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  const said = h.calls.hubSay[0];
+  assert.equal(said.kind, 'private');
+  assert.equal(said.system, true);
+  assert.ok(said.text.startsWith('白Miku 暂时没接上（'));
+  assert.ok(said.text.includes('E_FOLLOW'));
+  assert.equal(h.calls.hubState[h.calls.hubState.length - 1].thinking, false);
+  assert.equal(h.api.status().lastError, 'followup boom');
+  await h.api.dispose();
+});
+
+test('whenIdle 抛错 → 推 system 提示，不伪造台词', async () => {
+  const h = makeHarness({ behavior: 'throwIdle' });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  await h.api.say({ sessionId: 'sess-idle-err', text: '在吗' });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  const said = h.calls.hubSay[0];
+  assert.equal(said.system, true);
+  assert.ok(said.text.includes('idle boom'));
+  assert.equal(h.calls.hubState[h.calls.hubState.length - 1].thinking, false);
+  await h.api.dispose();
+});
+
+test('模型尝试失败（committed assistant/attempt，无文本）→ 推 model_error 系统提示，不伪造台词', async () => {
+  const h = makeHarness({ behavior: 'empty' });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  await h.api.say({ sessionId: 'sess-empty', text: '在吗' });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  const said = h.calls.hubSay[0];
+  assert.equal(said.system, true);
+  assert.equal(said.text, '白Miku 暂时没接上（model_error）');
+  assert.equal(h.api.status().lastError, 'model_error');
+  await h.api.dispose();
+});
+
+test('超时（60s 默认，测试注入 30ms）：调用 agent.cancel({kind:"user"}) 并推 timeout 系统提示', async () => {
+  const h = makeHarness({ behavior: 'hang', timeoutMs: 30 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  await h.api.say({ sessionId: 'sess-timeout', text: '在吗' });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1, 2000), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false, 2000), true);
+  assert.equal(h.calls.cancel.length, 1);
+  assert.deepEqual(h.calls.cancel[0], { kind: 'user' });
+  const said = h.calls.hubSay[0];
+  assert.equal(said.system, true);
+  assert.equal(said.text, '白Miku 暂时没接上（timeout）');
+  assert.equal(h.api.status().lastError, 'timeout');
+  assert.equal(h.calls.hubState[h.calls.hubState.length - 1].thinking, false);
+  await h.api.dispose();
+});
+
+test('启动创建失败：记录 warn 与 lastError，首次 say 重试创建并成功', async () => {
+  const h = makeHarness({ createFailures: 1, resumeError: new Error('resume failed') });
+  assert.equal(await waitFor(() => h.api.status().lastError !== null), true);
+  assert.equal(h.api.status().ready, false);
+  assert.equal(h.calls.create.length, 1);
+  assert.ok(h.calls.warnings.some((w) => w.includes('会话创建失败')));
+
+  const res = await h.api.say({ sessionId: 'sess-retry', text: '再试一次' });
+  assert.deepEqual(res, { ok: true, queued: true });
+  assert.equal(h.calls.create.length, 2);
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  assert.equal(h.calls.hubSay[0].text, '晚上好～');
+  assert.equal(h.api.status().ready, true);
+  assert.equal(h.api.status().lastError, null);
+  await h.api.dispose();
+});
+
+test('创建持续失败：say 返回 {ok:false,error:"miku_unavailable"}，不抛异常', async () => {
+  const h = makeHarness({ createError: new Error('no agents'), resumeError: new Error('no agents') });
+  assert.equal(await waitFor(() => h.api.status().lastError !== null), true);
+  const res = await h.api.say({ sessionId: 'sess-fail', text: '在吗' });
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'miku_unavailable');
+  assert.equal(typeof res.message, 'string');
+  assert.equal(h.calls.hubSay.length, 0);
+  await h.api.dispose();
+});
+
+/* ---------------- dispose ---------------- */
+
+test('dispose()：调用 handle.dispose()、移除事件监听、status.ready=false，且幂等', async () => {
+  const h = makeHarness();
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const p1 = h.api.dispose();
+  const p2 = h.api.dispose();
+  await Promise.all([p1, p2]);
+  assert.equal(h.calls.dispose, 1);
+  assert.equal(h.api.status().ready, false);
+  assert.equal(h.listeners.get('agent/assistant-stream').size, 0);
+  const res = await h.api.say({ sessionId: 'sess-disposed', text: '在吗' });
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'miku_unavailable');
+});

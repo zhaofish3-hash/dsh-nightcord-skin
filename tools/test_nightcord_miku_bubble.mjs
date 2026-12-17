@@ -739,6 +739,7 @@ test('点击发送按钮发送；202 后清空输入、保持打开并进入思�
         if (mode === 'ok') return jsonRes(202, { ok: true, queued: true, pending: true });
         if (mode === 'network') return Promise.reject(new Error('offline'));
         if (mode === '400') return jsonRes(400, { error: 'bad_session', message: 'sessionId 非法' });
+        if (mode === '503') return jsonRes(503, { error: 'miku_unavailable', message: '白Miku 尚未就绪' });
       }
       return undefined;
     },
@@ -771,6 +772,13 @@ test('点击发送按钮发送；202 后清空输入、保持打开并进入思�
   input._fire('keydown', makeEvent({ type: 'keydown', key: 'Enter' }));
   await flushMicro();
   assert.equal(env.hintEl().textContent, '会话还没就绪，先进入夜聊室再试');
+
+  // 503（agent 未就绪）提示宿主返回的 message
+  mode = '503';
+  input._fire('keydown', makeEvent({ type: 'keydown', key: 'Enter' }));
+  await flushMicro();
+  assert.equal(env.hintEl().textContent, '白Miku 尚未就绪');
+  assert.notEqual(env.hintEl().style.display, 'none');
   env.dispose();
 });
 
@@ -830,6 +838,15 @@ test('SSE：连接 /miku/events?sessionId=…，miku-say 显示气泡，miku-sta
   await flushMicro();
   assert.match(env.bubbleEl().className, /\bnc-miku-bubble-sys\b/);
   assert.equal(env.bubbleEl().getAttribute('data-nc-miku-bubble-kind'), 'public');
+  await env.timers.advance(12000);
+  assert.equal(env.bubbleEl(), null);
+
+  // P4 系统提示（system:true）也走灰色斜体系统样式
+  stream.push(sseFrame('miku-say', { text: '白Miku 暂时没接上（timeout）', kind: 'private', system: true, at: '2026-12-18T00:00:02.000Z', seq: 5 }));
+  await flushMicro();
+  assert.equal(env.bubbleEl().textContent, '白Miku 暂时没接上（timeout）');
+  assert.match(env.bubbleEl().className, /\bnc-miku-bubble-sys\b/);
+  assert.equal(env.bubbleEl().getAttribute('data-nc-miku-bubble-kind'), 'private');
   env.dispose();
 });
 

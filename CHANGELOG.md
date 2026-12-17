@@ -8,6 +8,11 @@
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
 
+### 阶段四（已落地）
+
+- **白Miku 独立 Agent**（`plugin/src/host/miku-agent.js`）：启动时 `agents.create({ sessionId:'miku-nightcord-at-25' })` 建独立会话（侧栏可见），`setup` 里 `agentPresets.mount(agentCtx,'standard')` 绑定标准 preset（继承全部工具含 CUA / knowledge_*），`agentCtx.systemPrompt.section` 注入白初音人设与本地记忆 `~/.dsh/nightcord-at-25/miku/memory.md`（不可用时降级为消息前缀）；模型默认跟随 DSH，可被 `settings.mikuModel`（`provider:model` / `provider/model`）覆盖；`POST /miku/say` 走串行队列（`miku-state` thinking → `agent.followup` → 捕获 committed assistant 文本 → `hub.say(kind)` → thinking false；60s 超时 `agent.cancel`；失败推 system 提示不伪造台词）；新增 `GET /miku/status`。
+- **用户资料 `/me`**：`GET /nightcord-at-25/me` 读宿主 `deepseekAccount.lastProfile.profile.value` 只返回 `{ name, avatarUrl }`（不暴露 token/contact/id）；客户端 `trigger` 改为 localStorage 覆盖 > `/me` > DOM 账号按钮兜底 > 「你」。
+
 ### 阶段三（已落地）
 
 - **白Miku 通道骨架**：`GET /nightcord-at-25/miku/events`（SSE：hello → ping → `miku-say` `{text,kind,at,pending?}` / `miku-state` `{thinking}`）+ `POST /nightcord-at-25/miku/say`（参数校验 400；agent 未接入时 501 `not_implemented`）。

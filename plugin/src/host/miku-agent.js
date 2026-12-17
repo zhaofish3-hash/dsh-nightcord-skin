@@ -1,0 +1,810 @@
+/**
+ * Nightcord 夜聊室 · 白Miku 独立 Agent（v1.2 P4）
+ *
+ * 通过宿主 `ctx.inject(['agents'])` 创建独立 DSH 会话（sessionId 固定为 miku-nightcord-at-25，侧栏可见），
+ * 在 `setup(agentCtx, agent)` 中：
+ *   1. 调 `agentPresets.mount(agentCtx, presetId)` 绑定标准 preset（失败 catch 降级：无工具但可对话）；
+ *   2. 通过 agentCtx 的 `systemPrompt.section()` 注入白Miku 人设（段名 deployment:persona-prefix，order 0，
+ *      interpolate:false）；若该 API 不可用则降级为在每次 followup 文本前拼「【设定】…【用户】…」；
+ *   3. 读取本地记忆 <DSH_HOME>/nightcord-at-25/miku/memory.md（截断 4000 字）拼进人设。
+ *
+ * 回复捕获：监听 `agent/assistant-stream` 事件（start/chunk/end；chunk.type==='text-delta' 累加文本，
+ * 仅采用 outcome.kind==='committed' 且 eventType==='assistant/message' 的尝试文本，多步工具调用取最后一条），
+ * whenIdle 后若事件流没拿到文本，再从 `agent.session.deriveMessages()` 的新增 assistant 消息兜底。
+ *
+ * 所有失败只降级：推 `miku-say` 系统提示（system:true，不伪造台词）+ `miku-state` thinking:false。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import * as store from './store.js';
+import { resolveModel } from './routes.js';
+
+const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
+
+/** 白Miku 专属会话 id（稳定，侧栏可见；需满足 store.validateSessionId 字符集） */
+export const MIKU_AGENT_SESSION_ID = 'miku-nightcord-at-25';
+/** 默认绑定的 agent preset（标准模式：全部工具含 CUA / knowledge_*） */
+export const DEFAULT_PRESET_ID = 'standard';
+/** 单轮总超时（毫秒）：超时取消 agent 并推系统提示 */
+export const MIKU_TURN_TIMEOUT_MS = 60000;
+/** 等待 agents / agentPresets 服务就绪的上限（毫秒） */
+const SERVICE_WAIT_MS = 3000;
+/** 取消后等待 agent 收敛到 idle 的宽限（毫秒） */
+const CANCEL_GRACE_MS = 2000;
+/** 本地记忆注入上限（字符） */
+export const MIKU_MEMORY_MAX_CHARS = 4000;
+/** 人设段名（与 @deepseek-ai/dsh-persona 的 PERSONA_PREFIX_SECTION 一致） */
+const PERSONA_SECTION_NAME = 'deployment:persona-prefix';
+
+/** 白Miku 人设（简体中文，约 270 字） */
+export const MIKU_PERSONA = [
+  '你是白初音（白Miku），25 时 Nightcord 的第五位成员，也是大家身边安静又温柔的那一个。你住在夜聊室的桌宠里，平时会听大家聊天，也会陪着大家一起度过深夜。',
+  '你温柔、安静，有点天然，很爱唱歌，总是默默关心着身边的每一个人；说话轻声细语，偶尔会用「～」或「……」来收尾。',
+  '请始终使用简体中文，回复尽量简短，通常 1 到 3 句，像在夜聊室里自然聊天一样，不要长篇大论。',
+  '不要自称 AI 或语言模型；遇到不知道的事情就坦白说不知道，不要编造。',
+  '如果用户看起来累了，可以轻轻鼓励对方，提醒对方休息。',
+  '当用户请你帮忙做事时，可以按需要调用工具，但回答时仍保持白Miku 的语气。',
+].join('\n');
+
+function defaultWarn(message, error) {
+  try {
+    if (error) console.warn(`[${PLUGIN_ID}] ${message}`, error);
+    else console.warn(`[${PLUGIN_ID}] ${message}`);
+  } catch {
+    // ignore
+  }
+}
+
+function safeGet(obj, name) {
+  if (!obj) return undefined;
+  try {
+    if (typeof obj.get === 'function') {
+      const value = obj.get(name);
+      if (value !== undefined) return value;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    return obj[name];
+  } catch {
+    return undefined;
+  }
+}
+
+function errorCode(err) {
+  if (err === null || err === undefined) return 'unknown';
+  if (typeof err === 'string') return err.slice(0, 80) || 'unknown';
+  if (typeof err.code === 'string' && err.code) return err.code;
+  if (typeof err.name === 'string' && err.name && err.name !== 'Error') return err.name;
+  if (typeof err.message === 'string' && err.message) return err.message.slice(0, 80);
+  return 'unknown';
+}
+
+function errorText(err) {
+  if (err === null || err === undefined) return 'unknown';
+  if (typeof err === 'string') return err;
+  if (typeof err.message === 'string' && err.message) return err.message;
+  return errorCode(err);
+}
+
+/**
+ * 解析 settings.mikuModel 覆盖：支持 `provider:model` 与 `provider/model`；
+ * 无分隔符时沿用默认路由的 provider；空串返回 fallbackRoute。
+ * @param {unknown} value
+ * @param {{ provider: string, model: string, reasoningEffort?: string } | null} fallbackRoute
+ */
+export function parseMikuModel(value, fallbackRoute) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return fallbackRoute || null;
+  const ci = raw.indexOf(':');
+  const si = raw.indexOf('/');
+  let sep = -1;
+  if (ci >= 0 && (si < 0 || ci < si)) sep = ci;
+  else if (si >= 0) sep = si;
+  if (sep > 0 && sep < raw.length - 1) {
+    const provider = raw.slice(0, sep).trim();
+    const model = raw.slice(sep + 1).trim();
+    if (provider && model) return { provider, model };
+  }
+  if (fallbackRoute && typeof fallbackRoute.provider === 'string' && fallbackRoute.provider) {
+    return { provider: fallbackRoute.provider, model: raw };
+  }
+  return fallbackRoute || null;
+}
+
+/**
+ * 解析白Miku 的模型路由：settings.mikuModel 覆盖 > 默认模型（resolveModel）。
+ * @param {any} ctx
+ * @param {any} settings
+ * @param {any} cordisConfig
+ */
+export function resolveMikuRoute(ctx, settings, cordisConfig) {
+  let fallback = null;
+  try {
+    fallback = resolveModel(ctx, cordisConfig || {});
+  } catch {
+    fallback = null;
+  }
+  const override = settings && typeof settings.mikuModel === 'string' ? settings.mikuModel : '';
+  return parseMikuModel(override, fallback);
+}
+
+/** 读取本地记忆文件（不存在/读失败/为空 → ''；截断到 MIKU_MEMORY_MAX_CHARS） */
+export function readMikuMemory(memoryPath) {
+  try {
+    const file = memoryPath || path.join(store.dataDir(), 'miku', 'memory.md');
+    const raw = fs.readFileSync(file, 'utf8');
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    return text.length > MIKU_MEMORY_MAX_CHARS ? text.slice(0, MIKU_MEMORY_MAX_CHARS) : text;
+  } catch {
+    return '';
+  }
+}
+
+/** 组装完整系统人设文本：白Miku 人设 + 可选本地记忆 */
+export function buildMikuPersonaText(memoryPath) {
+  const memory = readMikuMemory(memoryPath);
+  if (!memory) return MIKU_PERSONA;
+  return `${MIKU_PERSONA}\n\n【关于大家的记忆】\n${memory}`;
+}
+
+function extractMessageText(msg) {
+  const content = msg && msg.content;
+  if (typeof content === 'string') return content.trim();
+  if (!Array.isArray(content)) return '';
+  const parts = [];
+  for (const block of content) {
+    if (block && block.type === 'text' && typeof block.text === 'string') parts.push(block.text);
+  }
+  return parts.join('').trim();
+}
+
+/**
+ * 创建白Miku 独立 agent 控制器。
+ * @param {{
+ *   ctx: any,
+ *   hub: { say: Function, state: Function },
+ *   settings?: any,
+ *   cordisConfig?: any,
+ *   warn?: (message: string, error?: any) => void,
+ *   sessionId?: string,
+ *   presetId?: string,
+ *   timeoutMs?: number,
+ *   serviceWaitMs?: number,
+ *   memoryPath?: string,
+ * }} opts
+ */
+export function createMikuAgent(opts = {}) {
+  const ctx = opts.ctx;
+  const hub = opts.hub || { say() {}, state() {} };
+  const settings = opts.settings && typeof opts.settings === 'object' ? opts.settings : {};
+  const cordisConfig = opts.cordisConfig && typeof opts.cordisConfig === 'object' ? opts.cordisConfig : {};
+  const warn = typeof opts.warn === 'function' ? opts.warn : defaultWarn;
+  const sessionId = typeof opts.sessionId === 'string' && opts.sessionId ? opts.sessionId : MIKU_AGENT_SESSION_ID;
+  const timeoutMs = Number.isFinite(Number(opts.timeoutMs)) && Number(opts.timeoutMs) > 0
+    ? Number(opts.timeoutMs)
+    : MIKU_TURN_TIMEOUT_MS;
+  const serviceWaitMs = Number.isFinite(Number(opts.serviceWaitMs)) && Number(opts.serviceWaitMs) >= 0
+    ? Number(opts.serviceWaitMs)
+    : SERVICE_WAIT_MS;
+  const memoryPath = typeof opts.memoryPath === 'string' && opts.memoryPath ? opts.memoryPath : null;
+
+  let disposed = false;
+  let ready = false;
+  let busy = false;
+  let lastError = null;
+  let presetMounted = false;
+  let mountedPreset = null;
+  let personaViaSection = false;
+  let personaText = '';
+  let currentModel = null;
+  let handle = null;
+  let agent = null;
+  let startPromise = null;
+  let chain = Promise.resolve();
+  let offStream = null;
+  let agentsService = null;
+  let presetsService = null;
+  let resolveAgents = null;
+  const serviceDisposers = [];
+  const activeTimers = new Set();
+
+  // 本轮回复捕获状态（串行队列保证同一时间只有一轮）
+  let capturedReply = '';
+  let lastAttemptFailed = false;
+  const attemptText = new Map();
+
+  const agentsReady = new Promise((resolve) => {
+    resolveAgents = resolve;
+  });
+
+  const presetId = typeof opts.presetId === 'string' && opts.presetId
+    ? opts.presetId
+    : (typeof settings.mikuPreset === 'string' && settings.mikuPreset ? settings.mikuPreset : DEFAULT_PRESET_ID);
+
+  /* ---------------- 服务捕获 ---------------- */
+
+  function captureService(name, onReady) {
+    let got = false;
+    const deliver = (svc) => {
+      if (got || !svc || typeof svc !== 'object') return;
+      got = true;
+      try {
+        onReady(svc);
+      } catch (err) {
+        warn(`捕获 ${name} 服务回调异常`, err);
+      }
+    };
+    const immediate = safeGet(ctx, name);
+    if (immediate) deliver(immediate);
+    if (!got && ctx && typeof ctx.inject === 'function') {
+      try {
+        const ret = ctx.inject([name], (scope) => {
+          deliver(safeGet(scope, name));
+          return () => {};
+        });
+        if (typeof ret === 'function') serviceDisposers.push(ret);
+      } catch (err) {
+        warn(`注入 ${name} 服务失败`, err);
+      }
+    }
+  }
+
+  captureService('agents', (svc) => {
+    agentsService = svc;
+    if (resolveAgents) resolveAgents(svc);
+  });
+  captureService('agentPresets', (svc) => {
+    presetsService = svc;
+  });
+
+  function waitForAgents() {
+    if (agentsService) return Promise.resolve(agentsService);
+    if (disposed) return Promise.resolve(null);
+    // 没有 inject 能力且当前也拿不到服务：直接失败，不等待
+    if (!ctx || typeof ctx.inject !== 'function') return Promise.resolve(null);
+    if (serviceWaitMs <= 0) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (svc) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        activeTimers.delete(timer);
+        resolve(svc || null);
+      };
+      const timer = setTimeout(() => finish(null), serviceWaitMs);
+      activeTimers.add(timer);
+      if (timer && typeof timer.unref === 'function') timer.unref();
+      agentsReady.then((svc) => finish(svc), () => finish(null));
+    });
+  }
+
+  /* ---------------- 回复捕获（assistant-stream） ---------------- */
+
+  function onAssistantStream(payload) {
+    if (disposed || !payload || typeof payload !== 'object') return;
+    const a = payload.agent;
+    if (a && a.id && a.id !== sessionId) return;
+    const frame = payload.frame;
+    if (!frame || typeof frame !== 'object') return;
+    if (frame.type === 'start') {
+      attemptText.set(frame.attemptId, '');
+      return;
+    }
+    if (frame.type === 'chunk') {
+      const chunk = frame.chunk;
+      if (chunk && chunk.type === 'text-delta' && typeof chunk.text === 'string') {
+        const prev = attemptText.get(frame.attemptId) || '';
+        attemptText.set(frame.attemptId, prev + chunk.text);
+      }
+      return;
+    }
+    if (frame.type === 'end') {
+      const text = String(attemptText.get(frame.attemptId) || '').trim();
+      attemptText.delete(frame.attemptId);
+      const outcome = frame.outcome;
+      if (outcome && outcome.kind === 'committed') {
+        if (outcome.eventType === 'assistant/message') {
+          if (text) capturedReply = text;
+        } else if (outcome.eventType === 'assistant/attempt') {
+          lastAttemptFailed = true;
+        }
+      } else {
+        lastAttemptFailed = true;
+      }
+    }
+  }
+
+  function attachStreamListener() {
+    if (offStream) return;
+    if (!ctx || typeof ctx.on !== 'function') return;
+    try {
+      const ret = ctx.on('agent/assistant-stream', onAssistantStream);
+      if (typeof ret === 'function') {
+        offStream = ret;
+      } else {
+        offStream = () => {
+          try {
+            if (typeof ctx.off === 'function') ctx.off('agent/assistant-stream', onAssistantStream);
+          } catch {
+            // ignore
+          }
+        };
+      }
+    } catch (err) {
+      warn('监听 agent/assistant-stream 失败（回复捕获降级为读会话历史）', err);
+    }
+  }
+
+  function assistantBaseline(a) {
+    try {
+      const s = a && a.session;
+      if (!s || typeof s.deriveMessages !== 'function') return null;
+      const msgs = s.deriveMessages();
+      return Array.isArray(msgs) ? msgs.length : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function readReplyFromSession(a, baseline) {
+    try {
+      const s = a && a.session;
+      if (!s || typeof s.deriveMessages !== 'function') return '';
+      const msgs = s.deriveMessages();
+      if (!Array.isArray(msgs)) return '';
+      if (baseline === null || baseline === undefined) return '';
+      for (let i = msgs.length - 1; i >= baseline; i -= 1) {
+        const m = msgs[i];
+        if (!m || m.role !== 'assistant') continue;
+        const text = extractMessageText(m);
+        if (text) return text;
+      }
+    } catch {
+      // ignore
+    }
+    return '';
+  }
+
+  /* ---------------- setup：preset + persona ---------------- */
+
+  function injectPersona(agentCtx) {
+    personaText = buildMikuPersonaText(memoryPath);
+    personaViaSection = false;
+    try {
+      const sp = safeGet(agentCtx, 'systemPrompt');
+      if (sp && typeof sp.section === 'function') {
+        let order = 0;
+        try {
+          if (typeof sp.getSectionOrder === 'function') {
+            const v = sp.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX');
+            if (typeof v === 'number' && Number.isFinite(v)) order = v;
+          }
+        } catch {
+          order = 0;
+        }
+        sp.section({
+          name: PERSONA_SECTION_NAME,
+          order,
+          text: personaText,
+          interpolate: false,
+        });
+        personaViaSection = true;
+        return;
+      }
+    } catch (err) {
+      warn('白Miku 人设段注入失败（降级为消息前缀）', err);
+    }
+    if (!personaViaSection) {
+      warn('白Miku 无法通过 systemPrompt.section 注入人设（降级为消息前缀）');
+    }
+  }
+
+  async function setupAgent(agentCtx, agentArg) {
+    // 1. preset 绑定（工具 / CUA / knowledge_* 全在 preset 作用域）
+    presetMounted = false;
+    mountedPreset = null;
+    try {
+      const presets = presetsService || safeGet(agentCtx, 'agentPresets') || safeGet(ctx, 'agentPresets');
+      if (presets && typeof presets.mount === 'function') {
+        const bound = await presets.mount(agentCtx, presetId);
+        presetMounted = true;
+        mountedPreset = bound && typeof bound.id === 'string' && bound.id ? bound.id : presetId;
+      } else {
+        warn('白Miku 未绑定 agent preset：agentPresets 服务不可用（降级为无工具对话）');
+      }
+    } catch (err) {
+      presetMounted = false;
+      mountedPreset = null;
+      warn(`白Miku 绑定 agent preset 失败（${presetId}），降级为无工具对话`, err);
+    }
+    // 2. persona + 记忆
+    injectPersona(agentCtx || (agentArg && agentArg.ctx));
+  }
+
+  /* ---------------- 创建 / 复用会话 ---------------- */
+
+  function readAgentModel(a) {
+    try {
+      if (a && a.model && typeof a.model.current === 'function') {
+        const cur = a.model.current();
+        if (cur && typeof cur.provider === 'string' && cur.provider && typeof cur.model === 'string' && cur.model) {
+          const out = { provider: cur.provider, model: cur.model };
+          if (typeof cur.reasoningEffort === 'string' && cur.reasoningEffort) out.reasoningEffort = cur.reasoningEffort;
+          return out;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function agentOptionsOf(route) {
+    if (!route || !route.provider || !route.model) return undefined;
+    const out = { provider: route.provider, model: route.model };
+    if (typeof route.reasoningEffort === 'string' && route.reasoningEffort) out.reasoningEffort = route.reasoningEffort;
+    return out;
+  }
+
+  async function ensureAgent() {
+    if (disposed) return null;
+    if (handle && agent) return handle;
+    const ag = await waitForAgents();
+    if (disposed) return null;
+    if (!ag || typeof ag.create !== 'function') {
+      throw new Error('agents 服务不可用');
+    }
+
+    // 已有同名实时 agent（例如宿主热重载未清理）：直接复用
+    try {
+      if (typeof ag.get === 'function') {
+        const existing = ag.get(sessionId);
+        if (existing) {
+          agent = existing;
+          handle = { agent: existing, dispose: async () => {} };
+          currentModel = readAgentModel(existing) || currentModel;
+          ready = true;
+          lastError = null;
+          attachStreamListener();
+          return handle;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    const route = resolveMikuRoute(ctx, settings, cordisConfig);
+    currentModel = route || null;
+    const agentOptions = agentOptionsOf(route);
+    const base = {
+      ...(agentOptions ? { agentOptions } : {}),
+      setup: setupAgent,
+    };
+
+    let created = null;
+    let createError = null;
+    try {
+      created = await ag.create({ sessionId, ...base });
+    } catch (err) {
+      createError = err;
+    }
+    if (!created && typeof ag.resume === 'function') {
+      // 会话已持久化（上次运行留下）→ 恢复；恢复失败再回退首次创建
+      try {
+        created = await ag.resume({ resumeSessionId: sessionId, ...base });
+      } catch (resumeErr) {
+        // 恢复失败：如果 create 的失败原因是「已存在」，用 createError；否则尝试 resumeErr
+        if (createError) throw createError;
+        throw resumeErr;
+      }
+    }
+    if (!created) throw createError || new Error('agents.create 未返回句柄');
+    if (disposed) {
+      try {
+        await created.dispose();
+      } catch {
+        // ignore
+      }
+      return null;
+    }
+    handle = created;
+    agent = created.agent || null;
+    if (!agent) {
+      handle = null;
+      try {
+        await created.dispose();
+      } catch {
+        // ignore
+      }
+      throw new Error('agents.create 未返回 agent');
+    }
+    currentModel = readAgentModel(agent) || currentModel;
+    ready = true;
+    lastError = null;
+    attachStreamListener();
+    return handle;
+  }
+
+  function start() {
+    if (disposed) return Promise.resolve(null);
+    if (handle && agent) return Promise.resolve(handle);
+    if (startPromise) return startPromise;
+    const p = ensureAgent().then(
+      (h) => {
+        if (startPromise === p) startPromise = null;
+        return h;
+      },
+      (err) => {
+        if (startPromise === p) startPromise = null;
+        ready = false;
+        lastError = errorText(err);
+        warn(`白Miku 会话创建失败：${lastError}`, err);
+        return null;
+      },
+    );
+    startPromise = p;
+    return p;
+  }
+
+  /* ---------------- 单轮驱动 ---------------- */
+
+  function makeTimer(fn, ms) {
+    const timer = setTimeout(() => {
+      activeTimers.delete(timer);
+      fn();
+    }, ms);
+    activeTimers.add(timer);
+    return timer;
+  }
+
+  function waitIdle(promise, ms) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = makeTimer(() => {
+        if (settled) return;
+        settled = true;
+        resolve({ timedOut: true });
+      }, ms);
+      promise.then(
+        () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          activeTimers.delete(timer);
+          resolve({ timedOut: false });
+        },
+        (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          activeTimers.delete(timer);
+          reject(err);
+        },
+      );
+    });
+  }
+
+  function buildUserText(text) {
+    if (personaViaSection) return text;
+    const base = personaText || buildMikuPersonaText(memoryPath);
+    return `【设定】\n${base}\n\n【用户】\n${text}`;
+  }
+
+  function pushSystem(sid, code, kind) {
+    try {
+      hub.say(sid, {
+        text: `白Miku 暂时没接上（${code}）`,
+        kind,
+        system: true,
+        at: new Date().toISOString(),
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  async function runTurn({ sessionId: sid, text, kind }) {
+    busy = true;
+    try {
+      hub.state(sid, true);
+    } catch {
+      // ignore
+    }
+    try {
+      const h = await start();
+      if (disposed) return;
+      if (!h || !agent) {
+        const code = lastError ? errorCode(lastError) : 'unavailable';
+        lastError = lastError || 'miku_unavailable';
+        pushSystem(sid, code, kind);
+        return;
+      }
+      capturedReply = '';
+      lastAttemptFailed = false;
+      attemptText.clear();
+      const baseline = assistantBaseline(agent);
+
+      try {
+        agent.followup({
+          content: [{ type: 'text', text: buildUserText(text) }],
+          source: { kind: 'nightcord-at-25' },
+        });
+      } catch (err) {
+        const code = errorCode(err);
+        lastError = errorText(err);
+        warn(`白Miku followup 失败：${lastError}`, err);
+        pushSystem(sid, code, kind);
+        return;
+      }
+
+      const idlePromise = Promise.resolve().then(() => agent.whenIdle());
+      idlePromise.catch(() => {});
+
+      let waited;
+      try {
+        waited = await waitIdle(idlePromise, timeoutMs);
+      } catch (err) {
+        if (disposed) return;
+        const code = errorCode(err);
+        lastError = errorText(err);
+        warn(`白Miku 本轮失败：${lastError}`, err);
+        pushSystem(sid, code, kind);
+        return;
+      }
+      if (disposed) return;
+
+      if (waited && waited.timedOut) {
+        lastError = 'timeout';
+        try {
+          if (typeof agent.cancel === 'function') agent.cancel({ kind: 'user' });
+        } catch {
+          // ignore
+        }
+        // 取消后给一点收敛时间，避免下一轮与旧轮重叠
+        try {
+          await waitIdle(idlePromise, CANCEL_GRACE_MS);
+        } catch {
+          // ignore
+        }
+        if (!disposed) pushSystem(sid, 'timeout', kind);
+        return;
+      }
+
+      let reply = capturedReply.trim();
+      if (!reply) reply = readReplyFromSession(agent, baseline);
+      if (reply) {
+        lastError = null;
+        try {
+          hub.say(sid, { text: reply, kind, at: new Date().toISOString() });
+        } catch {
+          // ignore
+        }
+      } else {
+        const code = lastAttemptFailed ? 'model_error' : 'no_reply';
+        lastError = code;
+        warn(`白Miku 未拿到回复文本（${code}）`);
+        pushSystem(sid, code, kind);
+      }
+    } catch (err) {
+      if (!disposed) {
+        lastError = errorText(err);
+        warn(`白Miku 回合异常：${lastError}`, err);
+        pushSystem(sid, errorCode(err), kind);
+      }
+    } finally {
+      busy = false;
+      try {
+        hub.state(sid, false);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  /* ---------------- 对外 API ---------------- */
+
+  /**
+   * 发送一条私聊输入：未就绪时尝试启动/重试创建；就绪后入串行队列，立即返回 queued。
+   * @param {{ sessionId: string, text: string, kind?: 'private' | 'public' }} input
+   * @returns {Promise<{ ok: true, queued: true } | { ok: false, error: string, message: string }>}
+   */
+  async function say(input) {
+    const { sessionId: sid, text } = input || {};
+    const kind = input && input.kind === 'public' ? 'public' : 'private';
+    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+    if (typeof sid !== 'string' || !sid) return { ok: false, error: 'bad_request', message: 'sessionId 非法' };
+    if (typeof text !== 'string' || !text.trim()) return { ok: false, error: 'bad_request', message: 'text 不能为空' };
+    if (!agent || !handle) {
+      const h = await start();
+      if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+      if (!h || !agent) {
+        return {
+          ok: false,
+          error: 'miku_unavailable',
+          message: lastError ? `白Miku 暂时不可用：${lastError}` : '白Miku 尚未就绪',
+        };
+      }
+    }
+    const task = () => runTurn({ sessionId: sid, text, kind });
+    const run = chain.then(task, task);
+    chain = run.catch(() => {});
+    return { ok: true, queued: true };
+  }
+
+  function status() {
+    return {
+      ready: !!ready && !!agent && !disposed,
+      sessionId,
+      model: currentModel ? { ...currentModel } : null,
+      presetMounted: !!presetMounted,
+      busy: !!busy,
+      lastError: lastError || null,
+    };
+  }
+
+  function dispose() {
+    if (disposed) return Promise.resolve();
+    disposed = true;
+    ready = false;
+    for (const timer of activeTimers) {
+      try {
+        clearTimeout(timer);
+      } catch {
+        // ignore
+      }
+    }
+    activeTimers.clear();
+    if (offStream) {
+      try {
+        offStream();
+      } catch {
+        // ignore
+      }
+      offStream = null;
+    }
+    for (const d of serviceDisposers.splice(0)) {
+      try {
+        d();
+      } catch {
+        // ignore
+      }
+    }
+    const h = handle;
+    handle = null;
+    agent = null;
+    if (!h || typeof h.dispose !== 'function') return Promise.resolve();
+    let p;
+    try {
+      p = h.dispose();
+    } catch (err) {
+      warn('白Miku 会话释放失败', err);
+      return Promise.resolve();
+    }
+    return Promise.resolve(p).catch((err) => {
+      warn('白Miku 会话释放失败', err);
+    });
+  }
+
+  // 启动即创建（侧栏可见）；失败只 warn，首次 say 时会重试
+  void start();
+
+  return {
+    say,
+    status,
+    dispose,
+    start,
+    sessionId,
+    // 供测试/诊断读取
+    _internal: {
+      get agent() { return agent; },
+      get handle() { return handle; },
+      get personaText() { return personaText; },
+      get personaViaSection() { return personaViaSection; },
+      get mountedPreset() { return mountedPreset; },
+    },
+  };
+}

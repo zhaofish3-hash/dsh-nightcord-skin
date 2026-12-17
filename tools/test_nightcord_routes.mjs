@@ -113,7 +113,7 @@ function makeStream(chunks) {
   };
 }
 
-function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' }, streamFactory, info } = {}) {
+function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' }, streamFactory, info, account } = {}) {
   const routes = new Map();
   const registerCalls = [];
   const ctx = {
@@ -142,6 +142,7 @@ function makeCtx({ selection = { provider: 'deepseek', model: 'deepseek-chat' },
       if (name === 'agentDefaultModel') {
         return { currentSelection: () => selection };
       }
+      if (name === 'deepseekAccount') return account;
       return undefined;
     },
     effect(fn) {
@@ -171,11 +172,16 @@ test('apply：两个开关都关时零注册零副作用', () => {
   assert.equal(registerCalls.length, 0);
 });
 
-test('apply：nightcordChat=false 只保留 /config、/settings 与桌宠资源路由', async () => {
+test('apply：nightcordChat=false 只保留 /config、/settings、/me 与桌宠资源路由', async () => {
   const { ctx, registerCalls, routes } = makeCtx();
   apply(ctx, { nightcordChat: false });
-  assert.equal(registerCalls.length, 3);
-  assert.deepEqual([...routes.keys()].sort(), ['/nightcord-at-25/config', '/nightcord-at-25/settings', '/white-miku-pet']);
+  assert.equal(registerCalls.length, 4);
+  assert.deepEqual([...routes.keys()].sort(), [
+    '/nightcord-at-25/config',
+    '/nightcord-at-25/me',
+    '/nightcord-at-25/settings',
+    '/white-miku-pet',
+  ]);
   const res = await callHandler(routes.get('/nightcord-at-25/config'), makeReq({ method: 'GET' }));
   assert.deepEqual(res.json(), { enabled: false, petEnabled: true });
 });
@@ -183,21 +189,23 @@ test('apply：nightcordChat=false 只保留 /config、/settings 与桌宠资源�
 test('apply：whiteMikuPet=false 时不注册桌宠资源路由', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   apply(ctx, { whiteMikuPet: false });
-  assert.equal(registerCalls.length, 8);
+  assert.equal(registerCalls.length, 10);
   assert.equal(routes.has('/white-miku-pet'), false);
 });
 
-test('apply 注册 9 条路径（夜聊 5 路径 + config/settings + 白Miku 2 条 + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
+test('apply 注册 11 条路径（夜聊 5 路径 + config/settings/me + 白Miku 3 条 + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   const dispose = apply(ctx, {});
-  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ config/settings 2 条 + 白Miku 2 条 + 桌宠模型资源 /white-miku-pet → 共 9 条注册 / 9 个路径
-  assert.equal(registerCalls.length, 9);
+  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ config/settings/me 3 条 + 白Miku 3 条 + 桌宠模型资源 /white-miku-pet → 共 11 条注册 / 11 个路径
+  assert.equal(registerCalls.length, 11);
   const paths = [...routes.keys()].sort();
   assert.deepEqual(paths, [
     '/nightcord-at-25/config',
     '/nightcord-at-25/events',
+    '/nightcord-at-25/me',
     '/nightcord-at-25/miku/events',
     '/nightcord-at-25/miku/say',
+    '/nightcord-at-25/miku/status',
     '/nightcord-at-25/record',
     '/nightcord-at-25/settings',
     '/nightcord-at-25/stop',
@@ -719,7 +727,7 @@ test('POST /settings：合法部分更新 200 并落盘；非法键/类型/JSON 
   }
 });
 
-test('settings.json 里 nightcordChat=false 时下次启动仍注册 /config、/settings 与桌宠资源路由', async () => {
+test('settings.json 里 nightcordChat=false 时下次启动仍注册 /config、/settings、/me 与桌宠资源路由', async () => {
   resetSettingsFile();
   try {
     writeSettingsFile({ nightcordChat: false });
@@ -727,10 +735,11 @@ test('settings.json 里 nightcordChat=false 时下次启动仍注册 /config、/
     apply(ctx, {});
     assert.deepEqual([...routes.keys()].sort(), [
       '/nightcord-at-25/config',
+      '/nightcord-at-25/me',
       '/nightcord-at-25/settings',
       '/white-miku-pet',
     ]);
-    assert.equal(registerCalls.length, 3);
+    assert.equal(registerCalls.length, 4);
     const config = await callHandler(routes.get('/nightcord-at-25/config'), makeReq({ method: 'GET' }));
     assert.deepEqual(config.json(), { enabled: false, petEnabled: true });
     const got = await callHandler(routes.get('/nightcord-at-25/settings'), makeReq({ method: 'GET' }));
@@ -1005,6 +1014,15 @@ test('GET /miku/events：首帧 hello(running:false)、15s ping、miku-say / mik
   const sayData2 = JSON.parse(sayFrame2.split('data: ')[1]);
   assert.equal(sayData2.kind, 'public');
   assert.equal(sayData2.pending, true);
+  assert.equal('system' in sayData2, false);
+
+  // system:true 透传（P4 agent 失败/超时系统提示）
+  mikuHub.say(sessionId, { text: '白Miku 暂时没接上（timeout）', kind: 'private', system: true });
+  const sayFrame3 = await readSseFrame(reader);
+  const sayData3 = JSON.parse(sayFrame3.split('data: ')[1]);
+  assert.equal(sayData3.text, '白Miku 暂时没接上（timeout）');
+  assert.equal(sayData3.system, true);
+  assert.equal(sayData3.kind, 'private');
 
   mikuHub.state(sessionId, true);
   const stateFrame = await readSseFrame(reader);
@@ -1026,9 +1044,9 @@ test('GET /miku/events：首帧 hello(running:false)、15s ping、miku-say / mik
   assert.equal(webRoutes.size, 0);
 });
 
-test('POST /miku/say：参数校验（缺 sessionId / 空 text / 超长 / 坏 JSON → 400）与 501 占位', async () => {
+test('POST /miku/say：参数校验（缺 sessionId / 空 text / 超长 / 坏 JSON → 400）；未注入 mikuAgent → 501 占位', async () => {
   const { ctx, routes } = makeCtx();
-  apply(ctx, {});
+  registerRoutes(ctx, { config: { enabled: true, petEnabled: false }, store, hub: createHub() });
   const route = routes.get('/nightcord-at-25/miku/say');
   assert.ok(route);
   assert.equal(route.kind, 'exact');
@@ -1062,19 +1080,185 @@ test('POST /miku/say：参数校验（缺 sessionId / 空 text / 超长 / 坏 JS
     assert.ok(typeof res.json().message === 'string' && res.json().message.length > 0);
   }
 
-  // 合法请求（含 2000 字上限）→ 501 占位
+  // 合法请求（含 2000 字上限）→ 未注入 mikuAgent 时 501 占位
   const ok = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: sid, text: '在吗' } }));
   assert.equal(ok.statusCode, 501);
-  assert.deepEqual(ok.json(), { error: 'not_implemented', message: '白Miku agent 待 P4 接入' });
+  assert.deepEqual(ok.json(), { error: 'not_implemented', message: '白Miku agent 未接入' });
 
   const maxLen = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: sid, text: 'a'.repeat(2000) } }));
   assert.equal(maxLen.statusCode, 501);
 });
 
-test('nightcordChat=false 时不注册 miku 路由（/miku/events、/miku/say 均不存在）', () => {
+test('POST /miku/say：注入 fake mikuAgent → 202 {ok:true,queued:true} 且 agent.say 被调用；不可用/抛错 → 503 miku_unavailable', async () => {
+  const calls = [];
+  const makeFake = (impl) => ({
+    say(input) {
+      calls.push(input);
+      return impl(input);
+    },
+  });
+
+  // 成功 → 202（不等待回复，回复走 SSE）
+  {
+    const { ctx, routes } = makeCtx();
+    const dispose = registerRoutes(ctx, {
+      config: { enabled: true, petEnabled: false },
+      store,
+      hub: createHub(),
+      mikuAgent: makeFake(async () => ({ ok: true, queued: true })),
+    });
+    const route = routes.get('/nightcord-at-25/miku/say');
+    const res = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: 'sess-ok', text: ' 你好 ' } }));
+    assert.equal(res.statusCode, 202);
+    assert.deepEqual(res.json(), { ok: true, queued: true });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0], { sessionId: 'sess-ok', text: ' 你好 ', kind: 'private' });
+    dispose();
+  }
+
+  // agent 返回 ok:false → 503
+  {
+    const { ctx, routes } = makeCtx();
+    registerRoutes(ctx, {
+      config: { enabled: true, petEnabled: false },
+      store,
+      hub: createHub(),
+      mikuAgent: makeFake(async () => ({ ok: false, error: 'miku_unavailable', message: '白Miku 尚未就绪' })),
+    });
+    const route = routes.get('/nightcord-at-25/miku/say');
+    const res = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: 'sess-off', text: '在吗' } }));
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.json().error, 'miku_unavailable');
+    assert.equal(res.json().message, '白Miku 尚未就绪');
+  }
+
+  // agent 抛错 → 503
+  {
+    const { ctx, routes } = makeCtx();
+    registerRoutes(ctx, {
+      config: { enabled: true, petEnabled: false },
+      store,
+      hub: createHub(),
+      mikuAgent: makeFake(async () => {
+        throw new Error('agent boom');
+      }),
+    });
+    const route = routes.get('/nightcord-at-25/miku/say');
+    const res = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: 'sess-boom', text: '在吗' } }));
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.json().error, 'miku_unavailable');
+    assert.equal(res.json().message, 'agent boom');
+  }
+});
+
+test('POST /miku/say：apply 后无 agents 服务 → 503 miku_unavailable（不挂起、不伪造回复）', async () => {
+  const { ctx, routes } = makeCtx();
+  const dispose = apply(ctx, {});
+  const route = routes.get('/nightcord-at-25/miku/say');
+  const res = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: 'sess-noagents', text: '在吗' } }));
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.json().error, 'miku_unavailable');
+  assert.equal(typeof res.json().message, 'string');
+  dispose();
+});
+
+test('GET /miku/status：注入 mikuAgent → 返回 status()；未注入 → {ready:false}；非 GET → 405', async () => {
+  {
+    const { ctx, routes } = makeCtx();
+    const fakeStatus = {
+      ready: true,
+      sessionId: 'miku-nightcord-at-25',
+      model: { provider: 'p', model: 'm' },
+      presetMounted: true,
+      busy: false,
+      lastError: null,
+    };
+    registerRoutes(ctx, {
+      config: { enabled: true, petEnabled: false },
+      store,
+      hub: createHub(),
+      mikuAgent: { say: async () => ({ ok: true, queued: true }), status: () => fakeStatus },
+    });
+    const route = routes.get('/nightcord-at-25/miku/status');
+    assert.ok(route);
+    assert.equal(route.kind, 'exact');
+    assert.notEqual(route.auth, 'anonymous');
+    const res = await callHandler(route, makeReq({ method: 'GET' }));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.json(), fakeStatus);
+    const wrong = await callHandler(route, makeReq({ method: 'POST', body: {} }));
+    assert.equal(wrong.statusCode, 405);
+    assert.equal(wrong.json().error, 'method_not_allowed');
+  }
+  {
+    const { ctx, routes } = makeCtx();
+    registerRoutes(ctx, { config: { enabled: true, petEnabled: false }, store, hub: createHub() });
+    const route = routes.get('/nightcord-at-25/miku/status');
+    const res = await callHandler(route, makeReq({ method: 'GET' }));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.json(), { ready: false });
+  }
+});
+
+test('GET /me：只返回登录账号 name/avatarUrl，绝不泄露 token/contact/id；未登录 → profile:null；非 GET → 405', async () => {
+  const secretAccount = {
+    lastProfile: {
+      token: 'SECRET-TOKEN-123',
+      profile: {
+        status: 'ready',
+        value: {
+          id: 'user-id-secret',
+          name: 'IMAWANOKIWA',
+          avatarUrl: 'https://static.deepseek.com/user-avatar/c-test',
+          contact: 'secret@example.com',
+        },
+      },
+    },
+  };
+  {
+    const { ctx, routes } = makeCtx({ account: secretAccount });
+    apply(ctx, {});
+    const route = routes.get('/nightcord-at-25/me');
+    assert.ok(route);
+    assert.equal(route.kind, 'exact');
+    assert.notEqual(route.auth, 'anonymous');
+    const res = await callHandler(route, makeReq({ method: 'GET' }));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.json(), {
+      ok: true,
+      profile: { name: 'IMAWANOKIWA', avatarUrl: 'https://static.deepseek.com/user-avatar/c-test' },
+    });
+    const raw = res.body;
+    for (const forbidden of ['SECRET-TOKEN-123', 'secret@example.com', 'user-id-secret', 'token', 'contact']) {
+      assert.equal(raw.includes(forbidden), false, `响应不得包含 ${forbidden}`);
+    }
+    const wrong = await callHandler(route, makeReq({ method: 'POST', body: {} }));
+    assert.equal(wrong.statusCode, 405);
+    assert.equal(wrong.json().error, 'method_not_allowed');
+  }
+  {
+    // 未登录
+    const { ctx, routes } = makeCtx();
+    apply(ctx, {});
+    const res = await callHandler(routes.get('/nightcord-at-25/me'), makeReq({ method: 'GET' }));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.json(), { ok: true, profile: null });
+  }
+  {
+    // nightcordChat=false 仍注册 /me
+    const { ctx, routes } = makeCtx({ account: secretAccount });
+    apply(ctx, { nightcordChat: false });
+    const res = await callHandler(routes.get('/nightcord-at-25/me'), makeReq({ method: 'GET' }));
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.json().profile.name, 'IMAWANOKIWA');
+  }
+});
+
+test('nightcordChat=false 时不注册 miku 路由（/miku/events、/miku/say、/miku/status 均不存在）', () => {
   const { ctx, routes } = makeCtx();
   apply(ctx, { nightcordChat: false });
   assert.equal(routes.has('/nightcord-at-25/miku/events'), false);
   assert.equal(routes.has('/nightcord-at-25/miku/say'), false);
+  assert.equal(routes.has('/nightcord-at-25/miku/status'), false);
   assert.equal(routes.has('/nightcord-at-25/events'), false);
 });

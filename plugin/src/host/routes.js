@@ -3,7 +3,7 @@
  *
  * 职责：
  *  - createHub()：编排器事件 → 按 sessionId 路由的 SSE 事件总线（加 seq、剥离 sessionId）。
- *  - registerRoutes(ctx, deps)：注册 6 条本地路由（全部默认鉴权，不设 anonymous）。
+ *  - registerRoutes(ctx, deps)：注册夜聊/白Miku/用户资料本地路由（全部默认鉴权，不设 anonymous）。
  *  - resolveModel / createCallModel：解析模型路由并用 ctx.llm.stream 调一次模型。
  *
  * 所有宿主 API 均以 docs/tasks/notes/T00-spike.md 记录的签名实现；任何一步失败都降级，
@@ -120,6 +120,28 @@ function safeGet(ctx, name) {
     return ctx[name];
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * 读取宿主登录账号资料（ctx.get('deepseekAccount').lastProfile.profile.value）。
+ * 只取 name / avatarUrl，绝不透传 token / contact / id；未登录或异常返回 null。
+ * @param {any} ctx
+ * @returns {{ name: string, avatarUrl: string } | null}
+ */
+export function readAccountProfile(ctx) {
+  try {
+    const account = safeGet(ctx, 'deepseekAccount');
+    const last = account && account.lastProfile;
+    const profile = last && last.profile;
+    const value = profile && profile.value;
+    if (!value || typeof value !== 'object') return null;
+    const name = typeof value.name === 'string' ? value.name : '';
+    const avatarUrl = typeof value.avatarUrl === 'string' ? value.avatarUrl : '';
+    if (!name && !avatarUrl) return null;
+    return { name, avatarUrl };
+  } catch {
+    return null;
   }
 }
 
@@ -515,6 +537,19 @@ export function registerRoutes(ctx, deps) {
     }),
   });
 
+  /* 1c. GET /me —— 当前 DSH 登录账号资料（与 /config 一样，只要 registerRoutes 被调用就注册）
+   * 只返回 name / avatarUrl，绝不暴露 token / contact / id；未登录或读取失败 → profile:null */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/me`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'GET' && methodOf(req) !== 'HEAD') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 GET'));
+      }
+      json(res, 200, { ok: true, profile: readAccountProfile(ctx) });
+    }),
+  });
+
   if (nightcordEnabled) {
   /* 2. POST /turn */
   reg({
@@ -676,7 +711,7 @@ export function registerRoutes(ctx, deps) {
     },
   });
 
-  /* 5c. POST /miku/say —— 用户私聊输入（P3 只校验并返回 501 占位；P4 接独立 agent） */
+  /* 5c. POST /miku/say —— 用户私聊输入：交给白Miku 独立 agent（回复走 /miku/events SSE） */
   reg({
     kind: 'exact',
     path: `${ROUTE_PREFIX}/miku/say`,
@@ -689,7 +724,40 @@ export function registerRoutes(ctx, deps) {
       if (!checked.ok) {
         return json(res, 400, errorBody(checked.error, checked.message));
       }
-      return json(res, 501, errorBody('not_implemented', '白Miku agent 待 P4 接入'));
+      const mikuAgent = deps && deps.mikuAgent;
+      if (!mikuAgent || typeof mikuAgent.say !== 'function') {
+        return json(res, 501, errorBody('not_implemented', '白Miku agent 未接入'));
+      }
+      let result = null;
+      try {
+        result = await mikuAgent.say({ sessionId: checked.sessionId, text: checked.text, kind: 'private' });
+      } catch (err) {
+        const message = err && typeof err.message === 'string' && err.message ? err.message : '白Miku 暂时不可用';
+        return json(res, 503, errorBody('miku_unavailable', message));
+      }
+      if (!result || result.ok === false) {
+        const message = result && typeof result.message === 'string' && result.message
+          ? result.message
+          : '白Miku 暂时不可用';
+        return json(res, 503, errorBody('miku_unavailable', message));
+      }
+      return json(res, 202, { ok: true, queued: true });
+    }),
+  });
+
+  /* 5d. GET /miku/status —— 白Miku agent 状态（未注入 → { ready:false }） */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/miku/status`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'GET' && methodOf(req) !== 'HEAD') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 GET'));
+      }
+      const mikuAgent = deps && deps.mikuAgent;
+      if (mikuAgent && typeof mikuAgent.status === 'function') {
+        return json(res, 200, mikuAgent.status());
+      }
+      return json(res, 200, { ready: false });
     }),
   });
 
