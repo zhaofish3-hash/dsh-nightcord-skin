@@ -9,14 +9,14 @@
 
 | 项 | 现状 |
 |---|---|
-| 当前分支 | `feat/1.1.0-nightcord`（HEAD = 最新提交） |
-| 远端 `origin/main` | `c51c593 docs: 记录插件已发布到 npm` |
-| 本分支与 `origin/main` 关系 | **严格领先 65 个提交**（含文档提交；merge-base = `origin/main` 尖端）→ 可直接 fast-forward 推 `main`，也可先推特性分支开 PR |
-| 远端特性分支 | 尚无 `origin/feat/1.1.0-nightcord` |
-| 本地其他分支 | `main`（落后 `origin/main` 6 个提交，勿直接推）、`dev`（`7f97fbe` v1.0.1）、`release/1.0.2-0.3-compat` |
+| 当前分支 | `main`（发布提交 `ea00622`，已与 `origin/main` 同步） |
+| 远端 `origin/main` | `ea00622 release(plugin): v1.2.0 — 白初音独立 Agent + 夜聊室增强` |
+| 发布时关系 | 发版前 `feat/1.1.0-nightcord` 严格领先 `origin/main` 67 个提交，已 fast-forward 推上 `origin/main` |
+| 远端特性分支 | `origin/feat/1.1.0-nightcord` 已存在（`ea00622`，含发布提交） |
+| 本地其他分支 | `dev`（`7f97fbe` v1.0.1）、`release/1.0.2-0.3-compat`；本地 `main` 已快进到发布提交 |
 | 提交作者 | 已配置 `zhaofish3-hash <252742527+zhaofish3-hash@users.noreply.github.com>` |
-| 凭据 | Windows 凭据管理器里的 `git:https://zhaofish3-hash@github.com`（HTTPS） |
-| 版本号 | `plugin/package.json` 仍是 `1.1.0`；CHANGELOG 顶部为 `## 1.2.0-dev（进行中）`——**发布前先按 `docs/npm-publish.md` §1 升到 1.2.0** |
+| 凭据 | GCM（Windows 凭据管理器）账号 `zhaofish3-hash`，GitHub device flow 授权；npm 用浏览器 passkey web 登录 |
+| 版本号 | `plugin/package.json` = `1.2.0`；CHANGELOG 顶部为 `## 1.2.0 — 2026-12-18（白初音独立 Agent + 夜聊室增强）`；npm latest = `1.2.0`（2026-12-18） |
 
 > 旧版 `docs/git-push.md` 里「只推 public 快照、本地 main 不推」是 v0.4/v0.5 纯皮肤时代的口径；现在 `origin/main` 已包含插件包（`plugin/`），仓库就是完整源码库。`tools/publish_public.ps1`（脱敏快照脚本）只在需要把工作区快照追加到 `origin/main` 时用，日常开发直接推分支即可。
 
@@ -161,4 +161,4 @@ git log --oneline origin/main..HEAD     # 我有而远端没有的
 `tools/probe-plugin/` 是仓库里的开发探针源码（已跟踪），随仓库推送没问题；它不会进 `plugin/` 的 npm 包或 `dist/*.zip`。你本机 profile 里安装的探针用 `pwsh -File tools/probe_uninstall.ps1` 卸载（不涉及仓库）。
 
 **Q：推送后 npm 还没发，用户装到的是什么？**
-npm 上仍是旧版本（实测 `npm view dsh-skin-nightcord-at-25 version` → **1.0.2**，1.1.0 并未发到 npm，README 里“已发布”是旧口径）；`dsh plugin add dsh-skin-nightcord-at-25` 只会拿到 npm 已发布的 1.0.2。要让用户拿到 1.2.0（含 1.1.0 夜聊室 + 1.2.0 白Miku），需要按 `docs/npm-publish.md` 执行 `npm publish`，发布说明里应同时列出 1.1.0 与 1.2.0 的变更。
+发布完成后（2026-12-18 02:21 CST 起）npm latest = **1.2.0**，`dsh plugin add dsh-skin-nightcord-at-25` 用户会从 1.0.2 直接跳到 1.2.0，一次拿到 1.1.0 夜聊室 + 1.2.0 白Miku（1.1.0 未单独发到 npm）。发版前那样的情况已不再适用；下一次改版本时仍按 `docs/npm-publish.md` 走完整门禁再 `npm publish`。

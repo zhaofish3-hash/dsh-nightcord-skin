@@ -1,8 +1,10 @@
 # npm 发版指南（`dsh-skin-nightcord-at-25` · 1.2.0 更新包）
 
 > 包名：`dsh-skin-nightcord-at-25` · 仓库：`D:/remove/dsh-nightcord-skin` · 发布目录：`plugin/`
-> registry：`https://registry.npmjs.org/` · **npm 当前 latest：`1.0.2`**（实测 `npm view`；1.1.0 未发到 npm，README 的“已发布”是旧口径）· 本次目标：`1.2.0`（一次性覆盖 1.1.0 夜聊室 + 1.2.0 白Miku，发布说明请合并两版 CHANGELOG）
-> 最后更新：2026-12-18
+> registry：`https://registry.npmjs.org/` · **npm 当前 latest：`1.2.0`**（2026-12-18 发布；此前 latest 为 `1.0.2`，1.1.0 未单独发到 npm）· 本次目标 `1.2.0` 已发布（一次性覆盖 1.1.0 夜聊室 + 1.2.0 白Miku）
+> 最后更新：2026-12-18（已发布）
+>
+> 发布结果：提交 `ea00622` / tag `plugin-v1.2.0`；tarball shasum `8853e0c49708908e9e639364c329b433b2305761`（66 文件 / 9,594,610 B unpacked）；zip `dist/nightcord-at-25-plugin-v1.2.0.zip` SHA256 `b7c4c79ea0d40f9e68a2aa949a6017913d3549019ab88d388e5b35fb313b9fca`；registry time.modified `2026-12-17T18:21:01.365Z`（02:21:01 CST）。
 
 
 
@@ -139,6 +141,7 @@ npm publish --access public --otp=123456
 ```
 
 - 发布过程会自动执行 `prepublishOnly`：三套 node 测试任一失败都会中止发布。
+- **实测（npm 11.21.3，2026-12-18）**：用 web 登录拿到的 token 直接 `npm publish` 仍会报 `EOTP`；输出被重定向（非 TTY）时 npm 只打印脱敏 URL 就退出。需在真实控制台窗口里跑 `npm publish`：它会打印完整的 `https://www.npmjs.com/auth/cli/<id>` 并提示「Press ENTER to open in the browser...」；在浏览器打开该 URL、用 passkey 完成 2FA 后回控制台按 Enter，它轮询 doneUrl 拿到一次性口令并重试上传 → `PUT 202`（being processed）；约 5 分钟后 registry 才出现 1.2.0。期间 `npm view` 仍显示旧 latest，别据此重发（同版本会冲突）。
 - 常见错误：
   - `EPUBLISHCONFLICT` / `403 You cannot publish over the previously published versions` → 该版本号已存在，不能重发同一版本；改 `package.json` 版本（如 1.2.1）重来。
   - `EOTP` → 补 `--otp=xxxxxx` 或先 `npm login`。
