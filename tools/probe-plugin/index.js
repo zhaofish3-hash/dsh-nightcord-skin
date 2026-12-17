@@ -374,7 +374,7 @@ async function probeAgentLlm(ctx) {
   const wrapStream = (origStream, tag) => function patchedStream(opts) {
     calls[tag] += 1;
     out.lastOptsKeys = opts && typeof opts === 'object' ? Object.keys(opts).slice(0, 30) : null;
-    const inner = origStream.call(this, opts);
+    const inner = origStream(opts);
     return (async function* () {
       try {
         for await (const chunk of inner) { if (chunk && chunk.type === 'text-delta') calls.deltas += 1; yield chunk; }
@@ -412,8 +412,15 @@ async function probeAgentLlm(ctx) {
         const prep = await orig.apply(this, args);
         out.prepKeys = prep && typeof prep === 'object' ? Object.keys(prep).slice(0, 30) : null;
         if (prep && typeof prep.stream === 'function') {
+          // prep 对象是冻结的，不能直接改属性：返回浅拷贝并替换 stream
           const origStream = prep.stream;
-          prep.stream = wrapStream(origStream, 'stream');
+          const wrapped = wrapStream(origStream, 'stream');
+          try {
+            return { ...prep, stream: wrapped };
+          } catch (e) {
+            out.copyError = String(e && e.message || e);
+            return prep;
+          }
         }
         return prep;
       };
