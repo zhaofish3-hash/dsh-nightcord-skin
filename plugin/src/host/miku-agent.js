@@ -14,6 +14,8 @@
  *
  * 所有失败只降级：推 `miku-say` 系统提示（system:true，不伪造台词）+ `miku-state` thinking:false。
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import * as store from './store.js';
 import { resolveModel } from './routes.js';
 import {
@@ -28,6 +30,35 @@ const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 export const MIKU_AGENT_SESSION_ID = 'miku-nightcord-at-25';
 /** 默认绑定的 agent preset（标准模式：全部工具含 CUA / knowledge_*） */
 export const DEFAULT_PRESET_ID = 'standard';
+
+/**
+ * 白Miku 会话的工作目录：DSH 会话头必须带 cwd（header.cwd），否则 UI 读历史时
+ * 会被 historyController 判定为 session/not-found（`observation.header.cwd === void 0`）。
+ * 放在 <DSH_HOME>/nightcord-at-25/miku（与记忆文件同目录），会话记录按 cwd 归桶。
+ */
+export function mikuWorkspaceDir() {
+  return path.join(store.dataDir(), 'miku');
+}
+
+function ensureMikuWorkspaceDir() {
+  const dir = mikuWorkspaceDir();
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+  } catch {
+    // ignore：创建失败时 agents.create 会自行报错
+  }
+  return dir;
+}
+
+/** 清理旧版（无 cwd）残留会话目录 <DSH_HOME>/sessions/_no-cwd/<sessionId>，否则无法按新 header 重建 */
+function cleanupLegacyNoCwdSession(sid) {
+  try {
+    const legacy = path.resolve(store.dataDir(), '..', 'sessions', '_no-cwd', String(sid));
+    if (fs.existsSync(legacy)) fs.rmSync(legacy, { recursive: true, force: true });
+  } catch {
+    // ignore
+  }
+}
 /** 单轮总超时（毫秒）：超时取消 agent 并推系统提示 */
 export const MIKU_TURN_TIMEOUT_MS = 60000;
 /** 等待 agents / agentPresets 服务就绪的上限（毫秒） */
@@ -519,15 +550,21 @@ export function createMikuAgent(opts = {}) {
     const route = resolveMikuRoute(ctx, settings, cordisConfig);
     currentModel = route || null;
     const agentOptions = agentOptionsOf(route);
+    cleanupLegacyNoCwdSession(sessionId);
     const base = {
       ...(agentOptions ? { agentOptions } : {}),
       setup: setupAgent,
+    };
+    // meta 折叠进新会话 header：cwd 必填（历史加载要求），agentPreset 让会话记录并显示 preset
+    const createMeta = {
+      cwd: ensureMikuWorkspaceDir(),
+      ...(presetId ? { agentPreset: presetId } : {}),
     };
 
     let created = null;
     let createError = null;
     try {
-      created = await ag.create({ sessionId, ...base });
+      created = await ag.create({ sessionId, ...base, meta: createMeta });
     } catch (err) {
       createError = err;
     }

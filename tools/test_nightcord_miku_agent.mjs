@@ -10,7 +10,11 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import {
+// 隔离 DSH_HOME 到临时目录（必须在 import store/miku-agent 之前设置，避免读写真实 ~/.dsh）
+const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-agent-test-'));
+process.env.DSH_HOME = TMP_HOME;
+
+const {
   createMikuAgent,
   parseMikuModel,
   resolveMikuRoute,
@@ -20,13 +24,13 @@ import {
   MIKU_AGENT_SESSION_ID,
   MIKU_PERSONA,
   MIKU_MEMORY_MAX_CHARS,
-} from '../plugin/src/host/miku-agent.js';
+} = await import('../plugin/src/host/miku-agent.js');
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const TEMP_DIRS = [];
+const TEMP_DIRS = [TMP_HOME];
 test.after(() => {
   for (const dir of TEMP_DIRS.splice(0)) {
     try {
@@ -350,6 +354,11 @@ test('启动即创建：sessionId 固定、agentOptions 来自默认模型、set
   assert.equal(opts.sessionId, MIKU_AGENT_SESSION_ID);
   assert.deepEqual(opts.agentOptions, { provider: 'deepseek-account', model: 'deepseek-flash' });
   assert.equal(typeof opts.setup, 'function');
+  // 会话头必须带 cwd（否则 UI 读历史报 session/not-found）并记录 preset
+  assert.equal(typeof opts.meta.cwd, 'string');
+  assert.ok(opts.meta.cwd.endsWith('miku'), `meta.cwd=${opts.meta.cwd}`);
+  assert.equal(opts.meta.agentPreset, 'standard');
+  assert.equal(fs.existsSync(opts.meta.cwd), true, 'cwd 目录应已创建');
 
   assert.equal(h.calls.mount.length, 1);
   assert.equal(h.calls.mount[0].id, 'standard');

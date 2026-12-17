@@ -8,6 +8,10 @@
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
 
+### 修复
+
+- **白Miku 会话历史加载失败（`session "miku-nightcord-at-25" not found`）**：`agents.create` 未传 `meta.cwd` → 会话头 `cwd` 为空（落盘在 `sessions/_no-cwd/`），DSH 历史读取要求 `header.cwd` 存在否则判 `session/not-found`。现创建时传 `meta: { cwd: <DSH_HOME>/nightcord-at-25/miku, agentPreset: 'standard' }`（与 DSH 自身 `createAgent` 一致），并在启动时清理旧版无 cwd 残留目录；测试隔离 `DSH_HOME`。
+
 ### 阶段六（已落地）
 
 - **本地记忆**：`~/.dsh/nightcord-at-25/miku/memory.md`（≤8000 字裁剪）；每轮对话成功后按 `settings.mikuAutoMemory` 自动追加「用户/白Miku」摘要行（`silent` 的总结任务不写记忆）；`GET /nightcord-at-25/miku/memory`。
