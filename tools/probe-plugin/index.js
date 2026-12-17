@@ -367,46 +367,58 @@ async function probeAgentLlm(ctx) {
   const llm = ctx.llm || safeGet(ctx, 'llm');
   let restore = null;
   const causes = [];
-  const calls = { prepareCall: 0, stream: 0, deltas: 0 };
+  const calls = { prepareCall: 0, stream: 0, llmStream: 0, deltas: 0 };
   out.calls = calls;
   out.llmPresent = !!llm;
   out.llmKeys = llm ? Object.keys(llm).slice(0, 20) : null;
+  const wrapStream = (origStream, tag) => function patchedStream(opts) {
+    calls[tag] += 1;
+    out.lastOptsKeys = opts && typeof opts === 'object' ? Object.keys(opts).slice(0, 30) : null;
+    const inner = origStream.call(this, opts);
+    return (async function* () {
+      try {
+        for await (const chunk of inner) { if (chunk && chunk.type === 'text-delta') calls.deltas += 1; yield chunk; }
+      } catch (e) {
+        const chain = [];
+        let cur = e;
+        for (let i = 0; i < 6 && cur; i += 1) {
+          chain.push({
+            name: cur.name,
+            message: String(cur.message || '').slice(0, 300),
+            code: cur.code,
+            stack: String(cur.stack || '').split('\n').slice(0, 5).join(' | ').slice(0, 700),
+          });
+          cur = cur.cause;
+        }
+        causes.push(chain);
+        throw e;
+      }
+    })();
+  };
   try {
+    if (llm && typeof llm.stream === 'function') {
+      const origStreamFn = llm.stream;
+      llm.stream = function patchedLlmStream(opts) {
+        return wrapStream(origStreamFn, 'llmStream').call(this, opts);
+      };
+      if (!restore) restore = () => {};
+      const prevRestore = restore;
+      restore = () => { llm.stream = origStreamFn; prevRestore(); };
+    }
     if (llm && typeof llm.prepareCall === 'function') {
       const orig = llm.prepareCall;
       llm.prepareCall = async function patchedPrepareCall(...args) {
         calls.prepareCall += 1;
         const prep = await orig.apply(this, args);
+        out.prepKeys = prep && typeof prep === 'object' ? Object.keys(prep).slice(0, 30) : null;
         if (prep && typeof prep.stream === 'function') {
           const origStream = prep.stream;
-          prep.stream = function patchedStream(opts) {
-            calls.stream += 1;
-            out.lastOptsKeys = opts && typeof opts === 'object' ? Object.keys(opts).slice(0, 30) : null;
-            const inner = origStream.call(this, opts);
-            return (async function* () {
-              try {
-                for await (const chunk of inner) { if (chunk && chunk.type === 'text-delta') calls.deltas += 1; yield chunk; }
-              } catch (e) {
-                const chain = [];
-                let cur = e;
-                for (let i = 0; i < 6 && cur; i += 1) {
-                  chain.push({
-                    name: cur.name,
-                    message: String(cur.message || '').slice(0, 300),
-                    code: cur.code,
-                    stack: String(cur.stack || '').split('\n').slice(0, 5).join(' | ').slice(0, 700),
-                  });
-                  cur = cur.cause;
-                }
-                causes.push(chain);
-                throw e;
-              }
-            })();
-          };
+          prep.stream = wrapStream(origStream, 'stream');
         }
         return prep;
       };
-      restore = () => { llm.prepareCall = orig; };
+      const prevRestore = restore;
+      restore = () => { llm.prepareCall = orig; prevRestore(); };
     }
   } catch (e) {
     out.wrapError = String(e && e.message || e);
@@ -468,14 +480,8 @@ async function probeAgentLlm(ctx) {
     try {
       if (handle && typeof handle.dispose === 'function') { await handle.dispose(); out.disposed = true; }
     } catch (e) { out.disposeError = String(e && e.message || e); }
-    // 清理探针会话目录（按 sessionId 在 sessions/*/ 下找）
-    try {
-      const sessionsRoot = path.join(dshHome, 'sessions');
-      for (const bucket of fs.readdirSync(sessionsRoot)) {
-        const dir = path.join(sessionsRoot, bucket, sid);
-        if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
-      }
-    } catch { /* ignore */ }
+    out.sessionId = sid;
+    // 保留探针会话目录供排查（用完后手动清理 sessions/*/nc-probe-llm-*）
   }
   return out;
 }
