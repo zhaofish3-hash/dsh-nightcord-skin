@@ -86,6 +86,10 @@ test('4 张人格卡正文 2000–3000 字（不含空白），且不含元话�
     assert.ok(card.includes('## 情境反应'), `${id} 缺少情境反应段`);
     assert.ok(card.includes('## 边界'), `${id} 缺少边界段`);
     assert.ok(card.includes('房间规则优先于以上人设'), `${id} 边界未声明房间规则优先`);
+    // 母本「敏感议题」条款回归：忠实呈现（02/03/04 明确「不加安全提示」，与 crisisCare 默认关一致）
+    assert.ok(card.includes('敏感议题'), `${id} 缺少敏感议题条款`);
+    assert.ok(card.includes('忠实呈现'), `${id} 敏感议题未声明忠实呈现`);
+    if (id !== 'kanade') assert.ok(card.includes('不加安全提示'), `${id} 敏感议题缺少「不加安全提示」`);
   }
 });
 

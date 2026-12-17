@@ -481,6 +481,7 @@ test('启动即创建：sessionId 固定、agentOptions 来自默认模型、set
   assert.ok(sec.text.includes('初音未来'));
   assert.ok(sec.text.includes('白Miku'));
   assert.ok(sec.text.includes('ずっと隣にいる。'), '台词示例应逐字引用原角色卡');
+  assert.ok(sec.text.includes('敏感议题') && sec.text.includes('不加安全提示'), '边界应保留母本「敏感议题…忠实呈现，不加安全提示」');
   const personaLength = sec.text.replace(/\s/g, '').length;
   assert.ok(personaLength >= 2000 && personaLength <= 3000, `人设字数 ${personaLength} 应在 2000–3000`);
   assert.ok(sec.text.includes('## 情境反应'), '人设应包含情境反应段');
