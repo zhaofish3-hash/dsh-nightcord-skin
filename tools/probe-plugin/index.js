@@ -395,6 +395,46 @@ async function probeAgentLlm(ctx) {
       }
     })();
   };
+  // 关键：llm 运行时会吞掉适配器异常（转成 finish 错误块），所以要包在适配器 generate 上抓 cause
+  try {
+    const adapters = llm && llm.adapters;
+    const reg = adapters && typeof adapters.get === 'function' ? adapters.get('deepseek-account') : null;
+    const adapter = reg && reg.adapter;
+    out.adapterFound = !!adapter;
+    if (adapter && typeof adapter.generate === 'function') {
+      const origGen = adapter.generate;
+      adapter.generate = function patchedGenerate(...args) {
+        const inner = origGen.apply(this, args);
+        return (async function* () {
+          try {
+            for await (const chunk of inner) yield chunk;
+          } catch (e) {
+            const chain = [];
+            let cur = e;
+            for (let i = 0; i < 8 && cur; i += 1) {
+              chain.push({
+                name: cur.name,
+                message: String(cur.message || '').slice(0, 400),
+                code: cur.code,
+                errno: cur.errno,
+                syscall: cur.syscall,
+                address: cur.address,
+                port: cur.port,
+                stack: String(cur.stack || '').split('\n').slice(0, 6).join(' | ').slice(0, 800),
+              });
+              cur = cur.cause;
+            }
+            causes.push(chain);
+            throw e;
+          }
+        })();
+      };
+      const prevRestore = restore;
+      restore = () => { adapter.generate = origGen; if (prevRestore) prevRestore(); };
+    }
+  } catch (e) {
+    out.adapterWrapError = String(e && e.message || e);
+  }
   try {
     if (llm && typeof llm.stream === 'function') {
       const origStreamFn = llm.stream;
