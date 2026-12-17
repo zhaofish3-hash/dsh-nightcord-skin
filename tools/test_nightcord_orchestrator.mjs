@@ -12,6 +12,7 @@ import path from 'node:path';
 import * as store from '../plugin/src/host/store.js';
 import { createOrchestrator } from '../plugin/src/host/orchestrator.js';
 import { CHARACTERS, STYLE_POOL } from '../plugin/src/host/cards.js';
+import { mentionsMiku } from '../plugin/src/host/miku.js';
 
 const originalDshHome = process.env.DSH_HOME;
 let tmpRoot = '';
@@ -84,6 +85,7 @@ function createHarness(opts = {}) {
     rng: opts.rng || makeRng(42),
     now: opts.now,
     config: opts.config || {},
+    mikuAgent: opts.mikuAgent,
   });
 
   return {
@@ -1071,4 +1073,220 @@ test('历史上下文只取之前 turn 最后 12 条成功台词（排除 pass /
   assert.equal(transcript.includes('旧-01'), false);
   const turn = store.loadRecord(s).record.turns.at(-1);
   assert.equal(turn.id, 't16');
+});
+
+// ---------------------------------------------------------------------------
+// P5：白Miku 群聊联动
+// ---------------------------------------------------------------------------
+
+test('mentionsMiku：别名表大小写不敏感命中，普通文本不误伤', () => {
+  const positives = [
+    '白Miku 你怎么看？',
+    '白ミク在吗',
+    '白初音呢',
+    '初音未来',
+    '初音',
+    'MIKU',
+    'miku~',
+    'ミク',
+    'Hatsune Miku',
+    'hatsune',
+  ];
+  for (const text of positives) {
+    assert.equal(mentionsMiku(text), true, text);
+  }
+  for (const text of ['今天好累', '', null, undefined, 123, 'Mafuyu 和 Kanade']) {
+    assert.equal(mentionsMiku(text), false, String(text));
+  }
+});
+
+test('P5：用户点名白Miku → 先公开插话（mikuLines + line round 0 + 进入 Round 1 transcript），四人继续回应', async () => {
+  const mikuCalls = [];
+  const mikuAgent = {
+    async sayAndWait(input) {
+      mikuCalls.push(input);
+      return { text: '我在呢～', error: null };
+    },
+  };
+  const h = createHarness({ rng: makeRng(42), mikuAgent });
+  const s = 's-miku-mention';
+  h.orch.startTurn({ sessionId: s, text: '白Miku 你怎么看？' });
+  await waitDone(h.orch, s);
+
+  assert.equal(mikuCalls.length, 1);
+  assert.equal(mikuCalls[0].sessionId, s);
+  assert.equal(mikuCalls[0].text, '白Miku 你怎么看？');
+  assert.equal(mikuCalls[0].kind, 'public');
+  assert.deepEqual(mikuCalls[0].context, { userText: '白Miku 你怎么看？', historyLines: [] });
+
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'done');
+  assert.equal(Array.isArray(turn.mikuLines), true);
+  assert.equal(turn.mikuLines.length, 1);
+  assert.equal(turn.mikuLines[0].speaker, 'miku');
+  assert.equal(turn.mikuLines[0].text, '我在呢～');
+  assert.equal(typeof turn.mikuLines[0].at, 'string');
+  assert.equal(turn.rounds.length, 2);
+  assert.equal(h.calls.length, 8);
+
+  // line 事件：round 0 speaker miku 在第一位，随后才是四人的 8 条
+  const lineEvents = h.events.filter((e) => e.event === 'line');
+  assert.equal(lineEvents.length, 9);
+  assert.equal(lineEvents[0].payload.round, 0);
+  assert.equal(lineEvents[0].payload.turnId, 't1');
+  assert.equal(lineEvents[0].payload.line.speaker, 'miku');
+  assert.equal(lineEvents[0].payload.line.text, '我在呢～');
+  assert.equal(lineEvents[0].payload.line.pass, false);
+  assert.equal(lineEvents[0].payload.line.error, null);
+  assert.equal(lineEvents[0].payload.line.style, '');
+  assert.equal(typeof lineEvents[0].payload.line.ms, 'number');
+
+  // Round 1 首个模型调用的 transcript 含 白Miku：我在呢～
+  const transcript = h.calls[0].messages[1].content;
+  assert.ok(transcript.includes('现在：\n用户：白Miku 你怎么看？\n白Miku：我在呢～'));
+  // 后续 Round 2 仍能看到（turnLines 保留）
+  assert.ok(h.calls[4].messages[1].content.includes('白Miku：我在呢～'));
+});
+
+test('P5：未提到白Miku / 未注入 mikuAgent → 不调用、turn 无 mikuLines、行为不变', async () => {
+  let called = 0;
+  const mikuAgent = {
+    async sayAndWait() {
+      called += 1;
+      return { text: '不应该出现', error: null };
+    },
+  };
+  const h = createHarness({ rng: makeRng(42), mikuAgent });
+  const s = 's-miku-none';
+  h.orch.startTurn({ sessionId: s, text: '今天好累' });
+  await waitDone(h.orch, s);
+  assert.equal(called, 0);
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal('mikuLines' in turn, false);
+  assert.equal(h.calls.length, 8);
+  assert.equal(h.events.filter((e) => e.event === 'line').length, 8);
+  assert.ok(h.calls.every((c) => !c.messages[1].content.includes('白Miku')));
+
+  // 未注入 mikuAgent：点名也静默跳过，四人照常
+  const h2 = createHarness({ rng: makeRng(42) });
+  const s2 = 's-miku-noagent';
+  h2.orch.startTurn({ sessionId: s2, text: '白Miku 在吗' });
+  await waitDone(h2.orch, s2);
+  const t2 = store.loadRecord(s2).record.turns[0];
+  assert.equal(t2.status, 'done');
+  assert.equal('mikuLines' in t2, false);
+  assert.equal(h2.calls.length, 8);
+});
+
+test('P5：mikuAgent 抛错 / 返回 null / 超时 → 四人照常完成、无 mikuLines、不伪造台词', async () => {
+  // 抛错
+  {
+    const h = createHarness({
+      rng: makeRng(42),
+      mikuAgent: {
+        async sayAndWait() {
+          throw new Error('boom');
+        },
+      },
+    });
+    const s = 's-miku-throw';
+    h.orch.startTurn({ sessionId: s, text: 'miku 在吗' });
+    await waitDone(h.orch, s);
+    const turn = store.loadRecord(s).record.turns[0];
+    assert.equal(turn.status, 'done');
+    assert.equal('mikuLines' in turn, false);
+    assert.equal(h.calls.length, 8);
+    assert.equal(h.events.filter((e) => e.event === 'line' && e.payload.round === 0).length, 0);
+    assert.ok(h.calls.every((c) => !c.messages[1].content.includes('白Miku')));
+  }
+  // 返回 { text: null, error }
+  {
+    const h = createHarness({
+      rng: makeRng(42),
+      mikuAgent: {
+        async sayAndWait() {
+          return { text: null, error: 'no_reply' };
+        },
+      },
+    });
+    const s = 's-miku-null';
+    h.orch.startTurn({ sessionId: s, text: '初音在吗' });
+    await waitDone(h.orch, s);
+    const turn = store.loadRecord(s).record.turns[0];
+    assert.equal(turn.status, 'done');
+    assert.equal('mikuLines' in turn, false);
+    assert.equal(h.calls.length, 8);
+    assert.equal(h.events.filter((e) => e.event === 'line' && e.payload.round === 0).length, 0);
+  }
+  // 超时（注入 mikuTimeoutMs）
+  {
+    const h = createHarness({
+      rng: makeRng(42),
+      config: { mikuTimeoutMs: 20 },
+      mikuAgent: { sayAndWait: () => new Promise(() => {}) },
+    });
+    const s = 's-miku-timeout';
+    h.orch.startTurn({ sessionId: s, text: 'miku？' });
+    await waitDone(h.orch, s);
+    const turn = store.loadRecord(s).record.turns[0];
+    assert.equal(turn.status, 'done');
+    assert.equal('mikuLines' in turn, false);
+    assert.equal(h.calls.length, 8);
+    assert.equal(h.events.filter((e) => e.event === 'line' && e.payload.round === 0).length, 0);
+  }
+});
+
+test('P5：历史 turn 的 mikuLines 进入下一轮 collectHistoryLines（在该 turn 的 rounds 台词之前）', async () => {
+  const s = 's-miku-history';
+  const rec = store.newRecord(s, null);
+  rec.turns.push({
+    id: 't1',
+    status: 'done',
+    reason: null,
+    care: false,
+    user: { text: '白Miku 在吗', at: '2026-12-16T00:00:00.000Z' },
+    startedAt: '2026-12-16T00:00:00.000Z',
+    endedAt: '2026-12-16T00:00:01.000Z',
+    mikuLines: [{ speaker: 'miku', text: '我在呢～', at: '2026-12-16T00:00:00.500Z' }],
+    rounds: [
+      {
+        n: 1,
+        order: ['kanade'],
+        lines: [
+          {
+            speaker: 'kanade',
+            style: STYLE_POOL[0],
+            pass: false,
+            care: false,
+            text: '旧台词',
+            raw: null,
+            ms: 1,
+            error: null,
+            usage: null,
+          },
+        ],
+      },
+    ],
+  });
+  store.saveRecord(rec);
+
+  const calls = [];
+  const mikuAgent = {
+    async sayAndWait(input) {
+      calls.push(input);
+      return { text: '又说了一句', error: null };
+    },
+  };
+  const h = createHarness({ rng: makeRng(42), mikuAgent });
+  h.orch.startTurn({ sessionId: s, text: '白Miku 再说一句' });
+  await waitDone(h.orch, s);
+
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].context.historyLines, [
+    { speaker: 'miku', text: '我在呢～' },
+    { speaker: 'kanade', text: '旧台词' },
+  ]);
+  const transcript = h.calls[0].messages[1].content;
+  assert.ok(transcript.includes('之前的对话：\n白Miku：我在呢～\n宵崎奏：旧台词'));
+  assert.ok(transcript.includes('白Miku：又说了一句'));
 });

@@ -14,6 +14,70 @@
 export const MIKU_EVENT_SAY = 'miku-say';
 export const MIKU_EVENT_STATE = 'miku-state';
 export const MIKU_MAX_TEXT = 2000;
+/** 私聊上下文里携带的夜聊室公开台词条数上限 */
+export const MIKU_HISTORY_LIMIT = 12;
+
+/**
+ * 白Miku 别名表（P5 群聊点名触发）。匹配时整体转小写，中文语境不要求词边界。
+ * 说明：`白miku` / `白ミク` 等较长别名已被 `miku` / `ミク` 覆盖，保留是为了表达完整意图。
+ */
+export const MIKU_ALIASES = Object.freeze([
+  '白miku',
+  '白ミク',
+  '白初音',
+  '初音未来',
+  '初音',
+  'miku',
+  'ミク',
+  'hatsune',
+]);
+
+/**
+ * 判断用户文本是否提到白Miku（大小写不敏感子串匹配）。
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function mentionsMiku(text) {
+  if (typeof text !== 'string' || !text) return false;
+  const src = text.toLowerCase();
+  for (const alias of MIKU_ALIASES) {
+    if (src.includes(alias)) return true;
+  }
+  return false;
+}
+
+/**
+ * 从夜聊记录里按时间顺序整理最近 N 条公开台词（历史 rounds 成功行 + 各 turn 的 mikuLines）。
+ * 用于私聊气泡的上下文（白Miku 能看到夜聊室公开对话，但私聊不写入 record）。
+ * @param {any} record
+ * @param {number} [limit]
+ * @returns {Array<{ speaker: string, text: string }>}
+ */
+export function collectPublicHistoryLines(record, limit = MIKU_HISTORY_LIMIT) {
+  const out = [];
+  const turns = record && Array.isArray(record.turns) ? record.turns : [];
+  for (const t of turns) {
+    if (!t || typeof t !== 'object') continue;
+    if (Array.isArray(t.mikuLines)) {
+      for (const l of t.mikuLines) {
+        if (l && typeof l.text === 'string' && l.text !== '') {
+          out.push({ speaker: typeof l.speaker === 'string' && l.speaker ? l.speaker : 'miku', text: l.text });
+        }
+      }
+    }
+    if (!Array.isArray(t.rounds)) continue;
+    for (const r of t.rounds) {
+      if (!r || !Array.isArray(r.lines)) continue;
+      for (const l of r.lines) {
+        if (l && !l.pass && l.error == null && typeof l.text === 'string' && l.text !== '') {
+          out.push({ speaker: l.speaker, text: l.text });
+        }
+      }
+    }
+  }
+  const n = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.floor(Number(limit)) : MIKU_HISTORY_LIMIT;
+  return out.length > n ? out.slice(-n) : out;
+}
 
 /**
  * 创建白Miku 事件 hub：emit 按 sessionId 路由给订阅者，剥离 sessionId 并加全局递增 seq。

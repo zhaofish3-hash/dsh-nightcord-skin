@@ -12,9 +12,16 @@ export const CARE_TOKEN = '[CARE]';
 const CHARACTER_IDS = new Set(CHARACTERS.map((c) => c.id));
 const STYLE_SET = new Set(STYLE_POOL);
 
+/** 不参与四人角色表但会出现在 transcript 里的说话人显示名（白Miku 公开插话） */
+const EXTRA_SPEAKER_NAMES = { miku: '白Miku' };
+
 function characterName(speaker) {
   const c = CHARACTERS.find((item) => item.id === speaker);
-  return c ? c.name : String(speaker ?? '');
+  if (c) return c.name;
+  if (typeof speaker === 'string' && Object.prototype.hasOwnProperty.call(EXTRA_SPEAKER_NAMES, speaker)) {
+    return EXTRA_SPEAKER_NAMES[speaker];
+  }
+  return String(speaker ?? '');
 }
 
 function foldLine(text) {

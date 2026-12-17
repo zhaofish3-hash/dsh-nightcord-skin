@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSettings, patchSettings, effectiveConfig } from './settings.js';
-import { createMikuHub, validateMikuSay } from './miku.js';
+import { createMikuHub, validateMikuSay, collectPublicHistoryLines, MIKU_HISTORY_LIMIT } from './miku.js';
 
 const ROUTE_PREFIX = '/nightcord-at-25';
 /** 桌宠模型资源路由（与 plugin/src/pet/PetView.js 的 ROUTE 对应） */
@@ -728,9 +728,23 @@ export function registerRoutes(ctx, deps) {
       if (!mikuAgent || typeof mikuAgent.say !== 'function') {
         return json(res, 501, errorBody('not_implemented', '白Miku agent 未接入'));
       }
+      // 私聊不写 record、不触发四人回复；但把夜聊室最近公开台词带给白Miku 当上下文
+      let historyLines = [];
+      try {
+        const loaded = store.loadRecord(checked.sessionId);
+        historyLines = collectPublicHistoryLines(loaded && loaded.record, MIKU_HISTORY_LIMIT);
+      } catch {
+        historyLines = [];
+      }
+      const context = { userText: checked.text, historyLines };
       let result = null;
       try {
-        result = await mikuAgent.say({ sessionId: checked.sessionId, text: checked.text, kind: 'private' });
+        result = await mikuAgent.say({
+          sessionId: checked.sessionId,
+          text: checked.text,
+          kind: 'private',
+          context,
+        });
       } catch (err) {
         const message = err && typeof err.message === 'string' && err.message ? err.message : '白Miku 暂时不可用';
         return json(res, 503, errorBody('miku_unavailable', message));

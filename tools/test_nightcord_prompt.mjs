@@ -240,6 +240,24 @@ test('buildMessages: 台词换行折叠为空格（防御）', () => {
   assert.ok(transcript.includes('晓山瑞希：甲 乙'));
 });
 
+test('buildMessages: 白Miku 台词（speaker=miku）显示为「白Miku：…」（turnLines 与 historyLines）', () => {
+  const out = buildMessages({
+    characterId: 'kanade',
+    style: '吐槽',
+    userText: '白Miku 你怎么看？',
+    historyLines: [{ speaker: 'miku', text: '之前的台词' }],
+    turnLines: [
+      { speaker: 'miku', text: '我在呢～' },
+      { speaker: 'ena', text: '嗯' },
+    ],
+    round: 1,
+  });
+  const transcript = out.messages[1].content;
+  assert.ok(transcript.includes('之前的对话：\n白Miku：之前的台词'));
+  assert.ok(transcript.includes('现在：\n用户：白Miku 你怎么看？\n白Miku：我在呢～\n东云绘名：嗯'));
+  assert.equal(out.messages[2].content.includes('白Miku'), false);
+});
+
 test('buildMessages: 参数非法抛明确 Error', () => {
   const base = {
     characterId: 'kanade',

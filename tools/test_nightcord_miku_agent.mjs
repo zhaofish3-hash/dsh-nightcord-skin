@@ -15,6 +15,7 @@ import {
   parseMikuModel,
   resolveMikuRoute,
   buildMikuPersonaText,
+  buildMikuContextBlock,
   readMikuMemory,
   MIKU_AGENT_SESSION_ID,
   MIKU_PERSONA,
@@ -157,7 +158,9 @@ function makeHarness(options = {}) {
           finish(() => resolveIdle(), options.delay || 0);
           return;
         }
-        const reply = typeof options.reply === 'string' ? options.reply : '晚上好～';
+        const reply = Array.isArray(options.replies)
+          ? options.replies[(calls.followups.length - 1) % options.replies.length]
+          : (typeof options.reply === 'string' ? options.reply : '晚上好～');
         const attemptId = `a${calls.followups.length}`;
         emitStream({ agent, frame: { type: 'start', attemptId, revision: 1, turn: 1, step: 1 } });
         const half = Math.ceil(reply.length / 2);
@@ -577,6 +580,126 @@ test('创建持续失败：say 返回 {ok:false,error:"miku_unavailable"}，不�
   assert.equal(typeof res.message, 'string');
   assert.equal(h.calls.hubSay.length, 0);
   await h.api.dispose();
+});
+
+/* ---------------- sayAndWait / context（v1.2 P5） ---------------- */
+
+test('sayAndWait()：等待本轮完成返回回复文本，仍推 hub.say(kind) 与 miku-state；public 类型透传', async () => {
+  const h = makeHarness({ reply: '我在呢～' });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const res = await h.api.sayAndWait({ sessionId: 'sess-wait', text: '白Miku 在吗', kind: 'public' });
+  assert.deepEqual(res, { text: '我在呢～', error: null });
+  assert.equal(h.calls.hubSay.length, 1);
+  assert.equal(h.calls.hubSay[0].kind, 'public');
+  assert.equal(h.calls.hubSay[0].text, '我在呢～');
+  assert.deepEqual(h.calls.hubState, [
+    { sessionId: 'sess-wait', thinking: true },
+    { sessionId: 'sess-wait', thinking: false },
+  ]);
+  assert.equal(h.api.status().busy, false);
+  await h.api.dispose();
+});
+
+test('sayAndWait()：失败 / 超时 / 不可用返回 { text:null, error }，不抛异常、不伪造台词', async () => {
+  {
+    const h = makeHarness({ behavior: 'empty' });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    const res = await h.api.sayAndWait({ sessionId: 'sess-w-null', text: '在吗', kind: 'public' });
+    assert.equal(res.text, null);
+    assert.equal(res.error, 'model_error');
+    assert.equal(h.calls.hubSay.length, 1);
+    assert.equal(h.calls.hubSay[0].system, true);
+    assert.equal(h.calls.hubSay[0].kind, 'public');
+    await h.api.dispose();
+  }
+  {
+    const h = makeHarness({ followupError: new Error('boom') });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    const res = await h.api.sayAndWait({ sessionId: 'sess-w-err', text: '在吗' });
+    assert.equal(res.text, null);
+    assert.equal(typeof res.error, 'string');
+    assert.equal(res.error.length > 0, true);
+    await h.api.dispose();
+  }
+  {
+    const h = makeHarness({ behavior: 'hang', timeoutMs: 25 });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    const res = await h.api.sayAndWait({ sessionId: 'sess-w-timeout', text: '在吗' });
+    assert.equal(res.text, null);
+    assert.equal(res.error, 'timeout');
+    await h.api.dispose();
+  }
+  {
+    const h = makeHarness({ createError: new Error('no agents'), resumeError: new Error('no agents') });
+    assert.equal(await waitFor(() => h.api.status().lastError !== null), true);
+    const res = await h.api.sayAndWait({ sessionId: 'sess-w-unavail', text: '在吗' });
+    assert.equal(res.text, null);
+    assert.equal(res.error, 'miku_unavailable');
+    await h.api.dispose();
+  }
+});
+
+test('sayAndWait 与 say 共用串行队列：私聊 + 公开不并发（maxActive===1）', async () => {
+  const h = makeHarness({ replies: ['私聊回复', '公开回复'], delay: 15 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const priv = await h.api.say({ sessionId: 'sess-q2', text: '私聊' });
+  assert.deepEqual(priv, { ok: true, queued: true });
+  const pub = await h.api.sayAndWait({ sessionId: 'sess-q2', text: '公开', kind: 'public' });
+  assert.deepEqual(pub, { text: '公开回复', error: null });
+  assert.equal(h.maxActive, 1, '私聊与公开不得并发');
+  assert.equal(h.calls.hubSay.length, 2);
+  assert.equal(h.calls.hubSay[0].kind, 'private');
+  assert.equal(h.calls.hubSay[0].text, '私聊回复');
+  assert.equal(h.calls.hubSay[1].kind, 'public');
+  assert.equal(h.calls.hubSay[1].text, '公开回复');
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  await h.api.dispose();
+});
+
+test('context.historyLines 拼进 followup 文本为「夜聊室最近的对话」块；无 context 时跳过', async () => {
+  const h = makeHarness({ reply: '嗯～' });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  await h.api.sayAndWait({
+    sessionId: 'sess-ctx',
+    text: '白Miku 你怎么看？',
+    kind: 'public',
+    context: {
+      userText: '白Miku 你怎么看？',
+      historyLines: [
+        { speaker: 'kanade', text: '今天好累' },
+        { speaker: 'miku', text: '我在呢～' },
+      ],
+    },
+  });
+  const text1 = h.calls.followups[0].content[0].text;
+  assert.equal(
+    text1,
+    '【夜聊室最近的对话】\n宵崎奏：今天好累\n白Miku：我在呢～\n\n白Miku 你怎么看？',
+  );
+  assert.equal(text1.includes('【设定】'), false);
+
+  await h.api.sayAndWait({ sessionId: 'sess-ctx', text: '没有上下文' });
+  const text2 = h.calls.followups[1].content[0].text;
+  assert.equal(text2, '没有上下文');
+  await h.api.dispose();
+});
+
+test('buildMikuContextBlock：最多保留 12 条、折叠换行、空 context 返回空串', () => {
+  assert.equal(buildMikuContextBlock(null), '');
+  assert.equal(buildMikuContextBlock({}), '');
+  assert.equal(buildMikuContextBlock({ historyLines: [] }), '');
+  const lines = Array.from({ length: 15 }, (_, i) => ({ speaker: 'ena', text: `第${i}句` }));
+  const block = buildMikuContextBlock({ historyLines: lines });
+  assert.ok(block.startsWith('【夜聊室最近的对话】\n'));
+  assert.equal(block.includes('第0句'), false);
+  assert.equal(block.includes('第2句'), false);
+  assert.ok(block.includes('东云绘名：第3句'));
+  assert.ok(block.includes('东云绘名：第14句'));
+  assert.equal(block.split('\n').length, 1 + 12);
+  assert.equal(
+    buildMikuContextBlock({ historyLines: [{ speaker: 'miku', text: '甲\n乙' }] }),
+    '【夜聊室最近的对话】\n白Miku：甲 乙',
+  );
 });
 
 /* ---------------- dispose ---------------- */

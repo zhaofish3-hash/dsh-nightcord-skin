@@ -88,14 +88,6 @@ export function apply(ctx, config = {}) {
     hub = createHub();
     mikuHub = createMikuHub();
     if (nightcordEnabled) {
-      const callModel = createCallModel(ctx, { config: { ...cfg, ...effective } });
-      orchestrator = createOrchestrator({
-        store,
-        callModel,
-        emit: hub.emit,
-        rng: Math.random,
-        config: { ...cfg, ...effective },
-      });
       try {
         mikuAgent = createMikuAgent({
           ctx,
@@ -108,6 +100,15 @@ export function apply(ctx, config = {}) {
         console.warn(`[${PLUGIN_ID}] 白Miku agent 初始化失败（气泡降级为不可用）`, err);
         mikuAgent = null;
       }
+      const callModel = createCallModel(ctx, { config: { ...cfg, ...effective } });
+      orchestrator = createOrchestrator({
+        store,
+        callModel,
+        emit: hub.emit,
+        rng: Math.random,
+        config: { ...cfg, ...effective },
+        mikuAgent,
+      });
     }
     disposeRoutes = registerRoutes(ctx, {
       orchestrator,

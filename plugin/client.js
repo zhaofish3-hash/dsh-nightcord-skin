@@ -40067,7 +40067,8 @@ function ncStart(scope, require, isDisposed) {
     /* 重做版新增：行式用户消息需要昵称与「今天」时间前缀 */
     userName: '你',
     today: '今天',
-    noOnline: '至少让一个人在线上'
+    noOnline: '至少让一个人在线上',
+    mikuName: '白Miku'
   };
 
   NC.STRINGS = Object.assign({}, DEFAULT_STRINGS);
@@ -40420,7 +40421,12 @@ function ncStart(scope, require, isDisposed) {
         row.appendChild(buildAvatar(isUser ? 'user' : (character ? (character.avatar || character.id) : role)));
         var body = make('div', 'nc-msg-body');
         var head = make('div', 'nc-msg-head');
-        var nameNode = make('span', 'nc-msg-name', isUser ? (state.userName || str('userName')) : (character ? (character.handle || character.name) : role));
+        var displayName;
+        if (isUser) displayName = state.userName || str('userName');
+        else if (character) displayName = character.handle || character.name;
+        else if (role === 'miku') displayName = str('mikuName');
+        else displayName = role;
+        var nameNode = make('span', 'nc-msg-name', displayName);
         if (isUser) userNameNodes.push(nameNode);
         head.appendChild(nameNode);
         var ts = formatTime(time);
@@ -40573,6 +40579,14 @@ function ncStart(scope, require, isDisposed) {
             if (turn.user && typeof turn.user.text === 'string' && turn.user.text !== '') {
               messages.appendChild(buildMessage('user', turn.user.text, userAt || new Date()));
             }
+
+            /* 白Miku 公开插话（v1.2 P5）：渲染在用户消息之后、四人 rounds 之前 */
+            var mikuLines = Array.isArray(turn.mikuLines) ? turn.mikuLines : [];
+            mikuLines.forEach(function (line) {
+              if (!line || typeof line !== 'object') return;
+              if (typeof line.text !== 'string' || line.text === '') return;
+              messages.appendChild(buildMessage('miku', line.text, line.at || time));
+            });
 
             var careSeen = false;
             var rounds = Array.isArray(turn.rounds) ? turn.rounds : [];

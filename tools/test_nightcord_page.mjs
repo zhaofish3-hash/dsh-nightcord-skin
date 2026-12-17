@@ -500,7 +500,7 @@ test('T10 文案：STRINGS 键齐全、无占位残留、无具体电话号码',
     'channelTitle', 'channelSub', 'placeholder', 'placeholderBusy', 'send', 'stop', 'back',
     'clear', 'clearConfirm', 'busyClear', 'empty', 'typing', 'care',
     'errTimeout', 'errAuth', 'errQuota', 'errNetwork', 'errNoModel', 'errGeneric',
-    'quiet', 'retryHint', 'noOnline',
+    'quiet', 'retryHint', 'noOnline', 'mikuName',
   ];
   for (const key of required) {
     assert.equal(typeof table[key], 'string', `缺少 STRINGS.${key}`);
@@ -638,4 +638,35 @@ test('setUserProfile：改用户名与头像（用户消息头名字跟随）', 
   // 再改名字，已渲染的用户消息头同步更新
   env.page.setUserProfile({ name: '小星' });
   assert.equal(env.$$('.nc-msg-name')[0].textContent, '小星');
+});
+
+/* ---------------- 白Miku 公开插话（v1.2 P5） ---------------- */
+
+test('render 渲染 turn.mikuLines（用户消息之后、四人 rounds 之前），名字用「白Miku」；appendLine 接受 speaker=miku', () => {
+  const env = createEnv();
+  assert.equal(env.NC.STRINGS.mikuName, '白Miku');
+  const record = sampleRecord();
+  record.turns[0].mikuLines = [{ speaker: 'miku', text: '我在呢～', at: '2026-12-17T10:00:30.000Z' }];
+  env.page.render(record);
+  const msgs = env.$$('.nc-msg');
+  assert.deepEqual(msgs.map((m) => m.getAttribute('data-nc-role')), ['user', 'miku', 'kanade', 'mafuyu']);
+  assert.deepEqual(env.$$('.nc-msg-name').map((n) => n.textContent), ['你', '白Miku', 'K', '雪']);
+  assert.equal(msgs[1].querySelector('.nc-msg-text').textContent, '我在呢～');
+  assert.ok(msgs[1].querySelector('.nc-msg-time'));
+
+  // 实时 SSE line 事件（round 0，speaker miku，字段与宿主 emit 一致）
+  env.page.render(null);
+  const ok = env.page.appendLine('t1', 0, {
+    speaker: 'miku', style: '', pass: false, care: false, text: '我又来了～', raw: null, ms: 12, error: null, usage: null,
+  });
+  assert.equal(ok, true);
+  const live = env.$$('.nc-msg');
+  assert.equal(live.length, 1);
+  assert.equal(live[0].getAttribute('data-nc-role'), 'miku');
+  assert.equal(live[0].querySelector('.nc-msg-name').textContent, '白Miku');
+  assert.equal(live[0].querySelector('.nc-msg-text').textContent, '我又来了～');
+
+  // 空文本 / 非法条目跳过
+  env.page.render({ v: 1, turns: [{ id: 't2', status: 'done', user: { text: 'hi', at: '2026-12-17T10:00:00.000Z' }, mikuLines: [null, { speaker: 'miku', text: '' }], rounds: [] }] });
+  assert.deepEqual(env.$$('.nc-msg').map((m) => m.getAttribute('data-nc-role')), ['user']);
 });

@@ -8,6 +8,12 @@
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
 
+### 阶段五（已落地）
+
+- **点名白Miku → 先插话、四人回应**：`mentionsMiku()` 别名检测（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）；命中时 Round 1 前调 `mikuAgent.sayAndWait(kind:'public')` → `turn.mikuLines` 落盘 + 本轮 transcript 前置 `白Miku：…` + 夜聊页消息流即时显示 → 四人照常 Round 1/2/3；失败/超时静默跳过不阻塞四人。
+- **可见性边界**：私聊（`POST /miku/say`，气泡输入）不写 record、不进四人上下文；白Miku 的 context 带夜聊最近 12 条公开台词（含历史 `mikuLines`）；历史 `mikuLines` 并入后续回合四人的 history；白Miku 不主动插话。
+- 夜聊页渲染 `turn.mikuLines`（名字「白Miku」）。
+
 ### 阶段四（已落地）
 
 - **白Miku 独立 Agent**（`plugin/src/host/miku-agent.js`）：启动时 `agents.create({ sessionId:'miku-nightcord-at-25' })` 建独立会话（侧栏可见），`setup` 里 `agentPresets.mount(agentCtx,'standard')` 绑定标准 preset（继承全部工具含 CUA / knowledge_*），`agentCtx.systemPrompt.section` 注入白初音人设与本地记忆 `~/.dsh/nightcord-at-25/miku/memory.md`（不可用时降级为消息前缀）；模型默认跟随 DSH，可被 `settings.mikuModel`（`provider:model` / `provider/model`）覆盖；`POST /miku/say` 走串行队列（`miku-state` thinking → `agent.followup` → 捕获 committed assistant 文本 → `hub.say(kind)` → thinking false；60s 超时 `agent.cancel`；失败推 system 提示不伪造台词）；新增 `GET /miku/status`。

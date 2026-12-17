@@ -35,6 +35,16 @@ const CANCEL_GRACE_MS = 2000;
 export const MIKU_MEMORY_MAX_CHARS = 4000;
 /** 人设段名（与 @deepseek-ai/dsh-persona 的 PERSONA_PREFIX_SECTION 一致） */
 const PERSONA_SECTION_NAME = 'deployment:persona-prefix';
+/** 上下文里「夜聊室最近的对话」块保留的最大条数 */
+export const MIKU_CONTEXT_HISTORY_LIMIT = 12;
+/** speaker id → 白Miku 视角的显示名（与 prompt.js characterName 保持一致） */
+const MIKU_SPEAKER_NAMES = {
+  kanade: '宵崎奏',
+  mafuyu: '朝比奈真冬',
+  ena: '东云绘名',
+  mizuki: '晓山瑞希',
+  miku: '白Miku',
+};
 
 /** 白Miku 人设（简体中文，约 270 字） */
 export const MIKU_PERSONA = [
@@ -148,6 +158,33 @@ export function buildMikuPersonaText(memoryPath) {
   const memory = readMikuMemory(memoryPath);
   if (!memory) return MIKU_PERSONA;
   return `${MIKU_PERSONA}\n\n【关于大家的记忆】\n${memory}`;
+}
+
+/**
+ * 把调用方传入的 context.historyLines（夜聊室公开台词）拼成「夜聊室最近的对话」块。
+ * 无 context / 无有效行时返回 ''（不进入 prompt）。
+ * @param {any} context
+ * @returns {string}
+ */
+export function buildMikuContextBlock(context) {
+  const lines = context && typeof context === 'object' && Array.isArray(context.historyLines)
+    ? context.historyLines
+    : [];
+  const formatted = [];
+  for (const line of lines) {
+    if (!line || typeof line !== 'object') continue;
+    if (typeof line.text !== 'string') continue;
+    const text = line.text.replace(/[\r\n]+/g, ' ').trim();
+    if (!text) continue;
+    const speaker = typeof line.speaker === 'string' && line.speaker ? line.speaker : '';
+    const name = MIKU_SPEAKER_NAMES[speaker] || speaker || '某人';
+    formatted.push(`${name}：${text}`);
+  }
+  if (formatted.length === 0) return '';
+  const tail = formatted.length > MIKU_CONTEXT_HISTORY_LIMIT
+    ? formatted.slice(-MIKU_CONTEXT_HISTORY_LIMIT)
+    : formatted;
+  return `【夜聊室最近的对话】\n${tail.join('\n')}`;
 }
 
 function extractMessageText(msg) {
@@ -588,10 +625,16 @@ export function createMikuAgent(opts = {}) {
     });
   }
 
-  function buildUserText(text) {
-    if (personaViaSection) return text;
-    const base = personaText || buildMikuPersonaText(memoryPath);
-    return `【设定】\n${base}\n\n【用户】\n${text}`;
+  function buildUserText(text, context) {
+    const parts = [];
+    if (!personaViaSection) {
+      const base = personaText || buildMikuPersonaText(memoryPath);
+      parts.push(`【设定】\n${base}`);
+    }
+    const block = buildMikuContextBlock(context);
+    if (block) parts.push(block);
+    parts.push(personaViaSection ? text : `【用户】\n${text}`);
+    return parts.join('\n\n');
   }
 
   function pushSystem(sid, code, kind) {
@@ -607,7 +650,11 @@ export function createMikuAgent(opts = {}) {
     }
   }
 
-  async function runTurn({ sessionId: sid, text, kind }) {
+  /**
+   * 执行一轮对话；返回 { text: string|null, error: string|null }，永不抛出。
+   * 成功时已推 hub.say(kind)，失败时已推 system 提示；thinking 态始终回到 false。
+   */
+  async function runTurn({ sessionId: sid, text, kind, context }) {
     busy = true;
     try {
       hub.state(sid, true);
@@ -616,12 +663,12 @@ export function createMikuAgent(opts = {}) {
     }
     try {
       const h = await start();
-      if (disposed) return;
+      if (disposed) return { text: null, error: 'miku_unavailable' };
       if (!h || !agent) {
         const code = lastError ? errorCode(lastError) : 'unavailable';
         lastError = lastError || 'miku_unavailable';
         pushSystem(sid, code, kind);
-        return;
+        return { text: null, error: code };
       }
       capturedReply = '';
       lastAttemptFailed = false;
@@ -630,7 +677,7 @@ export function createMikuAgent(opts = {}) {
 
       try {
         agent.followup({
-          content: [{ type: 'text', text: buildUserText(text) }],
+          content: [{ type: 'text', text: buildUserText(text, context) }],
           source: { kind: 'nightcord-at-25' },
         });
       } catch (err) {
@@ -638,7 +685,7 @@ export function createMikuAgent(opts = {}) {
         lastError = errorText(err);
         warn(`白Miku followup 失败：${lastError}`, err);
         pushSystem(sid, code, kind);
-        return;
+        return { text: null, error: code };
       }
 
       const idlePromise = Promise.resolve().then(() => agent.whenIdle());
@@ -648,14 +695,14 @@ export function createMikuAgent(opts = {}) {
       try {
         waited = await waitIdle(idlePromise, timeoutMs);
       } catch (err) {
-        if (disposed) return;
+        if (disposed) return { text: null, error: 'miku_unavailable' };
         const code = errorCode(err);
         lastError = errorText(err);
         warn(`白Miku 本轮失败：${lastError}`, err);
         pushSystem(sid, code, kind);
-        return;
+        return { text: null, error: code };
       }
-      if (disposed) return;
+      if (disposed) return { text: null, error: 'miku_unavailable' };
 
       if (waited && waited.timedOut) {
         lastError = 'timeout';
@@ -671,7 +718,7 @@ export function createMikuAgent(opts = {}) {
           // ignore
         }
         if (!disposed) pushSystem(sid, 'timeout', kind);
-        return;
+        return { text: null, error: 'timeout' };
       }
 
       let reply = capturedReply.trim();
@@ -683,18 +730,20 @@ export function createMikuAgent(opts = {}) {
         } catch {
           // ignore
         }
-      } else {
-        const code = lastAttemptFailed ? 'model_error' : 'no_reply';
-        lastError = code;
-        warn(`白Miku 未拿到回复文本（${code}）`);
-        pushSystem(sid, code, kind);
+        return { text: reply, error: null };
       }
+      const code = lastAttemptFailed ? 'model_error' : 'no_reply';
+      lastError = code;
+      warn(`白Miku 未拿到回复文本（${code}）`);
+      pushSystem(sid, code, kind);
+      return { text: null, error: code };
     } catch (err) {
       if (!disposed) {
         lastError = errorText(err);
         warn(`白Miku 回合异常：${lastError}`, err);
         pushSystem(sid, errorCode(err), kind);
       }
+      return { text: null, error: disposed ? 'miku_unavailable' : errorCode(err) };
     } finally {
       busy = false;
       try {
@@ -707,17 +756,25 @@ export function createMikuAgent(opts = {}) {
 
   /* ---------------- 对外 API ---------------- */
 
+  function validateSayInput(input) {
+    const { sessionId: sid, text } = input || {};
+    const kind = input && input.kind === 'public' ? 'public' : 'private';
+    const context = input && input.context && typeof input.context === 'object' ? input.context : null;
+    if (disposed) return { error: { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' } };
+    if (typeof sid !== 'string' || !sid) return { error: { ok: false, error: 'bad_request', message: 'sessionId 非法' } };
+    if (typeof text !== 'string' || !text.trim()) return { error: { ok: false, error: 'bad_request', message: 'text 不能为空' } };
+    return { sid, text, kind, context };
+  }
+
   /**
-   * 发送一条私聊输入：未就绪时尝试启动/重试创建；就绪后入串行队列，立即返回 queued。
-   * @param {{ sessionId: string, text: string, kind?: 'private' | 'public' }} input
+   * 发送一条输入：未就绪时尝试启动/重试创建；就绪后入串行队列，立即返回 queued。
+   * @param {{ sessionId: string, text: string, kind?: 'private' | 'public', context?: any }} input
    * @returns {Promise<{ ok: true, queued: true } | { ok: false, error: string, message: string }>}
    */
   async function say(input) {
-    const { sessionId: sid, text } = input || {};
-    const kind = input && input.kind === 'public' ? 'public' : 'private';
-    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
-    if (typeof sid !== 'string' || !sid) return { ok: false, error: 'bad_request', message: 'sessionId 非法' };
-    if (typeof text !== 'string' || !text.trim()) return { ok: false, error: 'bad_request', message: 'text 不能为空' };
+    const checked = validateSayInput(input);
+    if (checked.error) return checked.error;
+    const { sid, text, kind, context } = checked;
     if (!agent || !handle) {
       const h = await start();
       if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
@@ -729,10 +786,48 @@ export function createMikuAgent(opts = {}) {
         };
       }
     }
-    const task = () => runTurn({ sessionId: sid, text, kind });
+    const task = () => runTurn({ sessionId: sid, text, kind, context });
     const run = chain.then(task, task);
     chain = run.catch(() => {});
     return { ok: true, queued: true };
+  }
+
+  /**
+   * 发送一条输入并等待本轮结束，返回回复文本（P5 群聊公开插话用）。
+   * 与 say() 共用同一条串行队列；不抛异常，失败返回 { text: null, error }。
+   * @param {{ sessionId: string, text: string, kind?: 'private' | 'public', context?: any }} input
+   * @returns {Promise<{ text: string | null, error: string | null, message?: string }>}
+   */
+  async function sayAndWait(input) {
+    const checked = validateSayInput(input);
+    if (checked.error) {
+      return { text: null, error: checked.error.error, message: checked.error.message };
+    }
+    const { sid, text, kind, context } = checked;
+    if (!agent || !handle) {
+      const h = await start();
+      if (disposed) return { text: null, error: 'miku_unavailable', message: '白Miku 已关闭' };
+      if (!h || !agent) {
+        return {
+          text: null,
+          error: 'miku_unavailable',
+          message: lastError ? `白Miku 暂时不可用：${lastError}` : '白Miku 尚未就绪',
+        };
+      }
+    }
+    const task = () => runTurn({ sessionId: sid, text, kind, context });
+    const run = chain.then(task, task);
+    chain = run.catch(() => {});
+    let outcome = null;
+    try {
+      outcome = await run;
+    } catch (err) {
+      return { text: null, error: errorCode(err), message: errorText(err) };
+    }
+    if (outcome && typeof outcome.text === 'string' && outcome.text) {
+      return { text: outcome.text, error: null };
+    }
+    return { text: null, error: (outcome && outcome.error) || 'no_reply' };
   }
 
   function status() {
@@ -794,6 +889,7 @@ export function createMikuAgent(opts = {}) {
 
   return {
     say,
+    sayAndWait,
     status,
     dispose,
     start,

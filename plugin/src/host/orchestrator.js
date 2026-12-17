@@ -15,21 +15,51 @@ import {
   pickStyle,
   matchAddressed,
 } from './prompt.js';
+import { mentionsMiku } from './miku.js';
 
 const MAX_ROUNDS = 3;
 const CARE_LIMIT = 300;
 const PER_CALL_TIMEOUT_MS = 20000;
 const TURN_TIMEOUT_MS = 90000;
+const MIKU_INSERT_TIMEOUT_MS = 45000;
 const MAX_CONSECUTIVE_FAILS = 2;
 const MAX_TOTAL_FAILS = 3;
 const HISTORY_TAIL_LINES = 12;
 const PURPOSE = 'nightcord-chat';
 const MAX_USER_TEXT = 2000;
+const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 
 const CLOSING_QUOTES = new Set(['」', '』', '”', '"', "'", '’']);
 
 function codedError(code) {
   return Object.assign(new Error(code), { code });
+}
+
+/** 给异步步骤加超时：返回 { timedOut } | { value } | { error }，永不抛出 */
+function withTimeout(promise, ms) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ timedOut: true });
+    }, ms);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+    Promise.resolve(promise).then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ timedOut: false, value });
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ timedOut: false, error });
+      },
+    );
+  });
 }
 
 /** Fisher–Yates 洗牌，只消费 rng() */
@@ -76,11 +106,19 @@ function endsWithQuestion(text) {
   return c === '?' || c === '？';
 }
 
-/** 之前所有 turn 的成功台词（pass=false && error=null && text 非空），取最后 12 条 */
+/** 之前所有 turn 的成功台词（pass=false && error=null && text 非空）+ 公开的 mikuLines，取最后 12 条 */
 function collectHistoryLines(record, currentTurn) {
   const out = [];
   for (const t of record.turns) {
-    if (!t || t === currentTurn || !Array.isArray(t.rounds)) continue;
+    if (!t || t === currentTurn) continue;
+    if (Array.isArray(t.mikuLines)) {
+      for (const l of t.mikuLines) {
+        if (l && typeof l.text === 'string' && l.text !== '') {
+          out.push({ speaker: typeof l.speaker === 'string' && l.speaker ? l.speaker : 'miku', text: l.text });
+        }
+      }
+    }
+    if (!Array.isArray(t.rounds)) continue;
     for (const r of t.rounds) {
       if (!r || !Array.isArray(r.lines)) continue;
       for (const l of r.lines) {
@@ -108,7 +146,7 @@ function normalizeFingerprint(store, fingerprint) {
 
 /**
  * 创建编排器实例。
- * @param {{ store: any, callModel: Function, emit?: Function, rng?: () => number, now?: () => string, config?: any }} deps
+ * @param {{ store: any, callModel: Function, emit?: Function, rng?: () => number, now?: () => string, config?: any, mikuAgent?: any }} deps
  * @returns {{ startTurn: Function, stopTurn: Function, isRunning: Function, dispose: Function }}
  */
 export function createOrchestrator({
@@ -118,6 +156,7 @@ export function createOrchestrator({
   rng = Math.random,
   now = () => new Date().toISOString(),
   config = {},
+  mikuAgent = null,
 } = {}) {
   if (!store) throw new Error('store is required');
   if (typeof callModel !== 'function') throw new Error('callModel is required');
@@ -130,6 +169,10 @@ export function createOrchestrator({
     Number.isFinite(config.turnTimeoutMs) && config.turnTimeoutMs > 0
       ? config.turnTimeoutMs
       : TURN_TIMEOUT_MS;
+  const mikuTimeoutMs =
+    Number.isFinite(config.mikuTimeoutMs) && config.mikuTimeoutMs > 0
+      ? config.mikuTimeoutMs
+      : MIKU_INSERT_TIMEOUT_MS;
   const rawMaxRounds = Number(config.maxRounds ?? MAX_ROUNDS);
   const maxRounds = Number.isFinite(rawMaxRounds)
     ? Math.min(MAX_ROUNDS, Math.max(1, Math.floor(rawMaxRounds)))
@@ -299,7 +342,7 @@ export function createOrchestrator({
     const prevStyle = new Map();
     let consecutiveFails = 0;
     let totalFails = 0;
-    const turnDeadline = Date.now() + turnTimeoutMs;
+    let turnDeadline = Date.now() + turnTimeoutMs;
 
     const abortOutcome = () => {
       if (controller.signal.reason === 'user') finish('aborted', 'user');
@@ -453,6 +496,70 @@ export function createOrchestrator({
 
     try {
       const ids = activeIds;
+
+      // P5：用户点名白Miku → 先让她公开插话（气泡 + turn.mikuLines + 本轮 turnLines），失败/超时静默跳过
+      if (mentionsMiku(turn.user.text) && mikuAgent && typeof mikuAgent.sayAndWait === 'function') {
+        const mikuStarted = Date.now();
+        let mikuText = '';
+        try {
+          const waited = await withTimeout(
+            Promise.resolve().then(() => mikuAgent.sayAndWait({
+              sessionId,
+              text: turn.user.text,
+              kind: 'public',
+              context: { userText: turn.user.text, historyLines: historyLines.slice() },
+            })),
+            mikuTimeoutMs,
+          );
+          if (state.finished) return;
+          if (controller.signal.aborted) {
+            abortOutcome();
+            return;
+          }
+          if (waited.timedOut) {
+            try { console.warn(`[${PLUGIN_ID}] 白Miku 公开插话超时，跳过本次插话`); } catch { /* ignore */ }
+          } else if (waited.error) {
+            try { console.warn(`[${PLUGIN_ID}] 白Miku 公开插话失败，跳过本次插话`, waited.error); } catch { /* ignore */ }
+          } else {
+            const res = waited.value;
+            if (res && typeof res.text === 'string' && res.text.trim()) {
+              mikuText = res.text.trim();
+            } else if (res && res.error) {
+              try { console.warn(`[${PLUGIN_ID}] 白Miku 公开插话未拿到文本（${res.error}），跳过本次插话`); } catch { /* ignore */ }
+            }
+          }
+        } catch (err) {
+          try { console.warn(`[${PLUGIN_ID}] 白Miku 公开插话异常，跳过本次插话`, err); } catch { /* ignore */ }
+        }
+        if (mikuText) {
+          const mikuMs = Math.max(0, Date.now() - mikuStarted);
+          turn.mikuLines = [{ speaker: 'miku', text: mikuText, at: now() }];
+          turnLines.push({ speaker: 'miku', text: mikuText });
+          try {
+            store.saveRecord(record);
+          } catch {
+            // 落盘失败不阻塞四人对话
+          }
+          safeEmit('line', {
+            sessionId,
+            turnId,
+            round: 0,
+            line: {
+              speaker: 'miku',
+              style: '',
+              pass: false,
+              care: false,
+              text: mikuText,
+              raw: null,
+              ms: mikuMs,
+              error: null,
+              usage: null,
+            },
+          });
+        }
+        // 白Miku 插话是独立前置步骤，不占用四人轮次的整轮超时预算
+        turnDeadline = Date.now() + turnTimeoutMs;
+      }
 
       // Round 1：无约束洗牌（只含在线成员）
       const order1 = shuffle(ids, rng);

@@ -19,7 +19,8 @@ const {
   mapFailure,
 } = await import('../plugin/src/host/routes.js');
 const store = await import('../plugin/src/host/store.js');
-const { createMikuHub } = await import('../plugin/src/host/miku.js');
+const { createMikuHub, mentionsMiku, collectPublicHistoryLines } = await import('../plugin/src/host/miku.js');
+const { createOrchestrator } = await import('../plugin/src/host/orchestrator.js');
 
 const SETTINGS_FILE = path.join(TMP_HOME, 'nightcord-at-25', 'settings.json');
 
@@ -1112,7 +1113,12 @@ test('POST /miku/say：注入 fake mikuAgent → 202 {ok:true,queued:true} 且 a
     assert.equal(res.statusCode, 202);
     assert.deepEqual(res.json(), { ok: true, queued: true });
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0], { sessionId: 'sess-ok', text: ' 你好 ', kind: 'private' });
+    assert.deepEqual(calls[0], {
+      sessionId: 'sess-ok',
+      text: ' 你好 ',
+      kind: 'private',
+      context: { userText: ' 你好 ', historyLines: [] },
+    });
     dispose();
   }
 
@@ -1261,4 +1267,182 @@ test('nightcordChat=false 时不注册 miku 路由（/miku/events、/miku/say、
   assert.equal(routes.has('/nightcord-at-25/miku/say'), false);
   assert.equal(routes.has('/nightcord-at-25/miku/status'), false);
   assert.equal(routes.has('/nightcord-at-25/events'), false);
+});
+
+/* ---------------- P5：群聊联动与可见性边界 ---------------- */
+
+test('collectPublicHistoryLines：按时间顺序合并 mikuLines + 成功台词，排除 pass/error，只留最近 12 条', () => {
+  const rec = {
+    turns: [
+      {
+        id: 't1',
+        mikuLines: [{ speaker: 'miku', text: '公开插话' }],
+        rounds: [
+          {
+            n: 1,
+            lines: [
+              { speaker: 'kanade', pass: false, error: null, text: 'L01' },
+              { speaker: 'mafuyu', pass: true, error: null, text: '' },
+              { speaker: 'ena', pass: false, error: 'TIMEOUT', text: '' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 't2',
+        rounds: [
+          {
+            n: 1,
+            lines: Array.from({ length: 12 }, (_, i) => ({
+              speaker: 'mizuki',
+              pass: false,
+              error: null,
+              text: `L${String(i + 2).padStart(2, '0')}`,
+            })),
+          },
+        ],
+      },
+    ],
+  };
+  const lines = collectPublicHistoryLines(rec);
+  assert.equal(lines.length, 12);
+  assert.equal(lines[0].text, 'L02');
+  assert.equal(lines[11].text, 'L13');
+  const all = collectPublicHistoryLines(rec, 100);
+  assert.deepEqual(all[0], { speaker: 'miku', text: '公开插话' });
+  assert.deepEqual(all[1], { speaker: 'kanade', text: 'L01' });
+  assert.equal(all.some((l) => l.text === '' || l.speaker === 'mafuyu' || l.speaker === 'ena'), false);
+  assert.deepEqual(collectPublicHistoryLines(null), []);
+  assert.equal(mentionsMiku('白Miku 在吗'), true);
+  assert.equal(mentionsMiku('今天好累'), false);
+});
+
+test('P5：POST /miku/say 私聊不写 record，context.historyLines 带最近公开台词（含 mikuLines）', async () => {
+  const { ctx, routes } = makeCtx();
+  const calls = [];
+  const mikuAgent = {
+    say: async (input) => {
+      calls.push(input);
+      return { ok: true, queued: true };
+    },
+  };
+  const dispose = registerRoutes(ctx, {
+    config: { enabled: true, petEnabled: false },
+    store,
+    hub: createHub(),
+    mikuAgent,
+  });
+  const sid = `route-p5-priv-${Date.now()}`;
+  const rec = store.newRecord(sid, null);
+  rec.turns.push({
+    id: 't1',
+    status: 'done',
+    reason: null,
+    care: false,
+    user: { text: '白Miku 在吗', at: '2026-12-17T00:00:00.000Z' },
+    startedAt: '2026-12-17T00:00:00.000Z',
+    endedAt: '2026-12-17T00:00:01.000Z',
+    mikuLines: [{ speaker: 'miku', text: '我在呢～', at: '2026-12-17T00:00:00.500Z' }],
+    rounds: [
+      {
+        n: 1,
+        order: ['kanade'],
+        lines: [
+          { speaker: 'kanade', style: '温柔', pass: false, care: false, text: '辛苦了', raw: null, ms: 1, error: null, usage: null },
+          { speaker: 'ena', style: '吐槽', pass: true, care: false, text: '', raw: null, ms: 1, error: null, usage: null },
+        ],
+      },
+    ],
+  });
+  store.saveRecord(rec);
+  const before = JSON.stringify(store.loadRecord(sid).record);
+
+  const route = routes.get('/nightcord-at-25/miku/say');
+  const res = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: sid, text: '悄悄问一句' } }));
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(res.json(), { ok: true, queued: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'private');
+  assert.equal(calls[0].text, '悄悄问一句');
+  assert.equal(calls[0].context.userText, '悄悄问一句');
+  assert.deepEqual(calls[0].context.historyLines, [
+    { speaker: 'miku', text: '我在呢～' },
+    { speaker: 'kanade', text: '辛苦了' },
+  ]);
+  // 私聊不写 record、不产生新 turn
+  assert.equal(JSON.stringify(store.loadRecord(sid).record), before);
+  dispose();
+});
+
+test('P5：/turn 点名白Miku → 经 orchestrator 调 mikuAgent.sayAndWait(kind:public)；私聊不触发四人且带公开上下文', async () => {
+  const { ctx, routes } = makeCtx();
+  const mikuCalls = [];
+  const mikuAgent = {
+    sayAndWait: async (input) => {
+      mikuCalls.push(input);
+      return { text: '我在呢～', error: null };
+    },
+    say: async (input) => {
+      mikuCalls.push(input);
+      return { ok: true, queued: true };
+    },
+  };
+  const hub = createHub();
+  const callModel = createCallModel(ctx, {});
+  const orchestrator = createOrchestrator({ store, callModel, emit: hub.emit, rng: () => 0.3, mikuAgent });
+  const dispose = registerRoutes(ctx, {
+    orchestrator,
+    config: { enabled: true, petEnabled: false },
+    store,
+    hub,
+    mikuAgent,
+  });
+  const turnRoute = routes.get('/nightcord-at-25/turn');
+  const recordRoute = routes.get('/nightcord-at-25/record');
+  const sayRoute = routes.get('/nightcord-at-25/miku/say');
+  const sid = `route-p5-${Date.now()}`;
+
+  const started = await callHandler(
+    turnRoute,
+    makeReq({ method: 'POST', body: { sessionId: sid, text: '白Miku 你怎么看？' } }),
+  );
+  assert.equal(started.statusCode, 202);
+  for (let i = 0; i < 200; i += 1) {
+    const r = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sid}` }));
+    const t = r.json().record && r.json().record.turns.at(-1);
+    if (t && t.status !== 'running') break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+
+  assert.equal(mikuCalls.length, 1);
+  assert.equal(mikuCalls[0].sessionId, sid);
+  assert.equal(mikuCalls[0].text, '白Miku 你怎么看？');
+  assert.equal(mikuCalls[0].kind, 'public');
+  assert.deepEqual(mikuCalls[0].context, { userText: '白Miku 你怎么看？', historyLines: [] });
+
+  const recRes = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sid}` }));
+  const rec = recRes.json().record;
+  const turn = rec.turns.at(-1);
+  assert.equal(turn.status, 'done');
+  assert.equal(turn.mikuLines.length, 1);
+  assert.equal(turn.mikuLines[0].speaker, 'miku');
+  assert.equal(turn.mikuLines[0].text, '我在呢～');
+
+  // 私聊：不写 record、不触发四人；带夜聊室最近公开台词（含 mikuLines）
+  const beforeTurns = rec.turns.length;
+  const priv = await callHandler(sayRoute, makeReq({ method: 'POST', body: { sessionId: sid, text: '悄悄问一句' } }));
+  assert.equal(priv.statusCode, 202);
+  assert.equal(mikuCalls.length, 2);
+  assert.equal(mikuCalls[1].kind, 'private');
+  assert.equal(mikuCalls[1].text, '悄悄问一句');
+  assert.equal(mikuCalls[1].context.userText, '悄悄问一句');
+  const hist = mikuCalls[1].context.historyLines;
+  assert.ok(hist.length <= 12 && hist.length > 0);
+  assert.ok(hist.some((l) => l.speaker === 'miku' && l.text === '我在呢～'));
+  assert.ok(hist.some((l) => l.speaker === 'kanade' && l.text === '你好'));
+
+  const after = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sid}` }));
+  assert.equal(after.json().record.turns.length, beforeTurns);
+  assert.equal(after.json().record.turns.at(-1).mikuLines.length, 1);
+  dispose();
 });
