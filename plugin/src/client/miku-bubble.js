@@ -1,6 +1,7 @@
 /* miku-bubble.js —— 白Miku 桌宠气泡（说话气泡 + 独立输入气泡 + 通道 SSE，v1.2 P3）
  * 与 runtime.js / trigger.js / store-client.js / page.js / miku-menu.js 共享同一个 IIFE 作用域：
- * 无 import/export、无顶层 document/window 访问、无轮询周期定时器、无 HTML 字符串拼接。
+ * 无 import/export、无顶层 document/window 访问、无 HTML 字符串拼接。
+ * 消息走 SSE；另有一个 250ms 自调度的 setTimeout，用来跟随桌宠位置、检测会话切换并补触发重连。
  * 所有请求 URL 相对 document.baseURI 构造；气泡 DOM 全部用 createElement + textContent + 内联样式构建。
  * 任何失败只告警或在输入气泡内提示，不影响皮肤、夜聊室与桌宠本体。
  *
@@ -21,13 +22,14 @@ const NC_BUBBLE_SPEECH_PER_CHAR_MS = 60;
 const NC_BUBBLE_SPEECH_MAX_MS = 12000;
 const NC_BUBBLE_POLL_MS = 250;
 const NC_BUBBLE_DRAG_THRESHOLD = 6;
-const NC_BUBBLE_SSE_RETRY_DELAYS = [500, 1000];
+const NC_BUBBLE_SSE_RETRY_DELAYS = [500, 1000, 2000, 4000, 8000, 16000, 30000];
 const NC_BUBBLE_MAX_TEXT = 2000;
 const NC_BUBBLE_THINKING_TEXT = '…';
 const NC_BUBBLE_HINT_PENDING = '白Miku 还没接入（P4）';
 const NC_BUBBLE_HINT_NO_SESSION = '会话还没就绪，先进入夜聊室再试';
 const NC_BUBBLE_HINT_FAILED = '发送失败，请稍后再试';
 const NC_BUBBLE_HINT_UNAVAILABLE = '白Miku 暂时没接上，请稍后再试';
+const NC_BUBBLE_HINT_RECONNECTING = '连接中断，正在重连…请稍后再发送';
 
 let ncBubbleState = null;
 
@@ -169,7 +171,6 @@ function mountMikuBubble(ctx, opts) {
     } catch (e) {
       // ignore
     }
-    if (typeof st.opts.sessionId === 'string' && st.opts.sessionId) return st.opts.sessionId;
     return null;
   }
 
@@ -454,7 +455,16 @@ function mountMikuBubble(ctx, opts) {
       return Promise.resolve({ ok: false, status: 0, error: 'unavailable' });
     }
     const sid = currentSessionId();
-    const body = { sessionId: sid || null, text: clean };
+    if (!sid) {
+      showHint(NC_BUBBLE_HINT_NO_SESSION);
+      return Promise.resolve({ ok: false, status: 0, error: 'no_session' });
+    }
+    // 没有活着的 SSE 订阅时，服务端 202 入队的回复没有通道可送；先别发，等自动重连
+    if (!st.sse || !st.sse.reader) {
+      showHint(NC_BUBBLE_HINT_RECONNECTING);
+      return Promise.resolve({ ok: false, status: 0, error: 'sse_unavailable' });
+    }
+    const body = { sessionId: sid, text: clean };
     showHint('');
     st.sending = true;
     updateAskControls();
@@ -476,8 +486,14 @@ function mountMikuBubble(ctx, opts) {
             updateAskControls();
             if (res && res.ok) {
               if (st.askInput) st.askInput.value = '';
-              showHint('');
-              setThinking(true);
+              if (st.sse && st.sse.reader) {
+                showHint('');
+                setThinking(true);
+              } else {
+                // 响应回来时连接恰好断了：不要留下永远转圈的「…」
+                showHint(NC_BUBBLE_HINT_RECONNECTING);
+                setThinking(false);
+              }
               return { ok: true, status: res.status, data: data };
             }
             const status = res ? res.status : 0;
@@ -687,12 +703,20 @@ function mountMikuBubble(ctx, opts) {
     st.sseRetries = 0;
   }
 
+  /** SSE 断了：清掉思考态并在输入气泡里给出可见提示；重连由 scheduleSseReconnect 持续负责。 */
+  function noteSseUnavailable() {
+    if (st.disposed) return;
+    if (st.thinking) setThinking(false);
+    if (st.askOpen) showHint(NC_BUBBLE_HINT_RECONNECTING);
+  }
+
   function handleSseEvent(evt, gen, sid) {
     if (st.disposed || gen !== st.sseGen || st.sseSid !== sid) return;
     if (!evt) return;
     const data = evt.data && typeof evt.data === 'object' ? evt.data : {};
     if (evt.event === 'hello') {
       st.sseRetries = 0;
+      if (st.askOpen && st.askHintEl && st.askHintEl.textContent === NC_BUBBLE_HINT_RECONNECTING) showHint('');
       return;
     }
     if (evt.event === 'ping') return;
@@ -708,11 +732,9 @@ function mountMikuBubble(ctx, opts) {
   function scheduleSseReconnect(sid, gen) {
     if (st.disposed || gen !== st.sseGen || st.sseSid !== sid) return;
     if (st.sseRetryTimer !== null) return;
-    if (st.sseRetries >= NC_BUBBLE_SSE_RETRY_DELAYS.length) {
-      st.sseRetries = 0;
-      return; // 退避重试 2 次后停止，不轮询回退
-    }
-    const delay = NC_BUBBLE_SSE_RETRY_DELAYS[st.sseRetries];
+    // 持续退避：500 → 1000 → … → 30000ms 后每 30s 继续重试，直到收到 hello 才归零
+    const last = NC_BUBBLE_SSE_RETRY_DELAYS.length - 1;
+    const delay = NC_BUBBLE_SSE_RETRY_DELAYS[Math.min(st.sseRetries, last)];
     st.sseRetries += 1;
     if (typeof setTimeout !== 'function') return;
     st.sseRetryTimer = setTimeout(function () {
@@ -779,11 +801,13 @@ function mountMikuBubble(ctx, opts) {
       .then(function () {
         if (st.disposed || gen !== st.sseGen || st.sseSid !== sid) return;
         if (st.sse === conn) st.sse = null;
+        noteSseUnavailable();
         scheduleSseReconnect(sid, gen);
       })
       .catch(function () {
         if (st.disposed || gen !== st.sseGen || st.sseSid !== sid) return;
         if (st.sse === conn) st.sse = null;
+        noteSseUnavailable();
         scheduleSseReconnect(sid, gen);
       });
   }
@@ -810,6 +834,7 @@ function mountMikuBubble(ctx, opts) {
 
     const sid = currentSessionId();
     if (sid && sid !== st.sseSid) {
+      if (st.thinking) setThinking(false);
       st.sseSid = sid;
       st.sseRetries = 0;
       if (st.sseRetryTimer !== null) {
@@ -820,6 +845,8 @@ function mountMikuBubble(ctx, opts) {
     } else if (!sid && st.sseSid) {
       st.sseSid = null;
       stopSse();
+      if (st.thinking) setThinking(false);
+      if (st.askOpen) showHint(NC_BUBBLE_HINT_NO_SESSION);
     }
 
     if (!st.disposed && typeof setTimeout === 'function') {

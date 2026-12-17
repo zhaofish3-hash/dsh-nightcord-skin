@@ -485,6 +485,8 @@
     attached = false;
     mode = 'idle';
     busy = false;
+    // 离开夜聊室就丢掉夜聊 sessionId：桌宠气泡/右键总结不能继续拿旧会话的历史与通道
+    sessionId = null;
     clearSseTimers();
     stopPolling();
     if (sseAbort) {

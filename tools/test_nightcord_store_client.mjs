@@ -641,10 +641,16 @@ test('detach：中止流与定时器、后续事件不再触发 page 调用；�
   await flushMicro();
   assert.equal(env.client.state.attached, false);
   assert.equal(env.client.state.mode, 'idle');
+  assert.equal(env.client.state.sessionId, null, 'detach 必须清掉旧夜聊 sessionId（F-02 防串会话）');
   stream.push(sseFrame('typing', { seq: 1, speaker: 'ena' }));
   await flushMicro();
   assert.equal(env.pageCalls.length, callsBefore, 'detach 后事件不再触发 page');
   assert.equal(env.timers.pendingCount(), 0, 'detach 后无残留定时器');
+
+  // 重新 attach 新会话：state.sessionId 立刻跟到新值，不会留着旧 A
+  env.client.attach({ sessionId: 's3' });
+  await flushMicro();
+  assert.equal(env.client.state.sessionId, 's3');
 });
 
 test('源码约束：无 import/export、无根绝对 fetch、无 EventSource、无 innerHTML、无远程 URL', () => {

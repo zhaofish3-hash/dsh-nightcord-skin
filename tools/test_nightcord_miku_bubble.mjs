@@ -3,7 +3,7 @@
  * 用 node:vm 加载 plugin/src/client/miku-bubble.js，提供假 DOM / 假定时器 / mock fetch / 假 SSE 流。
  * 覆盖：源码约束、说话气泡（创建/定时消失/队列/思考态/系统样式/定位）、
  *       输入气泡（单击桌宠打开、拖拽/右键不触发、Esc/外部点击关闭、Enter/IME 发送、501/网络错误提示、202 清空+思考态）、
- *       SSE（miku-say / miku-state / 断线退避重试 2 次后停止 / 会话切换重连）、dispose 清理。 */
+ *       SSE（miku-say / miku-state / 断线持续退避重试到 30s 上限并自动恢复 / 会话切换重连）、dispose 清理。 */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -782,7 +782,7 @@ test('点击发送按钮发送；202 后清空输入、保持打开并进入思�
   env.dispose();
 });
 
-test('无会话时 POST body.sessionId 为 null', async () => {
+test('无会话（离开夜聊室）时不发请求：保留输入并提示先进入夜聊室', async () => {
   const env = await mountEnv({
     sessionId: null,
     handler: (req) => {
@@ -795,8 +795,9 @@ test('无会话时 POST body.sessionId 为 null', async () => {
   env.inputEl().value = '在吗';
   env.inputEl()._fire('keydown', makeEvent({ type: 'keydown', key: 'Enter' }));
   await flushMicro();
-  assert.equal(env.sayRequests().length, 1);
-  assert.equal(env.sayRequests()[0].body.sessionId, null);
+  assert.equal(env.sayRequests().length, 0, '无会话不得再借旧 sessionId 发私聊');
+  assert.equal(env.inputEl().value, '在吗');
+  assert.equal(env.hintEl().textContent, '会话还没就绪，先进入夜聊室再试');
   env.dispose();
 });
 
@@ -850,7 +851,7 @@ test('SSE：连接 /miku/events?sessionId=…，miku-say 显示气泡，miku-sta
   env.dispose();
 });
 
-test('SSE 断线重连：退避 500ms / 1000ms 重试 2 次后停止，不轮询回退', async () => {
+test('SSE 断线重连：退避持续到 30s 上限，不再永久停止；恢复 hello 后计数复位', async () => {
   const env = await mountEnv({
     handler: (req) => {
       if (req.url.includes('/miku/events')) return jsonRes(503, { error: 'unavailable' });
@@ -866,8 +867,86 @@ test('SSE 断线重连：退避 500ms / 1000ms 重试 2 次后停止，不轮询
   assert.equal(env.eventRequests().length, 2);
   await env.timers.advance(1);
   assert.equal(env.eventRequests().length, 3, '1000ms 后第二次重试');
-  await env.timers.advance(5000);
-  assert.equal(env.eventRequests().length, 3, '重试 2 次后停止，不再重连');
+
+  // 旧的“重试 2 次归零并停止”会在此永远停在 3 次；现在持续退避：2000/4000/8000/16000/30000...
+  await env.timers.advance(2000);
+  assert.equal(env.eventRequests().length, 4, '2000ms 后第三次重试');
+  await env.timers.advance(4000);
+  assert.equal(env.eventRequests().length, 5, '4000ms 后第四次重试');
+  await env.timers.advance(8000);
+  assert.equal(env.eventRequests().length, 6, '8000ms 后第五次重试');
+  await env.timers.advance(16000);
+  assert.equal(env.eventRequests().length, 7, '16000ms 后第六次重试');
+  await env.timers.advance(30000);
+  assert.equal(env.eventRequests().length, 8, '30000ms 后第七次重试');
+  await env.timers.advance(30000);
+  assert.equal(env.eventRequests().length, 9, '到上限后仍每 30s 重试');
+
+  // 服务恢复：下一次重试拿到流，hello 把重试计数复位；再次断线按 500ms 起步
+  env.hooks.handler = null;
+  await env.timers.advance(30000);
+  assert.equal(env.streams.length, 1, '恢复后建立 SSE 流');
+  env.streams[0].push(sseFrame('hello', { seq: 0, running: false }));
+  await flushMicro();
+  env.streams[0].close();
+  await flushMicro();
+  await env.timers.advance(500);
+  assert.equal(env.streams.length, 2, 'hello 复位后重新从 500ms 开始退避');
+  env.dispose();
+});
+
+test('SSE 断线：思考态不会永久卡住（清除「…」并给出重连提示）；恢复 hello 后提示清除', async () => {
+  const env = await mountEnv();
+  env.bubble.ask();
+  const s0 = env.streams[0];
+  s0.push(sseFrame('hello', { seq: 0, running: false }));
+  await flushMicro();
+  s0.push(sseFrame('miku-state', { thinking: true, seq: 1 }));
+  await flushMicro();
+  assert.equal(env.bubbleEl().textContent, '…');
+
+  s0.close();
+  await flushMicro();
+  assert.equal(env.bubbleEl(), null, '连接断开应清除思考态气泡');
+  assert.equal(env.hintEl().textContent, '连接中断，正在重连…请稍后再发送');
+  assert.ok(env.hintEl().style.display !== 'none');
+
+  await env.timers.advance(500);
+  assert.equal(env.streams.length, 2);
+  env.streams[1].push(sseFrame('hello', { seq: 0, running: false }));
+  await flushMicro();
+  assert.equal(env.hintEl().textContent, '', '收到 hello 后清掉重连提示');
+  env.dispose();
+});
+
+test('SSE 未连接时禁止发送（避免 202 后回复必丢）；重连 hello 后恢复可发', async () => {
+  let sseOk = false;
+  const env = await mountEnv({
+    handler: (req) => {
+      if (req.url.includes('/miku/events') && !sseOk) return jsonRes(503, { error: 'unavailable' });
+      if (req.url.includes('/miku/say')) return jsonRes(202, { ok: true, queued: true });
+      return undefined;
+    },
+  });
+  env.bubble.ask();
+  env.inputEl().value = '在吗';
+  env.inputEl()._fire('keydown', makeEvent({ type: 'keydown', key: 'Enter' }));
+  await flushMicro();
+  assert.equal(env.sayRequests().length, 0, '连接未就绪不得 POST');
+  assert.equal(env.hintEl().textContent, '连接中断，正在重连…请稍后再发送');
+  assert.equal(env.inputEl().value, '在吗', '未发送成功应保留输入');
+
+  sseOk = true;
+  await env.timers.advance(500);
+  await flushMicro();
+  assert.equal(env.streams.length, 1);
+  env.streams[0].push(sseFrame('hello', { seq: 0, running: false }));
+  await flushMicro();
+  env.inputEl()._fire('keydown', makeEvent({ type: 'keydown', key: 'Enter' }));
+  await flushMicro();
+  assert.equal(env.sayRequests().length, 1);
+  assert.deepEqual(env.sayRequests()[0].body, { sessionId: 's1', text: '在吗' });
+  assert.equal(env.bubbleEl().textContent, '…');
   env.dispose();
 });
 
