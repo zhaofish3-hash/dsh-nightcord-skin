@@ -876,6 +876,9 @@ export function registerRoutes(ctx, deps) {
       try {
         const result = await mikuAgent.reset();
         if (result && result.ok === false) {
+          if (result.error === 'busy') {
+            return json(res, 409, errorBody('busy', result.message || '白Miku 正在回复，请稍后再清空会话'));
+          }
           return json(res, 503, errorBody('miku_unavailable', result.message || result.error || '白Miku 重置失败'));
         }
       } catch (err) {

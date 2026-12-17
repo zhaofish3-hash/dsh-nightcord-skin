@@ -317,6 +317,8 @@ function makeHarness(options = {}) {
     calls,
     hub,
     ctx,
+    options,
+    emitStream,
     messages,
     listeners,
     memoryFile,
@@ -1002,4 +1004,170 @@ test('reset()：重建失败返回 {ok:false,error,message}，不抛异常；dis
   const after = await h.api.reset();
   assert.equal(after.ok, false);
   assert.equal(after.error, 'miku_unavailable');
+});
+
+/* ---------------- F-04 / F-05：回合归属、reset 忙拒绝、取消 ---------------- */
+
+function emitCommittedReply(h, agent, attemptId, text) {
+  h.emitStream({ agent, frame: { type: 'start', attemptId, revision: 1, turn: 1, step: 1 } });
+  h.emitStream({
+    agent,
+    frame: { type: 'chunk', attemptId, revision: 2, index: 0, chunk: { type: 'text-delta', index: 0, text } },
+  });
+  h.emitStream({
+    agent,
+    frame: {
+      type: 'end',
+      attemptId,
+      revision: 3,
+      index: 1,
+      outcome: { kind: 'committed', eventType: 'assistant/message', seq: 7 },
+    },
+  });
+}
+
+test('F-04 reset()：正在回复时返回 busy 且零副作用；原回合仍能正常收到回复', async () => {
+  const h = makeHarness({ behavior: 'hang', timeoutMs: 5000 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const oldAgent = h.agent;
+  const createsBefore = h.calls.create.length;
+  await h.api.say({ sessionId: 'sess-reset-busy', text: '在吗' });
+  assert.equal(await waitFor(() => h.api.status().busy === true && h.calls.followups.length === 1), true);
+
+  const res = await h.api.reset();
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'busy');
+  assert.equal(typeof res.message, 'string');
+  assert.equal(h.calls.dispose, 0, '忙时不得 dispose 旧 handle');
+  assert.equal(h.calls.create.length, createsBefore, '忙时不得创建新 agent');
+  assert.equal(h.api.status().ready, true);
+  assert.equal(h.api._internal.agent, oldAgent);
+
+  // 被拒绝的 reset 不影响原回合：它照样收到回复并收尾
+  emitCommittedReply(h, oldAgent, 'busy-a1', '还在～');
+  oldAgent.cancel({ kind: 'user' });
+  assert.equal(await waitFor(() => h.calls.hubSay.some((s) => s.text === '还在～')), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  assert.equal(h.calls.hubSay.filter((s) => s.system === true).length, 0);
+
+  // 空闲后 reset 仍能正常执行
+  const ok = await h.api.reset();
+  assert.deepEqual(ok, { ok: true });
+  assert.equal(h.calls.dispose, 1);
+  await h.api.dispose();
+});
+
+test('F-04 reset()：并发两次 reset，第二个返回 busy，只 dispose/重建一次', async () => {
+  const h = makeHarness();
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const first = h.api.reset();
+  const second = await h.api.reset();
+  assert.equal(second.ok, false);
+  assert.equal(second.error, 'busy');
+  assert.deepEqual(await first, { ok: true });
+  assert.equal(h.calls.dispose, 1);
+  assert.equal(h.calls.create.length, 2);
+  assert.equal(h.api.status().ready, true);
+  await h.api.dispose();
+});
+
+test('F-04 adoptExisting：宿主恢复的会话没有可靠 dispose → reset 明确 reset_unsupported，不假装成功', async () => {
+  const existingAgent = {
+    id: MIKU_AGENT_SESSION_ID,
+    ctx: { systemPrompt: { section() {} } },
+    session: { deriveMessages: () => [] },
+    model: { current: () => ({ provider: 'deepseek-account', model: 'deepseek-flash' }) },
+  };
+  const h = makeHarness({ existingAgent });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(h.api._internal.agent, existingAgent);
+  const res = await h.api.reset();
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'reset_unsupported');
+  assert.equal(h.calls.create.length, 0);
+  assert.equal(h.calls.dispose, 0);
+  assert.equal(h.api._internal.agent, existingAgent);
+  assert.equal(h.api.status().ready, true);
+  await h.api.dispose();
+});
+
+test('F-05 取消：sayAndWait 的 signal 中止 → cancel、零气泡、零记忆；迟到 committed 帧不污染下一轮', async () => {
+  const h = makeHarness({ behavior: 'hang', timeoutMs: 5000 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const oldAgent = h.agent;
+  const ac = new AbortController();
+  const pending = h.api.sayAndWait({
+    sessionId: 'sess-miku-abort',
+    text: '点名插话',
+    kind: 'public',
+    signal: ac.signal,
+  });
+  assert.equal(await waitFor(() => h.calls.followups.length === 1), true);
+  ac.abort('user');
+  // 取消后底层流仍迟到 committed 帧（同步发，赶在取消收敛前）
+  emitCommittedReply(h, oldAgent, 'late-abort', '不该出现的幽灵台词');
+  const res = await pending;
+  assert.equal(res.text, null);
+  assert.equal(res.error, 'aborted');
+  assert.equal(h.calls.cancel.length, 1, '取消应调用 agent.cancel');
+  assert.equal(h.calls.hubSay.length, 0, '已取消的公开插话不得推任何气泡');
+  assert.equal(fs.existsSync(h.memoryFile), false, '已取消的回合不得写自动记忆');
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  const states = h.calls.hubState;
+  assert.equal(states.length >= 2 && states[0].thinking === true && states[states.length - 1].thinking === false, true);
+
+  // 下一轮恢复正常：上一轮的幽灵文本不能混进来
+  h.options.behavior = 'stream';
+  h.options.reply = '新的回复';
+  const next = await h.api.sayAndWait({ sessionId: 'sess-miku-after', text: '还在吗', kind: 'private' });
+  assert.equal(next.error, null);
+  assert.equal(next.text, '新的回复');
+  assert.equal(h.calls.hubSay.length, 1);
+  assert.equal(h.calls.hubSay[0].text, '新的回复');
+  assert.equal(JSON.stringify(h.calls.hubSay).includes('幽灵'), false);
+  await h.api.dispose();
+});
+
+test('F-05 超时：agent 自身超时取消后，迟到 committed 帧不推公开气泡、不写记忆', async () => {
+  const h = makeHarness({ behavior: 'hang', timeoutMs: 25 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const oldAgent = h.agent;
+  const res = await h.api.sayAndWait({ sessionId: 'sess-miku-timeout', text: '超时测试', kind: 'public' });
+  assert.equal(res.text, null);
+  assert.equal(res.error, 'timeout');
+  assert.equal(h.calls.cancel.length, 1);
+  const saysAfterTimeout = h.calls.hubSay.length;
+  assert.equal(saysAfterTimeout, 1, '只应有一条 timeout 系统提示');
+  assert.equal(h.calls.hubSay[0].system, true);
+
+  emitCommittedReply(h, oldAgent, 'late-timeout', '超时后迟到的台词');
+  await sleep(10);
+  assert.equal(h.calls.hubSay.length, saysAfterTimeout, '迟到帧不得追加公开气泡');
+  assert.equal(fs.existsSync(h.memoryFile), false);
+  await h.api.dispose();
+});
+
+test('F-04/F-05 归属：缺少 payload.agent 的 assistant-stream 帧不计入本轮文本', async () => {
+  const h = makeHarness({ behavior: 'hang', timeoutMs: 5000 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const oldAgent = h.agent;
+  await h.api.say({ sessionId: 'sess-no-agent', text: '在吗' });
+  assert.equal(await waitFor(() => h.calls.followups.length === 1), true);
+  // 不带 agent 的帧：不能证明属于白Miku 本轮，应忽略
+  h.emitStream({ frame: { type: 'start', attemptId: 'no-agent', revision: 1, turn: 1, step: 1 } });
+  h.emitStream({ frame: { type: 'chunk', attemptId: 'no-agent', revision: 2, chunk: { type: 'text-delta', text: '别的 Agent' } } });
+  h.emitStream({
+    frame: {
+      type: 'end',
+      attemptId: 'no-agent',
+      revision: 3,
+      outcome: { kind: 'committed', eventType: 'assistant/message', seq: 7 },
+    },
+  });
+  // 本轮没有有效文本 → 取消让它收尾，不应把无归属帧当作回复
+  oldAgent.cancel({ kind: 'user' });
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  assert.equal(h.calls.hubSay.some((s) => s.text === '别的 Agent'), false);
+  assert.equal(h.api.status().busy, false);
+  await h.api.dispose();
 });

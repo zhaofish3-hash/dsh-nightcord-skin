@@ -819,7 +819,8 @@ test('整轮超时：turnTimeoutMs 触发 failed/timeout，不再发起下一位
   assert.equal(turn.reason, 'timeout');
   assert.equal(turn.rounds.length, 1);
   assert.equal(turn.rounds[0].lines.length, 1);
-  assert.equal(turn.rounds[0].lines[0].error, null);
+  // 单次调用现在按剩余整轮预算收紧超时：模型在整轮 deadline 处被 abort，记为 TIMEOUT
+  assert.equal(turn.rounds[0].lines[0].error, 'TIMEOUT');
 
   const turnEvents = h.events.filter((e) => e.event === 'turn');
   assert.equal(turnEvents.length, 1);
@@ -1304,4 +1305,94 @@ test('P5：历史 turn 的 mikuLines 进入下一轮 collectHistoryLines（在�
   const transcript = h.calls[0].messages[1].content;
   assert.ok(transcript.includes('之前的对话：\n白Miku：我在呢～\n宵崎奏：旧台词'));
   assert.ok(transcript.includes('白Miku：又说了一句'));
+});
+
+/* ---------------- F-05：插话取消与整轮预算 ---------------- */
+
+test('F-05：点名插话等待中 stop → 传给 sayAndWait 的 signal 立即中止，锁释放、turn=aborted/user、四人零调用', async () => {
+  const calls = [];
+  const mikuAgent = {
+    sayAndWait(input) {
+      calls.push(input);
+      return new Promise(() => {}); // 模拟底层还没结束时调用方已不等它
+    },
+  };
+  const h = createHarness({ rng: makeRng(42), mikuAgent });
+  const s = 's-miku-stop';
+  const startedAt = Date.now();
+  h.orch.startTurn({ sessionId: s, text: '白Miku 你怎么看' });
+  await waitFor(() => calls.length === 1);
+  assert.ok(calls[0].signal && typeof calls[0].signal.addEventListener === 'function');
+  assert.equal(calls[0].signal.aborted, false);
+  assert.equal(h.orch.stopTurn(s), true);
+  await waitDone(h.orch, s);
+  assert.equal(calls[0].signal.aborted, true);
+  assert.ok(Date.now() - startedAt < 500, 'stop 不应被 45s 的插话等待拖住');
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'aborted');
+  assert.equal(turn.reason, 'user');
+  assert.equal('mikuLines' in turn, false);
+  assert.equal(h.calls.length, 0, 'stop 后不应发起任何成员调用');
+  assert.equal(h.events.filter((e) => e.event === 'line').length, 0);
+});
+
+test('F-05：插话超时 → 传给 sayAndWait 的 signal 被中止，编排继续四人轮次且无 round 0 幽灵台词', async () => {
+  const calls = [];
+  let lateResolve = null;
+  const late = new Promise((resolve) => {
+    lateResolve = resolve;
+  });
+  const mikuAgent = {
+    sayAndWait(input) {
+      calls.push(input);
+      return late;
+    },
+  };
+  const h = createHarness({ rng: makeRng(42), config: { mikuTimeoutMs: 20 }, mikuAgent });
+  const s = 's-miku-timeout-abort';
+  h.orch.startTurn({ sessionId: s, text: 'miku 在吗' });
+  await waitDone(h.orch, s);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].signal.aborted, true, '超时后必须让底层插话任务可取消');
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'done');
+  assert.equal('mikuLines' in turn, false);
+  assert.equal(h.calls.length, 8);
+  assert.equal(h.events.filter((e) => e.event === 'line' && e.payload.round === 0).length, 0);
+  // 底层迟到返回也不能再被编排器写入 turn（编排器已经不再持有它）
+  lateResolve({ text: '迟到的幽灵台词', error: null });
+  await new Promise((r) => setTimeout(r, 10));
+  const after = store.loadRecord(s).record.turns[0];
+  assert.equal('mikuLines' in after, false);
+  assert.equal(JSON.stringify(after).includes('迟到的幽灵台词'), false);
+});
+
+test('F-05：整轮预算包含白Miku 插话耗时，单次模型调用按剩余预算收紧超时', async () => {
+  const mikuAgent = {
+    async sayAndWait() {
+      await new Promise((r) => setTimeout(r, 90));
+      return { text: '插话成功', error: null };
+    },
+  };
+  const h = createHarness({
+    rng: makeRng(42),
+    config: { turnTimeoutMs: 150, mikuTimeoutMs: 1000, perCallTimeoutMs: 5000 },
+    mikuAgent,
+  });
+  h.setHandler(async () => {
+    await new Promise((r) => setTimeout(r, 200));
+    return { text: '太慢了', usage: null };
+  });
+  const s = 's-miku-total-deadline';
+  const startedAt = Date.now();
+  h.orch.startTurn({ sessionId: s, text: '白Miku 在吗' });
+  await waitDone(h.orch, s);
+  const elapsed = Date.now() - startedAt;
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'failed');
+  assert.equal(turn.reason, 'timeout');
+  assert.equal(turn.mikuLines.length, 1, '插话本身完成了，应进入本轮记录');
+  assert.equal(h.calls.length, 1, '只剩一次成员调用机会');
+  assert.equal(h.signals[0].aborted, true, '单次调用应在整轮 deadline 处被中止');
+  assert.ok(elapsed < 450, `整轮应在预算附近结束（实际 ${elapsed}ms，旧实现会超过 300ms）`);
 });

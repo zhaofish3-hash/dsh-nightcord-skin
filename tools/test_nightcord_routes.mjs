@@ -1701,6 +1701,19 @@ test('POST /miku/reset：fake mikuAgent.reset 被调用 → 200 {ok:true}；未�
       config: { enabled: true, petEnabled: false },
       store,
       hub: createHub(),
+      mikuAgent: { reset: async () => ({ ok: false, error: 'busy', message: '白Miku 正在回复，请稍后再清空会话' }) },
+    });
+    const res = await callHandler(routes.get('/nightcord-at-25/miku/reset'), makeReq({ method: 'POST', body: {} }));
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.json().error, 'busy');
+    assert.equal(res.json().message, '白Miku 正在回复，请稍后再清空会话');
+  }
+  {
+    const { ctx, routes } = makeCtx();
+    registerRoutes(ctx, {
+      config: { enabled: true, petEnabled: false },
+      store,
+      hub: createHub(),
       mikuAgent: {
         reset: async () => {
           throw new Error('reset boom');

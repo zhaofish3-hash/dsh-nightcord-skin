@@ -355,7 +355,6 @@ export function createMikuAgent(opts = {}) {
 
   let disposed = false;
   let ready = false;
-  let busy = false;
   let lastError = null;
   let presetMounted = false;
   let mountedPreset = null;
@@ -373,10 +372,12 @@ export function createMikuAgent(opts = {}) {
   const serviceDisposers = [];
   const activeTimers = new Set();
 
-  // 本轮回复捕获状态（串行队列保证同一时间只有一轮）
-  let capturedReply = '';
-  let lastAttemptFailed = false;
-  const attemptText = new Map();
+  // 回合归属：reset/dispose 递增 generation，旧回合的迟到事件一律作废。
+  // activeTurn 是当前正在执行的回合；pendingTurns 包含正在启动与排队中的回合。
+  let generation = 0;
+  let activeTurn = null;
+  let pendingTurns = 0;
+  let resetting = false;
 
   const agentsReady = new Promise((resolve) => {
     resolveAgents = resolve;
@@ -448,34 +449,36 @@ export function createMikuAgent(opts = {}) {
 
   function onAssistantStream(payload) {
     if (disposed || !payload || typeof payload !== 'object') return;
-    const a = payload.agent;
-    if (a && a.id && a.id !== sessionId) return;
+    const turn = activeTurn;
+    if (!turn || generation !== turn.generation) return;
+    // 只接收本轮 agent 实例的事件；缺 agent 的帧不能证明归属，宁可不计入（由会话历史兜底）
+    if (!payload.agent || payload.agent !== turn.agent) return;
     const frame = payload.frame;
     if (!frame || typeof frame !== 'object') return;
     if (frame.type === 'start') {
-      attemptText.set(frame.attemptId, '');
+      turn.attemptText.set(frame.attemptId, '');
       return;
     }
     if (frame.type === 'chunk') {
       const chunk = frame.chunk;
       if (chunk && chunk.type === 'text-delta' && typeof chunk.text === 'string') {
-        const prev = attemptText.get(frame.attemptId) || '';
-        attemptText.set(frame.attemptId, prev + chunk.text);
+        const prev = turn.attemptText.get(frame.attemptId) || '';
+        turn.attemptText.set(frame.attemptId, prev + chunk.text);
       }
       return;
     }
     if (frame.type === 'end') {
-      const text = String(attemptText.get(frame.attemptId) || '').trim();
-      attemptText.delete(frame.attemptId);
+      const text = String(turn.attemptText.get(frame.attemptId) || '').trim();
+      turn.attemptText.delete(frame.attemptId);
       const outcome = frame.outcome;
       if (outcome && outcome.kind === 'committed') {
         if (outcome.eventType === 'assistant/message') {
-          if (text) capturedReply = text;
+          if (text) turn.capturedReply = text;
         } else if (outcome.eventType === 'assistant/attempt') {
-          lastAttemptFailed = true;
+          turn.lastAttemptFailed = true;
         }
       } else {
-        lastAttemptFailed = true;
+        turn.lastAttemptFailed = true;
       }
     }
   }
@@ -619,7 +622,9 @@ export function createMikuAgent(opts = {}) {
       const existing = ag.get(sessionId);
       if (!existing) return null;
       agent = existing;
-      handle = { agent: existing, dispose: async () => {} };
+      // agents.get() 拿到的是裸 agent，不保证有可靠的 dispose；标记 adopted，
+      // 清空会话时宁可明确拒绝，也不假装成功或猜着调用。
+      handle = { agent: existing, dispose: async () => {}, adopted: true };
       currentModel = readAgentModel(existing) || currentModel;
       ready = true;
       lastError = null;
@@ -784,27 +789,50 @@ export function createMikuAgent(opts = {}) {
     return timer;
   }
 
-  function waitIdle(promise, ms) {
+  /**
+   * 等 agent 空闲；超时返回 { timedOut:true }，signal 中止返回 { aborted:true }。
+   * 中止只是让调用方尽快收手，取消动作由调用方负责。
+   */
+  function waitIdle(promise, ms, signal) {
     return new Promise((resolve, reject) => {
       let settled = false;
-      const timer = makeTimer(() => {
+      let timer = null;
+      const onAbort = () => {
         if (settled) return;
         settled = true;
-        resolve({ timedOut: true });
-      }, ms);
-      promise.then(
-        () => {
-          if (settled) return;
-          settled = true;
+        cleanup();
+        resolve({ aborted: true });
+      };
+      const cleanup = () => {
+        if (timer !== null) {
           clearTimeout(timer);
           activeTimers.delete(timer);
-          resolve({ timedOut: false });
+          timer = null;
+        }
+        if (signal) signal.removeEventListener('abort', onAbort);
+      };
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(value);
+      };
+      if (signal) {
+        if (signal.aborted) {
+          resolve({ aborted: true });
+          return;
+        }
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+      timer = makeTimer(() => finish({ timedOut: true }), ms);
+      promise.then(
+        () => {
+          finish({ timedOut: false });
         },
         (err) => {
           if (settled) return;
           settled = true;
-          clearTimeout(timer);
-          activeTimers.delete(timer);
+          cleanup();
           reject(err);
         },
       );
@@ -834,11 +862,22 @@ export function createMikuAgent(opts = {}) {
     return parts.join('\n\n');
   }
 
-  function pushSystem(sid, code, kind) {
+  /** 本轮仍是当前回合、未取消、未换 generation 时才允许对外说话。 */
+  function canEmitTurn(turn) {
+    return !!turn
+      && activeTurn === turn
+      && generation === turn.generation
+      && !disposed
+      && !turn.cancelled
+      && !(turn.signal && turn.signal.aborted);
+  }
+
+  function pushSystem(turn, code) {
+    if (!canEmitTurn(turn)) return;
     try {
-      hub.say(sid, {
+      hub.say(turn.sid, {
         text: `白Miku 暂时没接上（${code}）`,
-        kind,
+        kind: turn.kind,
         system: true,
         at: new Date().toISOString(),
       });
@@ -876,10 +915,27 @@ export function createMikuAgent(opts = {}) {
   /**
    * 执行一轮对话；返回 { text: string|null, error: string|null }，永不抛出。
    * 成功时已推 hub.say(kind)（silent 时跳过），失败时已推 system 提示；thinking 态始终回到 false。
+   * 每轮的捕获状态挂在自己的 turn 对象上；signal 中止后不再推气泡、不写记忆，并取消底层 agent。
    */
-  async function runTurn({ sessionId: sid, text, kind, context, silent }) {
+  async function runTurn({ sessionId: sid, text, kind, context, silent, signal }) {
     const isSilent = silent === true;
-    busy = true;
+    const turn = {
+      generation,
+      sid,
+      kind,
+      signal: signal || null,
+      agent: null,
+      capturedReply: '',
+      lastAttemptFailed: false,
+      attemptText: new Map(),
+      cancelled: false,
+    };
+    if (turn.signal && turn.signal.aborted) return { text: null, error: 'aborted' };
+    activeTurn = turn;
+    const owned = () => activeTurn === turn && generation === turn.generation && !disposed;
+    const noteError = (value) => {
+      if (owned()) lastError = value;
+    };
     try {
       hub.state(sid, true);
     } catch {
@@ -887,20 +943,23 @@ export function createMikuAgent(opts = {}) {
     }
     try {
       const h = await start();
-      if (disposed) return { text: null, error: 'miku_unavailable' };
+      if (!owned()) return { text: null, error: 'miku_unavailable' };
+      if (turn.signal && turn.signal.aborted) {
+        turn.cancelled = true;
+        return { text: null, error: 'aborted' };
+      }
       if (!h || !agent) {
         const code = lastError ? errorCode(lastError) : 'unavailable';
-        lastError = lastError || 'miku_unavailable';
-        if (!isSilent) pushSystem(sid, code, kind);
+        noteError(lastError || 'miku_unavailable');
+        if (!isSilent) pushSystem(turn, code);
         return { text: null, error: code };
       }
-      capturedReply = '';
-      lastAttemptFailed = false;
-      attemptText.clear();
-      const baseline = assistantBaseline(agent);
+      const currentAgent = agent;
+      turn.agent = currentAgent;
+      const baseline = assistantBaseline(currentAgent);
 
       try {
-        agent.followup({
+        currentAgent.followup({
           // role 必填：followup 的消息会原样记为 user/message 事件，deriveMessages 直接把事件 data 当模型消息；
           // 缺 role 会让 DeepSeek 适配器 serialize 里 wireRole=undefined 崩溃（表现为 DeepSeek Messages transport failed）
           role: 'user',
@@ -909,32 +968,48 @@ export function createMikuAgent(opts = {}) {
         });
       } catch (err) {
         const code = errorCode(err);
-        lastError = errorText(err);
-        warn(`白Miku followup 失败：${lastError}`, err);
-        if (!isSilent) pushSystem(sid, code, kind);
+        noteError(errorText(err));
+        warn(`白Miku followup 失败：${errorText(err)}`, err);
+        if (!isSilent) pushSystem(turn, code);
         return { text: null, error: code };
       }
 
-      const idlePromise = Promise.resolve().then(() => agent.whenIdle());
+      const idlePromise = Promise.resolve().then(() => currentAgent.whenIdle());
       idlePromise.catch(() => {});
 
       let waited;
       try {
-        waited = await waitIdle(idlePromise, timeoutMs);
+        waited = await waitIdle(idlePromise, timeoutMs, turn.signal);
       } catch (err) {
-        if (disposed) return { text: null, error: 'miku_unavailable' };
+        if (!owned()) return { text: null, error: 'miku_unavailable' };
         const code = errorCode(err);
-        lastError = errorText(err);
-        warn(`白Miku 本轮失败：${lastError}`, err);
-        if (!isSilent) pushSystem(sid, code, kind);
+        noteError(errorText(err));
+        warn(`白Miku 本轮失败：${errorText(err)}`, err);
+        if (!isSilent) pushSystem(turn, code);
         return { text: null, error: code };
       }
-      if (disposed) return { text: null, error: 'miku_unavailable' };
+      if (!owned()) return { text: null, error: 'miku_unavailable' };
+
+      if ((turn.signal && turn.signal.aborted) || (waited && waited.aborted)) {
+        turn.cancelled = true;
+        try {
+          if (typeof currentAgent.cancel === 'function') currentAgent.cancel({ kind: 'user' });
+        } catch {
+          // ignore
+        }
+        // 给 agent 一点收敛时间再放行队列，避免下一轮压到尚未停下的旧执行上；不等待调用方
+        try {
+          await waitIdle(idlePromise, CANCEL_GRACE_MS);
+        } catch {
+          // ignore
+        }
+        return { text: null, error: 'aborted' };
+      }
 
       if (waited && waited.timedOut) {
-        lastError = 'timeout';
+        noteError('timeout');
         try {
-          if (typeof agent.cancel === 'function') agent.cancel({ kind: 'user' });
+          if (typeof currentAgent.cancel === 'function') currentAgent.cancel({ kind: 'user' });
         } catch {
           // ignore
         }
@@ -944,17 +1019,18 @@ export function createMikuAgent(opts = {}) {
         } catch {
           // ignore
         }
-        if (!disposed && !isSilent) pushSystem(sid, 'timeout', kind);
+        if (!isSilent) pushSystem(turn, 'timeout');
         return { text: null, error: 'timeout' };
       }
 
-      let reply = capturedReply.trim();
-      if (!reply) reply = readReplyFromSession(agent, baseline);
+      let reply = turn.capturedReply.trim();
+      if (!reply) reply = readReplyFromSession(currentAgent, baseline);
+      if (!canEmitTurn(turn)) return { text: reply || null, error: 'aborted' };
       if (reply) {
-        lastError = null;
+        noteError(null);
         if (!isSilent) {
           try {
-            hub.say(sid, { text: reply, kind, at: new Date().toISOString() });
+            hub.say(sid, { text: reply, kind: turn.kind, at: new Date().toISOString() });
           } catch {
             // ignore
           }
@@ -962,24 +1038,28 @@ export function createMikuAgent(opts = {}) {
         }
         return { text: reply, error: null };
       }
-      const code = lastAttemptFailed ? 'model_error' : 'no_reply';
-      lastError = code;
+      const code = turn.lastAttemptFailed ? 'model_error' : 'no_reply';
+      noteError(code);
       warn(`白Miku 未拿到回复文本（${code}）`);
-      if (!isSilent) pushSystem(sid, code, kind);
+      if (!isSilent) pushSystem(turn, code);
       return { text: null, error: code };
     } catch (err) {
-      if (!disposed) {
-        lastError = errorText(err);
-        warn(`白Miku 回合异常：${lastError}`, err);
-        if (!isSilent) pushSystem(sid, errorCode(err), kind);
+      if (!disposed && owned()) {
+        noteError(errorText(err));
+        warn(`白Miku 回合异常：${errorText(err)}`, err);
+        if (!isSilent) pushSystem(turn, errorCode(err));
       }
       return { text: null, error: disposed ? 'miku_unavailable' : errorCode(err) };
     } finally {
-      busy = false;
-      try {
-        hub.state(sid, false);
-      } catch {
-        // ignore
+      if (activeTurn === turn) {
+        activeTurn = null;
+        if (generation === turn.generation && !disposed) {
+          try {
+            hub.state(sid, false);
+          } catch {
+            // ignore
+          }
+        }
       }
     }
   }
@@ -991,10 +1071,12 @@ export function createMikuAgent(opts = {}) {
     const kind = input && input.kind === 'public' ? 'public' : 'private';
     const context = input && input.context && typeof input.context === 'object' ? input.context : null;
     const silent = !!(input && input.silent === true);
+    const signal = input && input.signal && typeof input.signal === 'object' ? input.signal : null;
     if (disposed) return { error: { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' } };
+    if (resetting) return { error: { ok: false, error: 'busy', message: '白Miku 正在清空会话，请稍候再试' } };
     if (typeof sid !== 'string' || !sid) return { error: { ok: false, error: 'bad_request', message: 'sessionId 非法' } };
     if (typeof text !== 'string' || !text.trim()) return { error: { ok: false, error: 'bad_request', message: 'text 不能为空' } };
-    return { sid, text, kind, context, silent };
+    return { sid, text, kind, context, silent, signal };
   }
 
   /**
@@ -1006,21 +1088,35 @@ export function createMikuAgent(opts = {}) {
     const checked = validateSayInput(input);
     if (checked.error) return checked.error;
     const { sid, text, kind, context, silent } = checked;
-    if (!agent || !handle) {
-      const h = await start();
-      if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
-      if (!h || !agent) {
-        return {
-          ok: false,
-          error: 'miku_unavailable',
-          message: lastError ? `白Miku 暂时不可用：${lastError}` : '白Miku 尚未就绪',
-        };
+    pendingTurns += 1;
+    let queued = false;
+    try {
+      if (!agent || !handle) {
+        const h = await start();
+        if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+        if (!h || !agent) {
+          return {
+            ok: false,
+            error: 'miku_unavailable',
+            message: lastError ? `白Miku 暂时不可用：${lastError}` : '白Miku 尚未就绪',
+          };
+        }
       }
+      const task = async () => {
+        try {
+          return await runTurn({ sessionId: sid, text, kind, context, silent });
+        } finally {
+          pendingTurns -= 1;
+        }
+      };
+      const run = chain.then(task, task);
+      chain = run.catch(() => {});
+      queued = true;
+      return { ok: true, queued: true };
+    } finally {
+      // 入队成功时由 task 的 finally 归还计数；启动失败/释放等提前返回在这里归还
+      if (!queued) pendingTurns -= 1;
     }
-    const task = () => runTurn({ sessionId: sid, text, kind, context, silent });
-    const run = chain.then(task, task);
-    chain = run.catch(() => {});
-    return { ok: true, queued: true };
   }
 
   /**
@@ -1034,31 +1130,47 @@ export function createMikuAgent(opts = {}) {
     if (checked.error) {
       return { text: null, error: checked.error.error, message: checked.error.message };
     }
-    const { sid, text, kind, context, silent } = checked;
-    if (!agent || !handle) {
-      const h = await start();
-      if (disposed) return { text: null, error: 'miku_unavailable', message: '白Miku 已关闭' };
-      if (!h || !agent) {
-        return {
-          text: null,
-          error: 'miku_unavailable',
-          message: lastError ? `白Miku 暂时不可用：${lastError}` : '白Miku 尚未就绪',
-        };
-      }
-    }
-    const task = () => runTurn({ sessionId: sid, text, kind, context, silent });
-    const run = chain.then(task, task);
-    chain = run.catch(() => {});
-    let outcome = null;
+    const { sid, text, kind, context, silent, signal } = checked;
+    if (signal && signal.aborted) return { text: null, error: 'aborted' };
+    pendingTurns += 1;
+    let queued = false;
     try {
-      outcome = await run;
-    } catch (err) {
-      return { text: null, error: errorCode(err), message: errorText(err) };
+      if (!agent || !handle) {
+        const h = await start();
+        if (disposed) return { text: null, error: 'miku_unavailable', message: '白Miku 已关闭' };
+        if (!h || !agent) {
+          return {
+            text: null,
+            error: 'miku_unavailable',
+            message: lastError ? `白Miku 暂时不可用：${lastError}` : '白Miku 尚未就绪',
+          };
+        }
+      }
+      if (signal && signal.aborted) return { text: null, error: 'aborted' };
+      const task = async () => {
+        try {
+          if (signal && signal.aborted) return { text: null, error: 'aborted' };
+          return await runTurn({ sessionId: sid, text, kind, context, silent, signal });
+        } finally {
+          pendingTurns -= 1;
+        }
+      };
+      const run = chain.then(task, task);
+      chain = run.catch(() => {});
+      queued = true;
+      let outcome = null;
+      try {
+        outcome = await run;
+      } catch (err) {
+        return { text: null, error: errorCode(err), message: errorText(err) };
+      }
+      if (outcome && typeof outcome.text === 'string' && outcome.text) {
+        return { text: outcome.text, error: null };
+      }
+      return { text: null, error: (outcome && outcome.error) || 'no_reply' };
+    } finally {
+      if (!queued) pendingTurns -= 1;
     }
-    if (outcome && typeof outcome.text === 'string' && outcome.text) {
-      return { text: outcome.text, error: null };
-    }
-    return { text: null, error: (outcome && outcome.error) || 'no_reply' };
   }
 
   function status() {
@@ -1067,7 +1179,7 @@ export function createMikuAgent(opts = {}) {
       sessionId,
       model: currentModel ? { ...currentModel } : null,
       presetMounted: !!presetMounted,
-      busy: !!busy,
+      busy: !!activeTurn || pendingTurns > 0 || resetting,
       lastError: lastError || null,
     };
   }
@@ -1078,42 +1190,65 @@ export function createMikuAgent(opts = {}) {
    */
   async function reset() {
     if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
-    if (startPromise) {
-      try {
-        await startPromise;
-      } catch {
-        // ignore
+    const busyResult = { ok: false, error: 'busy', message: '白Miku 正在回复，请稍后再清空会话' };
+    if (resetting || pendingTurns > 0 || activeTurn) return busyResult;
+    resetting = true;
+    try {
+      if (startPromise) {
+        try {
+          await startPromise;
+        } catch {
+          // ignore
+        }
       }
-    }
-    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
-    const h = handle;
-    handle = null;
-    agent = null;
-    ready = false;
-    presetMounted = false;
-    mountedPreset = null;
-    lastError = null;
-    capturedReply = '';
-    attemptText.clear();
-    if (h && typeof h.dispose === 'function') {
-      try {
-        await h.dispose();
-      } catch (err) {
-        warn('白Miku 会话释放失败', err);
+      if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+      if (pendingTurns > 0 || activeTurn) return busyResult;
+      const h = handle;
+      if (h && h.adopted === true) {
+        return {
+          ok: false,
+          error: 'reset_unsupported',
+          message: '白Miku 当前会话由宿主恢复，无法安全清空；请重载插件或重启对应会话',
+        };
       }
+      // 换代后旧回合的任何迟到事件都不再允许写 hub / 状态 / 记忆
+      generation += 1;
+      handle = null;
+      agent = null;
+      ready = false;
+      presetMounted = false;
+      mountedPreset = null;
+      lastError = null;
+      if (h && typeof h.dispose === 'function') {
+        try {
+          await h.dispose();
+        } catch (err) {
+          warn('白Miku 会话释放失败', err);
+        }
+      }
+      const started = await start();
+      if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+      if (!started || !agent) {
+        const message = lastError ? `白Miku 重新创建失败：${lastError}` : '白Miku 重新创建失败';
+        return { ok: false, error: lastError ? errorCode(lastError) : 'miku_unavailable', message };
+      }
+      if (h && started.adopted === true) {
+        return {
+          ok: false,
+          error: 'reset_failed',
+          message: '白Miku 旧会话未确认释放，重置未完成；请重载插件',
+        };
+      }
+      return { ok: true };
+    } finally {
+      resetting = false;
     }
-    const started = await start();
-    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
-    if (!started || !agent) {
-      const message = lastError ? `白Miku 重新创建失败：${lastError}` : '白Miku 重新创建失败';
-      return { ok: false, error: lastError ? errorCode(lastError) : 'miku_unavailable', message };
-    }
-    return { ok: true };
   }
 
   function dispose() {
     if (disposed) return Promise.resolve();
     disposed = true;
+    generation += 1;
     ready = false;
     for (const timer of activeTimers) {
       try {

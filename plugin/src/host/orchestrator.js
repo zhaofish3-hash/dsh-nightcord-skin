@@ -35,28 +35,51 @@ function codedError(code) {
   return Object.assign(new Error(code), { code });
 }
 
-/** 给异步步骤加超时：返回 { timedOut } | { value } | { error }，永不抛出 */
-function withTimeout(promise, ms) {
+/**
+ * 给异步步骤加超时：返回 { timedOut } | { aborted } | { value } | { error }，永不抛出。
+ * signal 中止时立刻 resolve（调用方据此快速收尾）；onTimeout 用于取消底层任务。
+ */
+function withTimeout(promise, ms, signal, onTimeout) {
   return new Promise((resolve) => {
     let settled = false;
-    const timer = setTimeout(() => {
+    let timer = null;
+    const cleanup = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (signal) signal.removeEventListener('abort', onAbort);
+    };
+    const finish = (outcome) => {
       if (settled) return;
       settled = true;
-      resolve({ timedOut: true });
+      cleanup();
+      resolve(outcome);
+    };
+    const onAbort = () => finish({ aborted: true });
+    if (signal) {
+      if (signal.aborted) {
+        resolve({ aborted: true });
+        return;
+      }
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+    timer = setTimeout(() => {
+      if (settled) return;
+      try {
+        if (typeof onTimeout === 'function') onTimeout();
+      } catch {
+        // ignore
+      }
+      finish({ timedOut: true });
     }, ms);
     if (timer && typeof timer.unref === 'function') timer.unref();
     Promise.resolve(promise).then(
       (value) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve({ timedOut: false, value });
+        finish({ timedOut: false, value });
       },
       (error) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve({ timedOut: false, error });
+        finish({ timedOut: false, error });
       },
     );
   });
@@ -195,8 +218,11 @@ export function createOrchestrator({
    * 单次模型调用：emit typing 已由调用方发；本函数负责组合信号、超时与结果归一化。
    * 返回 { text, usage, ms } | { error, ms } | { aborted: true, ms }
    */
-  async function callModelOnce({ characterId, style, round, messages, controller, sessionId, turnId }) {
+  async function callModelOnce({ characterId, style, round, messages, controller, sessionId, turnId, timeoutMs }) {
     const started = Date.now();
+    const callTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Math.min(perCallTimeoutMs, timeoutMs)
+      : perCallTimeoutMs;
     const callController = new AbortController();
     let timeoutFired = false;
     let abortResolve = null;
@@ -225,7 +251,7 @@ export function createOrchestrator({
       } catch {
         callController.abort();
       }
-    }, perCallTimeoutMs);
+    }, callTimeoutMs);
 
     const meta = { sessionId, turnId, round, style, purpose: PURPOSE };
     const modelPromise = Promise.resolve()
@@ -393,6 +419,11 @@ export function createOrchestrator({
           crisisCare,
         });
 
+        // 单次调用也要守住整轮预算：剩余时间不足 20s 时按剩余时间超时
+        if (Date.now() >= turnDeadline) {
+          finish('failed', 'timeout');
+          return false;
+        }
         const res = await callModelOnce({
           characterId: speaker,
           style,
@@ -401,6 +432,7 @@ export function createOrchestrator({
           controller,
           sessionId,
           turnId,
+          timeoutMs: Math.max(1, turnDeadline - Date.now()),
         });
 
         if (state.finished) return false;
@@ -510,17 +542,43 @@ export function createOrchestrator({
       if (mentionsMiku(turn.user.text) && mikuAgent && typeof mikuAgent.sayAndWait === 'function') {
         const mikuStarted = Date.now();
         let mikuText = '';
+        const mikuController = new AbortController();
+        const onParentAbort = () => {
+          try {
+            mikuController.abort(controller.signal.reason ?? 'abort');
+          } catch {
+            mikuController.abort();
+          }
+        };
+        if (controller.signal.aborted) onParentAbort();
+        else controller.signal.addEventListener('abort', onParentAbort, { once: true });
         try {
+          if (!canProceed()) return;
+          const remainingMs = turnDeadline - Date.now();
+          const mikuWaitMs = Math.max(1, Math.min(mikuTimeoutMs, remainingMs));
           const waited = await withTimeout(
             Promise.resolve().then(() => mikuAgent.sayAndWait({
               sessionId,
               text: turn.user.text,
               kind: 'public',
               context: { userText: turn.user.text, historyLines: historyLines.slice() },
+              signal: mikuController.signal,
             })),
-            mikuTimeoutMs,
+            mikuWaitMs,
+            controller.signal,
+            () => {
+              try {
+                mikuController.abort('timeout');
+              } catch {
+                mikuController.abort();
+              }
+            },
           );
           if (state.finished) return;
+          if (waited.aborted || controller.signal.aborted) {
+            abortOutcome();
+            return;
+          }
           if (controller.signal.aborted) {
             abortOutcome();
             return;
@@ -539,6 +597,8 @@ export function createOrchestrator({
           }
         } catch (err) {
           try { console.warn(`[${PLUGIN_ID}] 白Miku 公开插话异常，跳过本次插话`, err); } catch { /* ignore */ }
+        } finally {
+          controller.signal.removeEventListener('abort', onParentAbort);
         }
         if (mikuText) {
           const mikuMs = Math.max(0, Date.now() - mikuStarted);
@@ -566,8 +626,7 @@ export function createOrchestrator({
             },
           });
         }
-        // 白Miku 插话是独立前置步骤，不占用四人轮次的整轮超时预算
-        turnDeadline = Date.now() + turnTimeoutMs;
+        // 白Miku 插话耗时计入整轮预算，不再重置 turnDeadline
       }
 
       // Round 1：无约束洗牌（只含在线成员）
