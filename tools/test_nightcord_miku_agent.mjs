@@ -326,6 +326,32 @@ function makeHarness(options = {}) {
   };
 }
 
+/* ---------------- 人设正文契约 ---------------- */
+
+test('MIKU_PERSONA：正文（台词示例之前）零日文假名；台词示例 5–8 句逐字引用母本', () => {
+  const head = MIKU_PERSONA.split('## 台词示例')[0];
+  const kana = head.match(/[\u3040-\u30ff]+/g) || [];
+  assert.deepEqual(kana, [], `MIKU_PERSONA 正文仍有日文假名：${kana.join('、')}`);
+  const section = MIKU_PERSONA.split('## 台词示例')[1].split('## 边界')[0];
+  const lines = section.split('\n').filter((l) => l.trim().startsWith('- '));
+  assert.ok(lines.length >= 5 && lines.length <= 8, `台词示例 ${lines.length} 句不在 5–8`);
+  const quotes = lines.map((l) => {
+    const m = l.split('（关于')[0].match(/「[^」]+」/);
+    assert.ok(m, `台词示例缺引号原句：${l}`);
+    return m[0];
+  });
+  assert.deepEqual(quotes, [
+    '「ここはセカイだよ、奏」',
+    '「ずっと隣にいる。」',
+    '「いいよ。わたしは、まふゆのために歌う。」',
+    '「……少しだけ、寂しさが消えた気がする」',
+    '「見つけてもらえて——よかったね」',
+    '「本当は……また、来てほしい……」',
+    '「わたしは……この絵、好き」',
+    '「瑞希が、そうしてほしいなら」',
+  ]);
+});
+
 /* ---------------- 模型解析 ---------------- */
 
 test('parseMikuModel：provider:model / provider/model / 无分隔符沿用默认 provider / 空串回落默认', () => {
@@ -436,7 +462,10 @@ test('启动即创建：sessionId 固定、agentOptions 来自默认模型、set
   assert.ok(sec.text.includes('初音未来'));
   assert.ok(sec.text.includes('白Miku'));
   assert.ok(sec.text.includes('ずっと隣にいる。'), '台词示例应逐字引用原角色卡');
-  assert.ok(sec.text.length >= 600 && sec.text.length <= 1100, `人设字数 ${sec.text.length} 应在 600–1100`);
+  const personaLength = sec.text.replace(/\s/g, '').length;
+  assert.ok(personaLength >= 2000 && personaLength <= 3000, `人设字数 ${personaLength} 应在 2000–3000`);
+  assert.ok(sec.text.includes('## 情境反应'), '人设应包含情境反应段');
+  assert.ok(sec.text.includes('房间规则优先于以上人设'), '边界段应声明房间规则优先');
 
   const st = h.api.status();
   assert.equal(st.ready, true);

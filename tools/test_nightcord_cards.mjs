@@ -24,13 +24,79 @@ test('CHARACTERS：顺序固定 奏/真冬/绘名/瑞希，显示名与别名符
   assert.deepEqual(aliases.mizuki, ['瑞希', 'みずき', 'Mizuki', '晓山']);
 });
 
-test('4 张人格卡正文 600–900 字（不含空白），且不含元话术', () => {
+// 各卡「台词示例」逐字引用母本「八、台詞例」的原句（日文一字不改，只示意语气）
+const EXPECTED_QUOTES = {
+  kanade: [
+    '「わたしの曲が、お父さんを苦しめてた……。」',
+    '「どんな人でも救える曲を」',
+    '「……昨日から何も食べてない。」',
+    '「大丈夫だよ、雪。」',
+    '「絵名の絵が、ニーゴには必要だよ」',
+    '「わたし達にとって、瑞希は瑞希で、何も変わらないから」',
+    '「ひゃあっ……！」',
+    '「……また一緒に、見られたね」',
+  ],
+  mafuyu: [
+    '「……んー。私は、みんなが好きなように過ごしてほしいな。」',
+    '「……わからない」',
+    '「私は、ただ、消えたいんだ」',
+    '「うん。私はえななんの絵、好きだよ」',
+    '「……奏、少しは食べないと」',
+    '「それなら、続ければいいんじゃない」',
+    '「『見つけてくれて、ありがとう』」',
+    '「ニーゴには、ずっといたい。」',
+  ],
+  ena: [
+    '「私は——描きたいから描く。」',
+    '「私は——やっぱり、絵を描き続けたい」',
+    '「友達だからに決まってるでしょ」',
+    '「だって——瑞希は、大切な友達だから！！」',
+    '「一緒にいようよ、瑞希」',
+    '「……それで、Kは幸せになれるの？」',
+    '「私は……奏に、もっと楽になってほしい」',
+    '「雪……あんたは嫌いだけど、あんたの曲はやっぱり好きだよ」',
+  ],
+  mizuki: [
+    '「ボクは、ボクでいたいだけなのに」',
+    '「ボクがこの格好、好きだからです。」',
+    '「もう無理だって思ったら、逃げていいって」',
+    '「誰でもない。まふゆ自身のために」',
+    '「あはは。えななんって、実は友達想いだもんね～」',
+    '「……それが、すっごく救われるような気がするんだ」',
+    '「服には、そういう力があるんじゃないかって」',
+    '「みんなと過ごすこの時間が、大好きだ」',
+  ],
+};
+
+function quoteLines(card) {
+  const section = card.split('## 台词示例')[1].split('## 边界')[0];
+  return section.split('\n').filter((l) => l.trim().startsWith('- '));
+}
+
+test('4 张人格卡正文 2000–3000 字（不含空白），且不含元话术', () => {
   for (const id of IDS) {
     const card = CARDS[id].systemPrefix;
     assert.equal(typeof card, 'string');
     const length = card.replace(/\s/g, '').length;
-    assert.ok(length >= 600 && length <= 900, `${id} 正文字数 ${length} 不在 600–900`);
+    assert.ok(length >= 2000 && length <= 3000, `${id} 正文字数 ${length} 不在 2000–3000`);
     assert.equal(/本卡|提示词|设定文档|系统提示/.test(card), false, `${id} 正文含元话术`);
+    // 结构：新增「情境反应」段，边界段声明房间规则优先
+    assert.ok(card.includes('## 情境反应'), `${id} 缺少情境反应段`);
+    assert.ok(card.includes('## 边界'), `${id} 缺少边界段`);
+    assert.ok(card.includes('房间规则优先于以上人设'), `${id} 边界未声明房间规则优先`);
+  }
+});
+
+test('人格卡台词示例：每张 5–8 句，逐字引用母本「八、台詞例」原句', () => {
+  for (const id of IDS) {
+    const lines = quoteLines(CARDS[id].systemPrefix);
+    assert.ok(lines.length >= 5 && lines.length <= 8, `${id} 台词示例 ${lines.length} 句不在 5–8`);
+    const quotes = lines.map((l) => {
+      const m = l.split('（关于')[0].match(/「[^」]+」/);
+      assert.ok(m, `${id} 台词示例缺引号原句：${l}`);
+      return m[0];
+    });
+    assert.deepEqual(quotes, EXPECTED_QUOTES[id], `${id} 台词示例与原卡原句不一致`);
   }
 });
 
