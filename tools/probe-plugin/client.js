@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
 
     return {
-      inject: ['slots', 'layout', 'sessions'],
+      inject: ['slots', 'layout', 'sessions', 'remote', 'remoteAccess'],
       apply(ctx) {
         const log = [];
         const pushLog = (kind, data) => {
@@ -241,7 +241,7 @@ window.__ModuleLoader__.load({
                 try {
                   ra.whenAccess('account/watch', function* () {
                     try {
-                      const acct = remoteScope.remote.account;
+                      const acct = ctx.remote && ctx.remote.account;
                       out.client.accountPresent = !!acct;
                       out.client.accountKeys = acct ? Object.keys(acct) : null;
                       out.client.accountProto = acct ? Object.getOwnPropertyNames(Object.getPrototypeOf(acct)).slice(0, 40) : null;

@@ -16,7 +16,7 @@ export const inject = ['webServer', 'llm'];
 export function apply(ctx) {
   const disposers = [];
   const hub = createHub();
-  const injected = { agents: null, tools: null, computerUse: null, cua: null, knowledge: null, subagent: null };
+  const injected = { agents: null, tools: null, computerUse: null, cua: null, knowledge: null, subagent: null, deepseekAccount: null };
   for (const name of Object.keys(injected)) {
     try {
       if (typeof ctx.inject === 'function') {
@@ -134,6 +134,27 @@ export function apply(ctx) {
       try {
         const t = injected.tools;
         if (t) {
+          try {
+            if (typeof t.names === 'function') injectedInfo.tools.names = t.names();
+            else if (typeof t.registered === 'function') injectedInfo.tools.names = t.registered();
+            else if (typeof t.getAll === 'function') injectedInfo.tools.names = t.getAll();
+          } catch (e) { injectedInfo.tools.namesError = String(e && e.message || e); }
+          try {
+            if (typeof t.read === 'function') {
+              const r = t.read();
+              injectedInfo.tools.readKeys = r && typeof r === 'object' ? Object.keys(r).slice(0, 60) : String(r).slice(0, 200);
+            }
+          } catch (e) { injectedInfo.tools.readError = String(e && e.message || e); }
+          try {
+            if (injected.deepseekAccount) {
+              const lp = injected.deepseekAccount.lastProfile;
+              injectedInfo.deepseekAccount = {
+                ok: true,
+                lastProfileKeys: lp && typeof lp === 'object' ? Object.keys(lp) : null,
+                lastProfile: (() => { try { return JSON.parse(JSON.stringify(lp)); } catch { return String(lp); } })(),
+              };
+            }
+          } catch (e) { injectedInfo.deepseekAccount = { ok: false, error: String(e && e.message || e) }; }
           const detail = [];
           for (const field of ['registrations', 'unscoped', 'roots', 'layers']) {
             const v = t[field];
