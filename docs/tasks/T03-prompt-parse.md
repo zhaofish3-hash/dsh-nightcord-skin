@@ -1,6 +1,6 @@
 # T03 · prompt 组装与输出解析 `prompt.js`
 
-> 状态：⬜ 待开始 ｜ 阶段：M2 ｜ 依赖：T02（`cards.js` 导出） ｜ 预估：0.4 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M2 ｜ 依赖：T02（`cards.js` 导出） ｜ 预估：0.4 d
 > 产出：`plugin/src/host/prompt.js`、`tools/test_nightcord_prompt.mjs`
 
 ## 背景
