@@ -2,11 +2,11 @@
  * 源：docs/token-map.json（139 token）、skin/patches.css、skin/skin.css、
  *     plugin/src/runtime.js、plugin/src/client/{trigger,store-client,page}.js、
  *     plugin/src/client/page.css、plugin/src/client/assets/*
- * dsh-skin-nightcord-at-25@1.0.2
+ * dsh-skin-nightcord-at-25@1.1.0
  */
 (function () {
   'use strict';
-  const PLUGIN_VERSION = "1.0.2";
+  const PLUGIN_VERSION = "1.1.0";
   const TOKENS = {
   "--dsw-alias-bg-base": {
     "light": "#F5F5F9",

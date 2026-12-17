@@ -4,6 +4,48 @@
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
+## 1.1.0 — 2026-12-17（Nightcord 夜聊室）
+
+### 新增
+
+- **夜聊室**：在 `chat` 预设的会话里自动把主面板切到夜聊页（`nightcord` 全局面板）。四位角色（宵崎奏 / 朝比奈真冬 / 东云绘名 / 晓山瑞希）
+  围绕用户消息严格串行说 2–3 轮：每轮独立洗牌（Round 2 首位/末位不与上一轮重复）、每人每轮最多一句、单句 ≤40 字（按句末标点截断，无标点硬截断加 `…`）。
+- `[PASS]` 不想说就不上屏；`[CARE]` 情绪危机时跳出扮演、不受字数限制，页面追加本地固定求助资源块（通用建议，不含具体电话号码）。
+- 第 3 轮仅在被点名或有待接话头时触发，候选 ≤2 人；整轮 90 s 上限、单次调用 20 s 超时、连续 2 次 / 累计 3 次失败中止。
+- 记录只存本机 `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`：原子写、损坏备份 `.corrupt`、崩溃恢复 `running → aborted(reload)`、
+  实例指纹对账归档（空白会话复用不串记录）、每会话 300 轮软上限；每条台词记录 `ms` 与 `usage`。
+- 传输：`GET /nightcord-at-25/events` SSE（hello / typing / line / care / turn / ping，15 s 保活）+ 连续失败回退 250 ms 轮询；
+  `POST /turn`、`POST /stop`、`GET|DELETE /record`、`GET /config` 全部默认鉴权。
+- 设置项 `nightcordChat`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }` 即可关闭，
+  关闭后不注册路由/面板、不发请求，皮肤行为与 1.0.2 一致。
+- 页面：侧栏 4 人 + 消息流 + 输入框（IME 安全、Shift+Enter 换行、两步确认清空）+ 正在输入 + 错误横幅 + 求助块 + `#nc-pet-slot` 空位；
+  内嵌 4 个头像、频道图标与 4 个 woff2 字体子集，新增体积 216,186 B（预算 300 KB）。
+- 为白ミク桌宠项目预留稳定挂载点 `#nc-pet-slot`（`aria-hidden="true"`、`pointer-events:none`）与记录字段 `petLines`（本期恒为 `[]`）。
+
+### 变更
+
+- 插件定位由「纯换肤」扩展为「换肤 + 夜聊室」：`plugin/index.js` 新增宿主半（路由 + `ctx.llm.stream` 调用），
+  `plugin/src/host/`（store / cards / prompt / orchestrator / routes）与 `plugin/src/client/`（trigger / store-client / page / page.css / assets）落地。
+- `tools/build_plugin.py`：多文件拼接、资产内联、体积预算与契约校验（禁 `--dsw-`、禁根选择器/远程 URL/非空 `innerHTML`、宿主仅 `node:`/`./` import），新增 `--strict`。
+- `plugin/package.json` `scripts.prepublishOnly` 依次运行宿主、客户端、运行时三套 node 测试。
+- locale `meta.title/description` 如实披露模型调用、本地记录与关闭方式。
+
+### 已知偏差与限制
+
+- **R12**：夜聊室的模型调用直接走 `ctx.llm.stream`（声明 `purpose: 'nightcord-chat'`），不写入 DSH 会话日志 ——
+  用量统计、审计、导出看不到这些调用；插件在每条记录里保留 `usage` 与耗时，可自行核对。
+- **串行延迟**：一轮 8–12 次串行调用，实测目标区间 10–30 s（取决于模型与 reasoning 档位；调用时压到最低 reasoning 档、`maxTokens: 160`）。
+- **D3 侧栏瑕疵**：`chat` 会话进入夜聊页后侧栏可能显示「未开始/无标题」或空白会话被复用，属宿主行为，不在插件管辖范围。
+- `[CARE]` 求助文案为通用建议（找信任的人 / 当地心理援助热线或专业机构），不含具体电话号码，避免地区不符或编造。
+- **R8 素材**：1.1.0 仅本机自用，`plugin/src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪，`page.css` 内嵌其字体子集；
+  **公开发布（npm / 公开仓库）前必须替换为自绘/占位头像与系统字体栈**（逐文件登记见 `plugin/src/client/assets/README.md`）。
+
+### 验证
+
+- `build_plugin.py --strict` / `--check`、`check_skin.py`、`test_skin.py`（41）、`test_plugin_runtime.mjs`（6）、
+  `test_nightcord_host.mjs`（87）、`test_nightcord_client.mjs`（43）全绿；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
+- 真机验收（T13 / T00 §B 探针清单）待本机 DSH 实跑回填。
+
 ## 1.0.2 — 2026-12-15（DSH 0.3 线适配）
 
 ### 变更

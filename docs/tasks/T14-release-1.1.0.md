@@ -1,6 +1,6 @@
 # T14 · 文档与发布 1.1.0
 
-> 状态：⬜ 待开始 ｜ 阶段：M4 ｜ 依赖：T12（测试全绿）、T13（真机验收通过） ｜ 预估：0.5 d
+> 状态：✅ 完成（2026-12-17，本机打包与文档；T13 真机验收待用户回填） ｜ 阶段：M4 ｜ 依赖：T12（测试全绿）、T13（真机验收通过） ｜ 预估：0.5 d
 > 产出：`plugin/package.json`（1.1.0）、`CHANGELOG.md`、`README.md`、`README.zh.md`、`plugin/README.md`、`plugin/docs/DETAIL.md`、`dist/nightcord-at-25-plugin-v1.1.0.zip`、git 提交（本地）
 > **发布范围（2026-12-17 拍板）**：1.1.0 **仅本机自用**——只出本地 zip 与本地提交，**不执行 `npm publish`、不推送公开仓库**；公开发布留到后续版本。
 

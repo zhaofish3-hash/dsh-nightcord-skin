@@ -12,7 +12,8 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 
 ## What this is
 
-A skin for the DeepSeek Harness (DSH) Web GUI / desktop client, with no remote resources. The mainline is
+A skin for the DeepSeek Harness (DSH) Web GUI / desktop client, with no remote resources; since 1.1.0 the plugin bundle also
+includes an optional Nightcord chat room (calls only the model configured in DSH, records stay local — see below). The mainline is
 **`main`**: v0.5.1 of the skin (pure CSS plus one trusted `hooks.mjs` for the three-dot one-click theme
 toggle) **and** a standalone plugin bundle under `plugin/` for hosts that load plugins instead of the Skin
 Center. Older **pure-CSS distribution builds live in tags** (`v0.4.x` — 13 files, no JS, no hooks); see
@@ -80,6 +81,30 @@ Then **Settings → Plugins** → enable it. No restart needed.
 and enable it. It inlines its own tokens and patches, so the Skin Center can stay disabled — but only run
 **one** theme plugin at a time (other theme plugins carry no detectable marker, so the conflict gate can't
 see them).
+
+## Nightcord chat room (1.1.0, on by default)
+
+Starting with 1.1.0 the `plugin/` bundle adds the Nightcord chat room: in sessions using the **`chat` preset** the main panel
+switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) reply to your message in 2–3 strictly serial rounds
+(≤40 characters per line, at most one line per character per round).
+
+- **Calls the model**: one `ctx.llm.stream` call per line (`purpose: 'nightcord-chat'`, lowest reasoning effort, `maxTokens: 160`)
+  using the model currently configured in DSH; it consumes model quota. 8–12 serial calls per turn, target latency 10–30 s.
+- **Records stay local**: `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json` (default `~/.dsh/nightcord-at-25/`), clearable from
+  the sidebar with a two-step confirm. Calls bypass the DSH session log (usage/audit/export do not see them; each recorded line keeps `usage` and `ms`).
+- **No network beyond the model call**: no telemetry, no remote assets; page CSS, avatars and fonts are inlined into `client.js`
+  (216 KB added, 300 KB budget).
+- **Crisis care**: if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
+  help block (no specific hotline numbers).
+- **Turning it off**: add `config: { nightcordChat: false }` to the `nightcord-at-25` row in `cordis.patch.yml`; with the switch off no
+  route or panel is registered, no request is sent, and the skin behaves exactly like 1.0.2. The sidebar's "back to conversation"
+  button returns to the native session page at any time.
+- **Pet slot**: the page keeps a stable `#nc-pet-slot` mount point and a `petLines` record field (always empty in this release)
+  for the upcoming Hatsune Miku pet project.
+- **Asset notice (R8)**: 1.1.0 is for local use only; the four avatars are cropped from official assets embedded in `discord-clone.html`
+  and `page.css` embeds its font subsets. Before any public release they must be replaced with self-drawn/placeholder avatars and a
+  system font stack (see `plugin/src/client/assets/README.md`).
+- **Character lines are model-generated** and do not represent official canon.
 
 ## Install (manual)
 

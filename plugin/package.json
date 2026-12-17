@@ -1,9 +1,9 @@
 {
   "name": "dsh-skin-nightcord-at-25",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "type": "module",
   "license": "BSD-3-Clause",
-  "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle)",
+  "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle) plus the Nightcord chat room (1.1.0): four characters reply turn-by-turn via the model configured in DSH, records stay local, toggle nightcordChat (default on)",
   "author": "25ji skin project",
   "icon": "./icon.svg",
   "exports": {
@@ -26,14 +26,20 @@
     "NOTICE"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-theme"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
     }
   },
-  "engines": { "dsh": ">=0.3.0-rc.2 <0.4.0-0" },
+  "engines": {
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zhaofish3-hash/dsh-nightcord-skin.git",
@@ -53,7 +59,9 @@
     "pjsk",
     "project-sekai",
     "dark-theme",
-    "light-theme"
+    "light-theme",
+    "chat",
+    "nightcord-at-25"
   ],
   "publishConfig": {
     "access": "public"
