@@ -416,6 +416,7 @@ test('systemPrompt.section 不可用 → 人设降级为 followup 消息前缀�
   assert.deepEqual(res, { ok: true, queued: true });
   assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
   const msg = h.calls.followups[0];
+  assert.equal(msg.role, 'user');
   assert.equal(msg.content.length, 1);
   assert.equal(msg.content[0].type, 'text');
   assert.ok(msg.content[0].text.startsWith('【设定】\n'));

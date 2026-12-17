@@ -492,7 +492,7 @@ async function probeAgentLlm(ctx) {
     const t0 = Date.now();
     try {
       const turn = (async () => {
-        await agent.followup({ content: [{ type: 'text', text: '你好' }], source: { kind: 'nc-probe' } });
+        await agent.followup({ role: 'user', content: [{ type: 'text', text: '你好' }], source: { kind: 'nc-probe' } });
         await agent.whenIdle();
       })();
       const raced = await Promise.race([

@@ -752,6 +752,9 @@ export function createMikuAgent(opts = {}) {
 
       try {
         agent.followup({
+          // role 必填：followup 的消息会原样记为 user/message 事件，deriveMessages 直接把事件 data 当模型消息；
+          // 缺 role 会让 DeepSeek 适配器 serialize 里 wireRole=undefined 崩溃（表现为 DeepSeek Messages transport failed）
+          role: 'user',
           content: [{ type: 'text', text: buildUserText(text, context) }],
           source: { kind: 'nightcord-at-25' },
         });
