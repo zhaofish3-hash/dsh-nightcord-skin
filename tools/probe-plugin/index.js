@@ -99,6 +99,8 @@ export function apply(ctx) {
         'computerUse', 'computer-use', 'cua', 'subagent', 'knowledge', 'sessionData', 'sessions',
         'sessionStore', 'storage', 'settings', 'userApproval', 'approval', 'permissionPresets',
         'skills', 'skill', 'mcpManager', 'persona', 'personas', 'llm', 'webServer',
+        'deepseekAccount', 'account', 'deepseekAuth', 'auth', 'agentTeam', 'cuaWindows',
+        'computerUseWindows', 'agentLoop',
       ];
       const services = {};
       for (const name of names) {
@@ -120,8 +122,32 @@ export function apply(ctx) {
       try { ctxKeys = Object.keys(ctx).slice(0, 80); } catch { ctxKeys = null; }
       const injectedInfo = {};
       for (const [k, v] of Object.entries(injected)) {
-        injectedInfo[k] = v ? { ok: true, keys: v && typeof v === 'object' ? Object.keys(v).slice(0, 40) : null } : { ok: false };
+        if (!v) { injectedInfo[k] = { ok: false }; continue; }
+        const info = { ok: true, keys: v && typeof v === 'object' ? Object.keys(v).slice(0, 40) : null };
+        try {
+          const proto = Object.getPrototypeOf(v);
+          info.proto = proto ? Object.getOwnPropertyNames(proto).slice(0, 60) : null;
+        } catch { info.proto = null; }
+        injectedInfo[k] = info;
       }
+      // tools 服务：尝试列出已注册工具名
+      try {
+        const t = injected.tools;
+        if (t) {
+          const detail = [];
+          for (const field of ['registrations', 'unscoped', 'roots', 'layers']) {
+            const v = t[field];
+            if (v instanceof Map) {
+              detail.push({ field, kind: 'Map', size: v.size, keys: Array.from(v.keys()).slice(0, 120) });
+            } else if (Array.isArray(v)) {
+              detail.push({ field, kind: 'Array', size: v.length, sample: v.slice(0, 30).map((x) => (typeof x === 'string' ? x : (x && (x.name || x.id)) || String(x).slice(0, 40))) });
+            } else if (v && typeof v === 'object') {
+              detail.push({ field, kind: 'Object', keys: Object.keys(v).slice(0, 80) });
+            }
+          }
+          injectedInfo.tools.detail = detail;
+        }
+      } catch (e) { injectedInfo.tools.detailError = String(e && e.message || e); }
       json(res, 200, {
         plugin: 'nc-probe', v12: true, node: process.version, pid: process.pid,
         model: resolveRoute(ctx),

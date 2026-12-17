@@ -205,7 +205,7 @@ window.__ModuleLoader__.load({
         let remoteScope = null;
         try {
           if (typeof ctx.inject === 'function') {
-            ctx.inject(['remote'], (scope) => { remoteScope = scope; });
+            ctx.inject(['remote', 'remoteAccess'], (scope) => { remoteScope = scope; });
           }
         } catch (error) { pushLog('inject:remote:error', String(error?.message || error)); }
 
@@ -230,44 +230,63 @@ window.__ModuleLoader__.load({
           const out = { at: new Date().toISOString(), host: null, client: {} };
           try { out.host = (await apiT('v12', undefined, 8000)).data; } catch (error) { out.host = { error: String(error) }; }
           try {
-            const remote = (remoteScope && remoteScope.remote) || (typeof ctx.get === 'function' ? ctx.get('remote') : undefined) || ctx.remote;
-            const acct = remote && remote.account;
-            out.client.remotePresent = !!remote;
-            out.client.accountPresent = !!acct;
-            if (acct) {
-              out.client.accountKeys = Object.keys(acct);
-              const meta = {
-                version: '0.3.0-rc.2',
-                locale: (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : 'zh-CN',
-                utcOffsetSeconds: -new Date().getTimezoneOffset() * 60,
-              };
-              out.client.meta = meta;
-              if (typeof acct.getProfile === 'function') {
-                try { out.client.getProfile = await acct.getProfile(meta); } catch (error) { out.client.getProfileError = String(error && (error.stack || error.message) || error); }
-              }
-              if (typeof acct.watch === 'function') {
+            out.client.remoteScopePresent = !!remoteScope;
+            const ra = remoteScope && remoteScope.remoteAccess;
+            out.client.remoteAccessPresent = !!ra;
+            if (ra && typeof ra.whenAccess === 'function') {
+              await new Promise((resolve) => {
+                let done = false;
+                const finish = () => { if (!done) { done = true; resolve(); } };
+                setTimeout(finish, 4500);
                 try {
-                  const ctrl = new AbortController();
-                  const stream = acct.watch(ctrl.signal);
-                  out.client.watchType = Object.prototype.toString.call(stream) + ' / ' + typeof stream;
-                  if (stream && typeof stream[Symbol.asyncIterator] === 'function') {
-                    const it = stream[Symbol.asyncIterator]();
-                    const first = await Promise.race([
-                      it.next(),
-                      new Promise((r) => setTimeout(() => r({ timeout: true }), 1500)),
-                    ]);
-                    out.client.watchFirst = first && first.timeout ? { timeout: true } : { done: first.done, value: first.value };
-                  } else if (stream && typeof stream.then === 'function') {
-                    out.client.watchFirst = await Promise.race([
-                      stream,
-                      new Promise((r) => setTimeout(() => r({ timeout: true }), 1500)),
-                    ]);
-                  }
-                  try { ctrl.abort(); } catch { /* ignore */ }
-                } catch (error) { out.client.watchError = String(error && (error.stack || error.message) || error); }
-              }
+                  ra.whenAccess('account/watch', function* () {
+                    try {
+                      const acct = remoteScope.remote.account;
+                      out.client.accountPresent = !!acct;
+                      out.client.accountKeys = acct ? Object.keys(acct) : null;
+                      out.client.accountProto = acct ? Object.getOwnPropertyNames(Object.getPrototypeOf(acct)).slice(0, 40) : null;
+                      const meta = {
+                        version: '0.3.0-rc.2',
+                        locale: (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : 'zh-CN',
+                        utcOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+                      };
+                      out.client.meta = meta;
+                      if (acct && typeof acct.getProfile === 'function') {
+                        Promise.resolve().then(() => acct.getProfile(meta)).then((r) => {
+                          out.client.getProfile = r;
+                        }).catch((error) => {
+                          out.client.getProfileError = String(error && (error.stack || error.message) || error);
+                        }).then(finish);
+                      } else {
+                        finish();
+                      }
+                    } catch (error) {
+                      out.client.accountError = String(error && (error.stack || error.message) || error);
+                      finish();
+                    }
+                    yield () => {};
+                  });
+                } catch (error) {
+                  out.client.whenAccessError = String(error && (error.stack || error.message) || error);
+                  finish();
+                }
+              });
             }
           } catch (error) { out.client.accountError = String(error && (error.stack || error.message) || error); }
+          /* DOM 兜底：DSH 窗口里的账号头像/名字（右下角/侧栏账号入口） */
+          try {
+            const avatars = [];
+            const imgs = document.querySelectorAll('img');
+            for (const img of imgs) {
+              const r = img.getBoundingClientRect ? img.getBoundingClientRect() : null;
+              if (r && r.width > 0 && r.width <= 40 && r.height <= 40 && img.src) {
+                avatars.push({ src: String(img.src).slice(0, 160), w: Math.round(r.width), h: Math.round(r.height), cls: String(img.className || '').slice(0, 60), alt: img.alt || '' });
+              }
+            }
+            out.client.smallImgs = avatars.slice(0, 8);
+            const els = document.querySelectorAll('[class*="account" i], [data-testid*="account" i], [aria-label*="账号"], [aria-label*="Account"]');
+            out.client.accountEls = Array.from(els).slice(0, 8).map((el) => ({ tag: el.tagName, cls: String(el.className || '').slice(0, 80), text: String(el.textContent || '').trim().slice(0, 60), hasImg: !!el.querySelector('img') }));
+          } catch (error) { out.client.domError = String(error); }
           if (o.createAgent !== false) {
             try { out.client.agent = (await apiT('v12-agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o.agentBody || {}) }, 12000)).data; } catch (error) { out.client.agent = { error: String(error) }; }
           }
