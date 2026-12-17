@@ -44,3 +44,13 @@
 - **DOM 兜底成功**（不依赖 remote 就能拿到用户资料）：
   - 侧栏账号按钮：`button._5Qcc8a_trigger`，文本 = 登录用户名（本机为 `IMAWANOKIWA`），内含 24×24 头像 `<img class="zSpNNG_image" src="https://static.deepseek.com/user-avatar/c-…">`。
   - 结论：用户头像/名字解析顺序定为 `localStorage['nightcord-at-25:user']` 覆盖 > DOM 账号按钮（头像 src + 名字文本）> `remote.account.getProfile`（若第三轮可用）> 默认「你」。
+
+---
+
+## 第三轮（2026-12-17 23:56）
+
+- **宿主 `deepseekAccount.lastProfile` 可直接拿到登录用户资料**（结构 `{ token, profile: { status:'ready', value: { id, avatarUrl, name, contact } } }`；本机 name=`IMAWANOKIWA`、avatarUrl=`https://static.deepseek.com/user-avatar/c-…`）。注意：**只能取 `profile.value.name / avatarUrl`，绝不能把 `token` 暴露给客户端**。→ 用户资料最终解析顺序：`localStorage['nightcord-at-25:user']` 覆盖 > 宿主路由 `/nightcord-at-25/me`（读 `ctx.get('deepseekAccount').lastProfile.profile.value`）> 前端 DOM 账号按钮兜底 > 默认「你」。
+- 客户端 `remote.account` 即使插件级 `inject` 声明了 `remote/remoteAccess` 仍报 `without inject`（DSH 客户端 remote 权限更严），**放弃客户端 remote 方案**，改用上面的宿主 `/me` 路由。
+- **`tools.names()` 在根作用域返回空** `{ restrictable:{}, known:{} }`：DSH 的工具（bash / shell / 文件 / web / CUA / knowledge_* 等）挂在 **agent preset 作用域**里，裸 `ctx.agents.create()` 建出的 agent 不会自动带工具。
+  - 解法（来自 `dsh-agent-preset-registry` 源码）：`agentPresets.mount(ctx, id)` —— 「Bind an unpublished Agent to the current preset revision，@param ctx Agent context from its setup callback，@param id Requested preset, or the default」。即 P4 创建白Miku 时在 `setup(agentCtx, agent)` 里 `await agentPresets.mount(agentCtx, 'standard')`（或 `agentPresets.list()` 查到的 id），让她继承标准模式的全部工具（含 CUA、知识库工具）；`agentPresets` 服务通过 `ctx.inject(['agentPresets'])` 获取。
+  - 待 P4 真机确认：mount 后 `agent.ctx` 可见的工具清单（临时 `tools.getAll(agentCtx)` / `tools.names()` 打日志或探针），以及 preset id 是否就是 `standard`。
