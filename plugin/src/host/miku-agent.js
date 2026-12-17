@@ -522,6 +522,34 @@ export function createMikuAgent(opts = {}) {
     return out;
   }
 
+  /** 复用已存在的同名实时 agent（例如宿主热重载未清理、或 UI 在启动时抢先恢复了该会话） */
+  function adoptExisting(ag) {
+    try {
+      if (!ag || typeof ag.get !== 'function') return null;
+      const existing = ag.get(sessionId);
+      if (!existing) return null;
+      agent = existing;
+      handle = { agent: existing, dispose: async () => {} };
+      currentModel = readAgentModel(existing) || currentModel;
+      ready = true;
+      lastError = null;
+      attachStreamListener();
+      // 若该 agent 不是经我们的 setup 创建的（如 UI 自动恢复），补注入人设/记忆（幂等、失败忽略）
+      try {
+        if (existing.ctx) injectPersona(existing.ctx);
+      } catch {
+        // ignore
+      }
+      return handle;
+    } catch {
+      return null;
+    }
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
   async function ensureAgent() {
     if (disposed) return null;
     if (handle && agent) return handle;
@@ -532,22 +560,8 @@ export function createMikuAgent(opts = {}) {
     }
 
     // 已有同名实时 agent（例如宿主热重载未清理）：直接复用
-    try {
-      if (typeof ag.get === 'function') {
-        const existing = ag.get(sessionId);
-        if (existing) {
-          agent = existing;
-          handle = { agent: existing, dispose: async () => {} };
-          currentModel = readAgentModel(existing) || currentModel;
-          ready = true;
-          lastError = null;
-          attachStreamListener();
-          return handle;
-        }
-      }
-    } catch {
-      // ignore
-    }
+    const pre = adoptExisting(ag);
+    if (pre) return pre;
 
     const route = resolveMikuRoute(ctx, settings, cordisConfig);
     currentModel = route || null;
@@ -572,22 +586,38 @@ export function createMikuAgent(opts = {}) {
 
     let created = null;
     let createError = null;
+    let resumeError = null;
     try {
       created = await ag.create({ sessionId, ...base, meta: createMeta });
     } catch (err) {
       createError = err;
+      // 可能被宿主/UI 抢先恢复或创建（并发竞争）：稍等再查实时 agent，能拿到就复用
+      await sleep(120);
+      const adopted = adoptExisting(ag);
+      if (adopted) return adopted;
     }
     if (!created && typeof ag.resume === 'function') {
-      // 会话已持久化（上次运行留下）→ 恢复；恢复失败再回退首次创建
+      // 会话已持久化（上次运行留下）→ 恢复（失败重试一次，给持久化写句柄释放留时间）
       try {
         created = await ag.resume({ resumeSessionId: sessionId, ...base });
       } catch (resumeErr) {
-        // 恢复失败：如果 create 的失败原因是「已存在」，用 createError；否则尝试 resumeErr
-        if (createError) throw createError;
-        throw resumeErr;
+        resumeError = resumeErr;
+        await sleep(150);
+        const adopted = adoptExisting(ag);
+        if (adopted) return adopted;
+        try {
+          created = await ag.resume({ resumeSessionId: sessionId, ...base });
+        } catch (resumeErr2) {
+          resumeError = resumeErr2;
+        }
       }
     }
-    if (!created) throw createError || new Error('agents.create 未返回句柄');
+    if (!created) {
+      const parts = [];
+      if (createError) parts.push(`create: ${errorText(createError)}`);
+      if (resumeError) parts.push(`resume: ${errorText(resumeError)}`);
+      throw new Error(parts.length ? parts.join('；') : 'agents.create 未返回句柄');
+    }
     if (disposed) {
       try {
         await created.dispose();

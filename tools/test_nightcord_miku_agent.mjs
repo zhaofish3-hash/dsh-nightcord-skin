@@ -238,7 +238,10 @@ function makeHarness(options = {}) {
       createCount += 1;
       calls.create.push(opts);
       if (options.createFailures && createCount <= options.createFailures) throw new Error('create failed');
-      if (options.createError) throw options.createError;
+      if (options.createError) {
+        if (options.createRaceAgent) liveAgent = options.createRaceAgent;
+        throw options.createError;
+      }
       const agent = makeAgent(opts.sessionId, opts);
       if (typeof opts.setup === 'function') await opts.setup(makeAgentCtx(), agent);
       liveAgent = agent;
@@ -343,6 +346,44 @@ test('resolveMikuRoute：settings.mikuModel 覆盖 > 默认模型', () => {
 });
 
 /* ---------------- 启动创建 / preset / persona ---------------- */
+
+test('会话竞争：create 报 already exists 但实时 agent 已出现 → 稍等后复用并补注入人设', async () => {
+  const sections = [];
+  const raceAgent = {
+    id: MIKU_AGENT_SESSION_ID,
+    ctx: { systemPrompt: { section: (o) => sections.push(o) } },
+    session: { deriveMessages: () => [] },
+    model: { current: () => ({ provider: 'deepseek-account', model: 'deepseek-flash' }) },
+  };
+  const h = makeHarness({
+    createError: new Error('session "miku-nightcord-at-25" already exists'),
+    createRaceAgent: raceAgent,
+  });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(h.calls.create.length, 1);
+  assert.equal(h.calls.resume.length, 0, '拿到实时 agent 后不再尝试 resume');
+  assert.equal(h.api.status().lastError, null);
+  assert.equal(sections.length, 1, '复用别人的 agent 时应补注入白Miku 人设段');
+  assert.equal(sections[0].name, 'deployment:persona-prefix');
+});
+
+test('create 失败（已持久化）→ resume 成功；两者都失败时错误信息同时包含 create 与 resume 原因', async () => {
+  const ok = makeHarness({ createError: new Error('session "miku-nightcord-at-25" already exists') });
+  assert.equal(await waitFor(() => ok.api.status().ready), true);
+  assert.equal(ok.calls.create.length, 1);
+  assert.equal(ok.calls.resume.length, 1);
+  assert.equal(ok.api.status().lastError, null);
+
+  const bad = makeHarness({
+    createError: new Error('session "miku-nightcord-at-25" already exists'),
+    resumeError: new Error('resume boom'),
+  });
+  assert.equal(await waitFor(() => !!bad.api.status().lastError), true);
+  const msg = bad.api.status().lastError;
+  assert.ok(msg.includes('create:') && msg.includes('already exists'), msg);
+  assert.ok(msg.includes('resume:') && msg.includes('resume boom'), msg);
+  assert.equal(bad.calls.resume.length, 2, 'resume 失败后会重试一次');
+});
 
 test('启动即创建：sessionId 固定、agentOptions 来自默认模型、setup 调 agentPresets.mount(agentCtx,"standard") 并注入人设段', async () => {
   const h = makeHarness();
