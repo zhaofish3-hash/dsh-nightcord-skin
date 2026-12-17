@@ -26,7 +26,7 @@ const PET_ASSET_TYPES = {
   '.physics3': 'application/json; charset=utf-8',
 };
 const TEMPERATURE = 0.9;
-const MAX_TOKENS = 160;
+const MAX_TOKENS = 320;
 const PURPOSE = 'nightcord-chat';
 const BODY_LIMIT = 16 * 1024;
 const PING_INTERVAL_MS = 15000;

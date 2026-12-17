@@ -1,5 +1,7 @@
 # 前端交接说明（主线程参考实现 → 前端会话）
 
+> **已归档（2026-12-17）**：前端会话已完成页面重做（`81fb617`）与频道图标（`8af8aca`），桌宠也已并入本插件；自 `HANDOFF-2026-12-17.md` 起由单一会话接管整个项目。下文「前端归另一会话」的权限划分仅作历史记录，不再生效。
+
 > 2026-12-17 追加口径：**涉及前端页面/渲染的任务归属另一个会话**。主线程已写出的客户端代码仅作参考实现/草稿，
 > 由前端会话决定接手、重写或替换；主线程不再继续修改 `D:/remove/dsh-nightcord-skin/plugin/src/client/*`、`D:/remove/dsh-nightcord-skin/plugin/src/runtime.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/assets/*`。
 > 宿主侧（`D:/remove/dsh-nightcord-skin/plugin/index.js`、`D:/remove/dsh-nightcord-skin/plugin/src/host/*`）与构建脚本（`D:/remove/dsh-nightcord-skin/tools/build_plugin.py`）仍由主线程维护。

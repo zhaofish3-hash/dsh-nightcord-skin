@@ -51,6 +51,17 @@ test('ROOM_RULES：5 条编号规则，含 [PASS] 与 [CARE] 说明', () => {
   assert.ok(ROOM_RULES.includes('[PASS]'));
   assert.ok(ROOM_RULES.includes('[CARE]'));
   assert.ok(ROOM_RULES.includes('不要自己编造电话号码'));
+  // 第 4 条明确简体中文口径（防日中混排）
+  assert.ok(ROOM_RULES.includes('一律用简体中文说话'));
+});
+
+test('人格卡：说话方式/相处段落不含日文假名（称呼「えななん」除外），避免模型日中混排', () => {
+  for (const id of IDS) {
+    const head = CARDS[id].systemPrefix.split('## 台词示例')[0];
+    const kana = head.match(/[\u3040-\u30ff]+/g) || [];
+    const leftovers = kana.filter((k) => k !== 'えななん');
+    assert.deepEqual(leftovers, [], `${id} 仍有日文假名：${leftovers.join('、')}`);
+  }
 });
 
 test('STYLE_POOL：8 条说法方式', () => {

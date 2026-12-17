@@ -57,7 +57,7 @@ export function buildMessages({ characterId, style, userText, historyLines, turn
 
   const instruction = [
     `这一轮你的说法方式：${style}。`,
-    '规则：只回 1–2 句、不超过约 40 字、口语；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]；若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。',
+    '规则：用简体中文回复；只回 1–2 句、不超过约 40 字、口语；句子要完整收尾，不要以逗号收尾；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]；若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。',
     `现在轮到${characterName(characterId)}说，只输出台词本身。`,
   ].join('\n');
 
@@ -200,8 +200,13 @@ export function parseReply(rawText) {
   const cleaned = clean(normalized);
   if (!cleaned) return { kind: 'pass' };
 
-  const text = truncateLine(cleaned, LINE_LIMIT);
+  let text = truncateLine(cleaned, LINE_LIMIT);
   if (!text) return { kind: 'pass' };
+
+  // 防御：模型被 maxTokens 截断时可能留下悬空逗号/顿号收尾（如「那就别逼自己睡，」），改成省略号收尾
+  if (DANGLING_TAIL_RE.test(text)) {
+    text = text.replace(DANGLING_TAIL_RE, '').trimEnd() + '…';
+  }
 
   return {
     kind: 'line',
@@ -216,6 +221,8 @@ export function parseReply(rawText) {
 
 const SENTENCE_END = new Set(['。', '！', '？', '!', '?', '…', '～', '~']);
 const CLOSING_QUOTES = new Set(['」', '』', '”', '"']);
+// 句尾悬空标点：模型被截断或没说完时可能以这些收尾
+const DANGLING_TAIL_RE = /[，,、；;：:]+$/;
 
 export function truncateLine(text, limit = LINE_LIMIT) {
   const str = String(text ?? '');
@@ -235,8 +242,8 @@ export function truncateLine(text, limit = LINE_LIMIT) {
     }
   }
 
-  // 硬截断：总长 ≤ limit
-  const head = windowChars.slice(0, Math.max(0, limit - 1)).join('').trimEnd();
+  // 硬截断：总长 ≤ limit（先去掉句尾悬空标点，避免出现「，…」）
+  const head = windowChars.slice(0, Math.max(0, limit - 1)).join('').replace(DANGLING_TAIL_RE, '').trimEnd();
   return head + '…';
 }
 

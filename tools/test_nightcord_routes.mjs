@@ -238,7 +238,7 @@ test('callModel 正常流：文本/usage/关键 options，无 tools', async () =
   assert.equal(opts.purpose, 'nightcord-chat');
   assert.equal(opts.sessionId, 's1');
   assert.equal(opts.temperature, 0.9);
-  assert.equal(opts.maxTokens, 160);
+  assert.equal(opts.maxTokens, 320);
   assert.equal(opts.system, 'SYS');
   assert.equal(opts.reasoningEffort, 'low');
   assert.equal(opts.signal, controller.signal);

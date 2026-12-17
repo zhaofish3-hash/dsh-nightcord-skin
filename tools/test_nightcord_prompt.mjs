@@ -129,7 +129,7 @@ test('buildMessages: instruction 固定模板 + 角色显示名', () => {
   });
   const expected = [
     '这一轮你的说法方式：吐槽。',
-    '规则：只回 1–2 句、不超过约 40 字、口语；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]；若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。',
+    '规则：用简体中文回复；只回 1–2 句、不超过约 40 字、口语；句子要完整收尾，不要以逗号收尾；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]；若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。',
     '现在轮到东云绘名说，只输出台词本身。',
   ].join('\n');
   assert.equal(out.messages[2].content, expected);
@@ -396,6 +396,35 @@ test('parseReply: 非字符串输入安全处理', () => {
   assert.equal(parseReply(12345).text, '12345');
 });
 
+test('parseReply: 句尾悬空逗号/顿号改为省略号收尾（防 maxTokens 截断）', () => {
+  const c1 = parseReply('那就别逼自己睡，');
+  assert.equal(c1.kind, 'line');
+  assert.equal(c1.text, '那就别逼自己睡…');
+  assert.equal(c1.raw, '那就别逼自己睡，');
+
+  const c2 = parseReply('嗯、');
+  assert.equal(c2.kind, 'line');
+  assert.equal(c2.text, '嗯…');
+
+  // 末尾多个悬空标点一起去掉
+  const c3 = parseReply('等一下，、；');
+  assert.equal(c3.kind, 'line');
+  assert.equal(c3.text, '等一下…');
+
+  // 正常句末标点不受影响
+  const ok = parseReply('那就别逼自己睡。');
+  assert.equal(ok.kind, 'line');
+  assert.equal(ok.text, '那就别逼自己睡。');
+  assert.equal(ok.raw, null);
+
+  // 恰好 40 字且以逗号收尾：替换为省略号后仍 ≤ 40
+  const forty = '字'.repeat(39) + '，';
+  const c4 = parseReply(forty);
+  assert.equal(c4.kind, 'line');
+  assert.equal(charLen(c4.text), LINE_LIMIT);
+  assert.equal(c4.text, '字'.repeat(39) + '…');
+});
+
 // ---------------------------------------------------------------------------
 // truncateLine
 // ---------------------------------------------------------------------------
@@ -446,6 +475,11 @@ test('truncateLine: 无标点或标点在位置 0 → 硬截断加 …，总长 
   // 尾部空白在硬截断前 trimEnd，总长仍 ≤ limit
   const spaced = truncateLine('abc   ' + 'x'.repeat(20), 6);
   assert.equal(spaced, 'abc…');
+
+  // 截断点前是悬空逗号：去掉逗号再加 …，不出现「，…」
+  const dangling = truncateLine('字'.repeat(38) + '，' + '字'.repeat(20), 40);
+  assert.equal(dangling, '字'.repeat(38) + '…');
+  assert.equal(charLen(dangling), 39);
 });
 
 test('truncateLine: emoji 按码点计长', () => {
