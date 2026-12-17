@@ -454,6 +454,55 @@ test('POST /stop、GET /record、DELETE /record（含 busy 409）往返', async 
   assert.equal(after.json().record, null);
 });
 
+test('DELETE /record 默认先备份为 .cleared.json；backupOnClear=false 时直接删除', async () => {
+  const dir = path.join(TMP_HOME, 'nightcord-at-25', 'sessions');
+
+  // 默认开启备份
+  const { ctx, routes } = makeCtx();
+  const sidA = `route-clear-a-${Date.now()}`;
+  apply(ctx, {});
+  const turnRoute = routes.get('/nightcord-at-25/turn');
+  const recordRoute = routes.get('/nightcord-at-25/record');
+  const started = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId: sidA, text: '你好' } }));
+  assert.equal(started.statusCode, 202);
+  for (let i = 0; i < 100; i += 1) {
+    const r = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sidA}` }));
+    const t = r.json().record && r.json().record.turns.at(-1);
+    if (t && t.status !== 'running') break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const del = await callHandler(recordRoute, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sidA}` }));
+  assert.equal(del.statusCode, 200);
+  const body = del.json();
+  assert.equal(body.deleted, true);
+  assert.match(body.backup, new RegExp(`^${sidA}\\.\\d+\\.cleared\\.json$`));
+  assert.equal(fs.existsSync(path.join(dir, `${sidA}.json`)), false);
+  assert.ok(fs.readFileSync(path.join(dir, body.backup), 'utf8').includes('你好'));
+
+  // backupOnClear:false → 直接删除，不产生 .cleared 文件
+  const { ctx: ctx2, routes: routes2 } = makeCtx();
+  const sidB = `route-clear-b-${Date.now()}`;
+  apply(ctx2, { backupOnClear: false });
+  const turnRoute2 = routes2.get('/nightcord-at-25/turn');
+  const recordRoute2 = routes2.get('/nightcord-at-25/record');
+  const started2 = await callHandler(turnRoute2, makeReq({ method: 'POST', body: { sessionId: sidB, text: '你好' } }));
+  assert.equal(started2.statusCode, 202);
+  for (let i = 0; i < 100; i += 1) {
+    const r = await callHandler(recordRoute2, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sidB}` }));
+    const t = r.json().record && r.json().record.turns.at(-1);
+    if (t && t.status !== 'running') break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const del2 = await callHandler(recordRoute2, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sidB}` }));
+  assert.equal(del2.statusCode, 200);
+  assert.deepEqual(del2.json(), { deleted: true, backup: null });
+  assert.equal(fs.existsSync(path.join(dir, `${sidB}.json`)), false);
+  assert.equal(
+    fs.readdirSync(dir).some((n) => n.startsWith(`${sidB}.`) && n.endsWith('.cleared.json')),
+    false,
+  );
+});
+
 test('DELETE /record 在 turn 进行中返回 409 busy', async () => {
   let release;
   const gate = new Promise((resolve) => {

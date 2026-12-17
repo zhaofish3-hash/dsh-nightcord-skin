@@ -14,6 +14,9 @@
 - 第 3 轮仅在被点名或有待接话头时触发，候选 ≤2 人；整轮 90 s 上限、单次调用 20 s 超时、连续 2 次 / 累计 3 次失败中止。
 - 记录只存本机 `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`：原子写、损坏备份 `.corrupt`、崩溃恢复 `running → aborted(reload)`、
   实例指纹对账归档（空白会话复用不串记录）、每会话 300 轮软上限；每条台词记录 `ms` 与 `usage`。
+- **清空记录默认自动备份**：侧栏两步确认清空时，先把旧记录归档为同目录的 `<sessionId>.<时间戳>.cleared.json` 再删除（归档失败退回直接删除）；
+  设置项 `backupOnClear`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 关闭后清空即直接删除；
+  `DELETE /nightcord-at-25/record` 返回 `{ deleted, backup }`（`backup` 为归档文件名或 `null`）。
 - 传输：`GET /nightcord-at-25/events` SSE（hello / typing / line / care / turn / ping，15 s 保活）+ 连续失败回退 250 ms 轮询；
   `POST /turn`、`POST /stop`、`GET|DELETE /record`、`GET /config` 全部默认鉴权。
 - 设置项 `nightcordChat`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }` 即可关闭，
@@ -48,7 +51,7 @@
 
 - **R12**：夜聊室的模型调用直接走 `ctx.llm.stream`（声明 `purpose: 'nightcord-chat'`），不写入 DSH 会话日志 ——
   用量统计、审计、导出看不到这些调用；插件在每条记录里保留 `usage` 与耗时，可自行核对。
-- **串行延迟**：一轮 8–12 次串行调用，实测目标区间 10–30 s（取决于模型与 reasoning 档位；调用时压到最低 reasoning 档、`maxTokens: 160`）。
+- **串行延迟**：一轮 8–12 次串行调用，实测目标区间 10–30 s（取决于模型与 reasoning 档位；调用时压到最低 reasoning 档、`maxTokens: 320`）。
 - **D3 侧栏瑕疵**：`chat` 会话进入夜聊页后侧栏可能显示「未开始/无标题」或空白会话被复用，属宿主行为，不在插件管辖范围。
 - `[CARE]` 求助文案为通用建议（找信任的人 / 当地心理援助热线或专业机构），不含具体电话号码，避免地区不符或编造。
 - **R8 素材**：1.1.0 仅本机自用，`plugin/src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已在前端重做中移除，统一系统字体栈）；

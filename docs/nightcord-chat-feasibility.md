@@ -206,7 +206,7 @@
 ```
 
 - `raw` 仅在截断/解析改动原文时保留；`error` 为错误码字符串（如 `TIMEOUT` / `RATE_LIMIT` / `AUTH`）；`usage` 缺失字段填 `null`；`petLines` 本期恒为空，留给桌宠项目读取。
-- 页面菜单提供"清空记录"（删除该文件并重置界面）。
+- 页面菜单提供"清空记录"（两步确认；默认先把旧记录归档为 `<sessionId>.<时间戳>.cleared.json` 再删除并重置界面；`config.backupOnClear === false` 时直接删除）。
 
 ---
 

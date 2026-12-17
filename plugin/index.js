@@ -3,6 +3,7 @@
  *
  * 把宿主路由、模型调用、严格串行编排器与桌宠模型资源路由装配起来：
  *  - config.nightcordChat === false 关闭夜聊室；config.whiteMikuPet === false 关闭桌宠（两者默认开）。
+ *  - config.backupOnClear === false 关闭「清空记录时自动备份」（默认开，备份为 <sid>.<ts>.cleared.json）。
  *  - 两者都关 → 直接返回：零注册、零副作用。
  *  - 任何装配异常只 console.warn 并返回，不影响宿主启动与皮肤。
  *  - 卸载时注销路由、停止编排器、关闭全部 SSE 连接。
@@ -70,7 +71,7 @@ export function apply(ctx, config = {}) {
     }
     disposeRoutes = registerRoutes(ctx, {
       orchestrator,
-      config: { enabled: nightcordEnabled, petEnabled },
+      config: { enabled: nightcordEnabled, petEnabled, backupOnClear: cfg.backupOnClear !== false },
       store,
       hub,
     });

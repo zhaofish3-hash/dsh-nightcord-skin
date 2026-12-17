@@ -19,6 +19,7 @@ const {
   loadRecord,
   saveRecord,
   deleteRecord,
+  clearRecord,
   archiveRecord,
   newRecord,
   fingerprintOf,
@@ -198,6 +199,40 @@ test('loadRecord：activeTurnId 指定的运行中 turn 保留 running，其余�
   const plain = loadRecord(sid);
   assert.equal(plain.record.turns[1].status, 'aborted');
   assert.equal(plain.record.turns[1].reason, 'reload');
+});
+
+test('clearRecord：默认先归档为 <sid>.<ts>.cleared.json 再删除；backup:false 直接删除；不存在幂等', () => {
+  const sid = 'clear_backup_1';
+  const rec = newRecord(sid, null);
+  rec.turns.push(makeTurn('t1'));
+  saveRecord(rec);
+  const file = recordPath(sid);
+  const rawBefore = fs.readFileSync(file, 'utf8');
+  const dir = path.dirname(file);
+
+  const res = clearRecord(sid);
+  assert.equal(res.deleted, true);
+  assert.match(res.backup, new RegExp(`^${sid}\\.\\d+\\.cleared\\.json$`));
+  assert.equal(fs.existsSync(file), false);
+  assert.equal(fs.readFileSync(path.join(dir, res.backup), 'utf8'), rawBefore);
+
+  // 文件已不存在 → 幂等
+  assert.deepEqual(clearRecord(sid), { deleted: false, backup: null });
+
+  // backup:false → 直接删除，不产生 .cleared 文件
+  const sid2 = 'clear_nobackup_1';
+  const rec2 = newRecord(sid2, null);
+  rec2.turns.push(makeTurn('t1'));
+  saveRecord(rec2);
+  assert.deepEqual(clearRecord(sid2, { backup: false }), { deleted: true, backup: null });
+  assert.equal(fs.existsSync(recordPath(sid2)), false);
+  assert.equal(
+    fs.readdirSync(path.dirname(recordPath(sid2))).some((n) => n.startsWith(`${sid2}.`) && n.endsWith('.cleared.json')),
+    false,
+  );
+
+  // 非法 sessionId 仍抛 bad_session
+  assert.throws(() => clearRecord('../evil'), (e) => e.code === 'bad_session');
 });
 
 test('指纹计算 fingerprintOf', () => {

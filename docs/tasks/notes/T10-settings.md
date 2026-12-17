@@ -22,6 +22,13 @@
 ```
 
 关闭后：`/nightcord-at-25/*` 全部 404（宿主回退），客户端视为关闭 → 与 1.0.2 行为逐项一致（皮肤仍生效）。
+
+### 附：`backupOnClear`（2026-12-17 新增，默认开）
+
+- 语义：清空记录（`DELETE /nightcord-at-25/record`）时，先把旧记录归档为同目录 `<sessionId>.<时间戳>.cleared.json` 再删除；`backup:false`/`config: { backupOnClear: false }` 时直接删除（旧行为）。归档失败退回直接删除，保证清空本身成功。
+- 实现：`store.clearRecord(sessionId, { backup })`（返回 `{ deleted, backup }`）；`routes.js` 读取 `config.backupOnClear !== false`；`index.js` 把 `cfg.backupOnClear !== false` 传进 `registerRoutes`。
+- 响应：`200 { deleted: true, backup: "<sid>.<ts>.cleared.json" | null }`。
+- 覆盖用例：`tools/test_nightcord_store.mjs`（`clearRecord：默认先归档…`）、`tools/test_nightcord_routes.mjs`（`DELETE /record 默认先备份为 .cleared.json；backupOnClear=false 时直接删除`）。
 宿主支持 `config` 透传（`apply(ctx, config)` 第二参）；未引入 `@deepseek-ai/schemastery` 等新依赖，插件页暂无图形开关，属已知限制。
 
 ## 2. `NC.STRINGS` 最终键值表（`plugin/src/client/page.js`）

@@ -434,6 +434,7 @@ export function registerRoutes(ctx, deps) {
   const { orchestrator, config = {}, store, hub } = deps || {};
   const nightcordEnabled = config.enabled !== false;
   const petEnabled = config.petEnabled !== false;
+  const backupOnClear = config.backupOnClear !== false;
   const disposers = [];
 
   const reg = (route) => {
@@ -569,8 +570,13 @@ export function registerRoutes(ctx, deps) {
         if (orchestrator && typeof orchestrator.isRunning === 'function' && orchestrator.isRunning(sessionId)) {
           return json(res, 409, errorBody('busy', '该会话正在生成中'));
         }
+        // 清空默认自动备份（<sid>.<ts>.cleared.json）；config.backupOnClear === false 时直接删除
+        if (typeof store.clearRecord === 'function') {
+          const result = store.clearRecord(sessionId, { backup: backupOnClear }) || {};
+          return json(res, 200, { deleted: !!result.deleted, backup: result.backup || null });
+        }
         const deleted = !!store.deleteRecord(sessionId);
-        return json(res, 200, { deleted });
+        return json(res, 200, { deleted, backup: null });
       }
       return json(res, 405, errorBody('method_not_allowed', '仅支持 GET / DELETE'));
     }),

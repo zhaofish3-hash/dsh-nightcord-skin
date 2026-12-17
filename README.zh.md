@@ -74,10 +74,11 @@ npm install dsh-skin-nightcord-at-25
 插件包 `plugin/` 1.1.0 起新增「夜聊室」：在 **`chat` 预设**的会话里自动把主面板切到夜聊页，四位角色（宵崎奏 / 朝比奈真冬 / 东云绘名 / 晓山瑞希）
 围绕你发的一句话严格串行生成 2–3 轮台词（单句 ≤40 字，每人每轮最多一句）。
 
-- **会调用模型**：每次台词调用一次 `ctx.llm.stream`（`purpose: 'nightcord-chat'`，压到最低 reasoning 档，`maxTokens: 160`），
+- **会调用模型**：每次台词调用一次 `ctx.llm.stream`（`purpose: 'nightcord-chat'`，压到最低 reasoning 档，`maxTokens: 320`），
   使用你在 DSH 里配置的当前模型，会消耗模型额度；一轮 8–12 次串行调用，目标延迟 10–30 s。
 - **记录只存本机**：`<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`（默认 `~/.dsh/nightcord-at-25/`），
-  可在侧栏两步确认清空；不写 DSH 会话日志（用量/审计/导出看不到这些调用，记录里保留 `usage` 与耗时）。
+  可在侧栏两步确认清空；**清空时会先把旧记录备份为同目录的 `<sessionId>.<时间戳>.cleared.json` 再删除**（默认开启；不需要可在
+  `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 关闭，关闭后清空即直接删除）；不写 DSH 会话日志（用量/审计/导出看不到这些调用，记录里保留 `usage` 与耗时）。
 - **除模型调用外不联网**：无遥测、无远程资源；页面样式与头像全部内联在 `client.js` 里（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 - **情绪危机保护**：用户流露出真实危机时角色会跳出扮演给出关心（`[CARE]`），页面追加固定的通用求助建议（不含具体电话号码）。
 - **关闭方式**：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，

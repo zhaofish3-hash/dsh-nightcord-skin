@@ -16,8 +16,8 @@
 
 在 `chat` 预设的会话里自动把主面板切到夜聊页：四位角色（宵崎奏 / 朝比奈真冬 / 东云绘名 / 晓山瑞希）围绕你的一句话
 严格串行生成 2–3 轮台词（单句 ≤40 字）。会调用你在 DSH 里配置的当前模型（每条台词一次 `ctx.llm.stream`，`purpose: 'nightcord-chat'`，
-压到最低 reasoning 档，`maxTokens: 160`，一轮 8–12 次串行调用，目标延迟 10–30 s，消耗模型额度）；记录只存本机
-`<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`，可在侧栏两步确认清空；模型调用不写入 DSH 会话日志（记录里保留 `usage` 与耗时）。
+压到最低 reasoning 档，`maxTokens: 320`，一轮 8–12 次串行调用，目标延迟 10–30 s，消耗模型额度）；记录只存本机
+`<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`，可在侧栏两步确认清空；清空时默认先把旧记录备份为同目录的 `<sessionId>.<时间戳>.cleared.json` 再删除（设置项 `backupOnClear`，默认开；`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 可关闭，关闭后清空即直接删除）；模型调用不写入 DSH 会话日志（记录里保留 `usage` 与耗时）。
 
 关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，皮肤与 1.0.2 一致。
 除模型调用外不联网、无遥测；页面样式、4 张头像与频道图标全部内联在 `client.js`（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。

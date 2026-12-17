@@ -212,6 +212,37 @@ export function saveRecord(record) {
 }
 
 /**
+ * 清空记录（默认开启自动备份）：先把原文件归档为 <sessionId>.<时间戳>.cleared.json，再删除原文件；
+ * backup=false 时直接删除（与旧行为一致）。归档失败（如文件被占用）退回直接删除，保证清空本身成功。
+ * 文件不存在返回 { deleted: false, backup: null }（幂等）。
+ * @param {string} sessionId
+ * @param {{ backup?: boolean }} [options]
+ * @returns {{ deleted: boolean, backup: string | null }} backup 为归档文件名（不含目录）
+ */
+export function clearRecord(sessionId, options = {}) {
+  const file = recordPath(sessionId);
+  const backup = !(options && options.backup === false);
+  if (!fs.existsSync(file)) return { deleted: false, backup: null };
+  if (backup) {
+    const dest = path.join(sessionsDir(), `${sessionId}.${Date.now()}.cleared.json`);
+    try {
+      renameWithRetry(file, dest);
+      return { deleted: true, backup: path.basename(dest) };
+    } catch {
+      // 归档失败 → 退回直接删除
+    }
+  }
+  let deleted = false;
+  try {
+    fs.unlinkSync(file);
+    deleted = true;
+  } catch (err) {
+    if (!err || err.code !== 'ENOENT') throw err;
+  }
+  return { deleted, backup: null };
+}
+
+/**
  * 删除记录文件。存在并删除返回 true，否则 false（幂等）。
  * @param {string} sessionId
  * @returns {boolean}

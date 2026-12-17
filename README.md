@@ -88,10 +88,12 @@ Starting with 1.1.0 the `plugin/` bundle adds the Nightcord chat room: in sessio
 switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) reply to your message in 2–3 strictly serial rounds
 (≤40 characters per line, at most one line per character per round).
 
-- **Calls the model**: one `ctx.llm.stream` call per line (`purpose: 'nightcord-chat'`, lowest reasoning effort, `maxTokens: 160`)
+- **Calls the model**: one `ctx.llm.stream` call per line (`purpose: 'nightcord-chat'`, lowest reasoning effort, `maxTokens: 320`)
   using the model currently configured in DSH; it consumes model quota. 8–12 serial calls per turn, target latency 10–30 s.
 - **Records stay local**: `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json` (default `~/.dsh/nightcord-at-25/`), clearable from
-  the sidebar with a two-step confirm. Calls bypass the DSH session log (usage/audit/export do not see them; each recorded line keeps `usage` and `ms`).
+  the sidebar with a two-step confirm. **Clearing archives the old record first** to `<sessionId>.<timestamp>.cleared.json` in the same
+  folder before deleting it (default on; turn it off with `config: { backupOnClear: false }` on the `nightcord-at-25` row in
+  `cordis.patch.yml`). Calls bypass the DSH session log (usage/audit/export do not see them; each recorded line keeps `usage` and `ms`).
 - **No network beyond the model call**: no telemetry, no remote assets; page CSS, avatars and fonts are inlined into `client.js`
   (123 KB added, 300 KB budget; no embedded fonts — system font stack).
 - **Crisis care**: if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
