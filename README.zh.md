@@ -84,6 +84,7 @@ npm install dsh-skin-nightcord-at-25
 - **关闭方式**：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，
   皮肤行为与 1.0.2 一致。夜聊页的「返回普通对话」可随时回到原生会话页；回到原生页后，右上角会出现「进入夜聊室」悬浮按钮可再进入（空白会话也显示）。
 - **桌宠空位**：页面保留 `#nc-pet-slot` 稳定挂载点与记录字段 `petLines`（本期恒为空），供后续白ミク桌宠项目接入。
+- **网名与在线开关（1.2.0-dev 阶段一）**：消息头显示网名 K / 雪 / enana / Amia；点击侧栏成员可切换上线/下线（全局 `localStorage['nightcord-at-25:online']`，默认全在线；离线者不参与轮次）；用户消息头默认取 DSH 登录账号，可用 `localStorage['nightcord-at-25:user']`（`{ name, avatar }`）覆盖。规划见 `docs/v1.2-miku-agent-plan.md`。
 - **素材声明（R8）**：1.1.0 仅本机自用；4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已在前端重做中移除，改系统字体栈），
   公开发布前必须替换为自绘/占位头像（见 `plugin/src/client/assets/README.md`）。
 - **角色台词由模型生成**，不代表官方设定；夜聊室为同人二创功能，与官方无关。

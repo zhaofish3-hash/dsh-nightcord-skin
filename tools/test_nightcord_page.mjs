@@ -153,10 +153,21 @@ function createEnv() {
   const timers = new Map();
   let nextTimer = 1;
 
+  const storageMap = new Map();
+  const localStorage = {
+    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+    setItem: (k, v) => {
+      storageMap.set(String(k), String(v));
+    },
+    removeItem: (k) => {
+      storageMap.delete(String(k));
+    },
+  };
   const sandbox = {
     NC: {},
     document,
     console,
+    localStorage,
     setTimeout: (fn, ms) => {
       const id = nextTimer++;
       timers.set(id, { fn, ms });
@@ -193,7 +204,7 @@ function createEnv() {
     for (const [, t] of pending) t.fn();
   };
 
-  return { NC: sandbox.NC, document, container, page, calls, $, $$, input, fireTimers, timers };
+  return { NC: sandbox.NC, document, container, page, calls, $, $$, input, fireTimers, timers, storageMap };
 }
 
 function enterText(env, text) {
@@ -377,7 +388,7 @@ test('setTyping：显示含角色名的正在输入；null 隐藏', () => {
   const typing = env.$('.nc-typing');
   assert.ok(typing);
   assert.equal(typing.hidden, false);
-  assert.ok(typing.querySelector('.nc-typing-text').textContent.includes('东云绘名'));
+  assert.ok(typing.querySelector('.nc-typing-text').textContent.includes('enana'));
   env.page.setTyping(null);
   assert.equal(typing.hidden, true);
 });
@@ -489,7 +500,7 @@ test('T10 文案：STRINGS 键齐全、无占位残留、无具体电话号码',
     'channelTitle', 'channelSub', 'placeholder', 'placeholderBusy', 'send', 'stop', 'back',
     'clear', 'clearConfirm', 'busyClear', 'empty', 'typing', 'care',
     'errTimeout', 'errAuth', 'errQuota', 'errNetwork', 'errNoModel', 'errGeneric',
-    'quiet', 'retryHint',
+    'quiet', 'retryHint', 'noOnline',
   ];
   for (const key of required) {
     assert.equal(typeof table[key], 'string', `缺少 STRINGS.${key}`);
@@ -506,4 +517,125 @@ test('T10 文案：STRINGS 键齐全、无占位残留、无具体电话号码',
   }
   assert.ok(table.care.includes('你不是一个人'));
   assert.equal(table.typing.includes('{name}'), true);
+});
+
+
+/* ---------------- 网名显示 / 在线开关 / 用户资料（v1.2 阶段一） ---------------- */
+
+test('消息头显示角色网名（K / 雪 / enana / Amia），侧栏保留中文名', () => {
+  const env = createEnv();
+  env.page.render({
+    v: 1,
+    sessionId: 's1',
+    turns: [
+      {
+        id: 't1',
+        status: 'done',
+        user: { text: '大家好', at: '2026-12-17T10:00:00.000Z' },
+        rounds: [
+          {
+            n: 1,
+            order: ['kanade', 'mafuyu', 'ena', 'mizuki'],
+            lines: [
+              { speaker: 'kanade', style: 'x', pass: false, care: false, text: '嗯。', raw: null, ms: 1, error: null, usage: null },
+              { speaker: 'mafuyu', style: 'x', pass: false, care: false, text: '你好。', raw: null, ms: 1, error: null, usage: null },
+              { speaker: 'ena', style: 'x', pass: false, care: false, text: '哈？', raw: null, ms: 1, error: null, usage: null },
+              { speaker: 'mizuki', style: 'x', pass: false, care: false, text: '在呢～', raw: null, ms: 1, error: null, usage: null },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const names = env.$$('.nc-msg-name').map((n) => n.textContent);
+  assert.deepEqual(names, ['你', 'K', '雪', 'enana', 'Amia']);
+  // 侧栏成员仍是中文名
+  assert.deepEqual(
+    env.$$('.nc-member-name').map((n) => n.textContent),
+    ['宵崎奏', '朝比奈真冬', '东云绘名', '晓山瑞希'],
+  );
+});
+
+test('侧栏点击成员切换在线：class/aria/localStorage 更新，onSend 带上 online 列表', () => {
+  const env = createEnv();
+  const items = env.$$('.nc-member');
+  assert.equal(items.length, 4);
+  // 默认全在线
+  assert.deepEqual(Array.from(env.page.getOnline()), ['kanade', 'mafuyu', 'ena', 'mizuki']);
+  assert.equal(items[2].getAttribute('aria-pressed'), 'true');
+
+  // 点击绘名 → 下线
+  items[2].dispatch('click', {});
+  assert.deepEqual(Array.from(env.page.getOnline()), ['kanade', 'mafuyu', 'mizuki']);
+  assert.ok(String(items[2].className).includes('nc-member-offline'));
+  assert.equal(items[2].getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(JSON.parse(env.storageMap.get('nightcord-at-25:online')), ['kanade', 'mafuyu', 'mizuki']);
+
+  // 发送时 onSend 第二个参数带在线列表
+  const sent = [];
+  const env2 = createEnv();
+  env2.page.destroy();
+  const container2 = env2.document.createElement('div');
+  const page2 = env2.NC.page.create(container2, { onSend: (t, online) => sent.push({ t, online }) });
+  const items2 = container2.querySelectorAll('.nc-member');
+  items2[0].dispatch('click', {}); // 奏下线
+  const input2 = container2.querySelector('#nc-input');
+  input2.value = '在吗';
+  input2.dispatch('keydown', { key: 'Enter', keyCode: 13, shiftKey: false });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].t, '在吗');
+  assert.deepEqual(Array.from(sent[0].online), ['mafuyu', 'ena', 'mizuki']);
+  page2.destroy();
+
+  // 全部下线 → 不发送，显示提示横幅（先清掉上一步写入的在线状态）
+  const sent3 = [];
+  env2.storageMap.delete('nightcord-at-25:online');
+  const container3 = env2.document.createElement('div');
+  const page3 = env2.NC.page.create(container3, { onSend: (t, online) => sent3.push({ t, online }) });
+  for (const it of container3.querySelectorAll('.nc-member')) it.dispatch('click', {});
+  const input3 = container3.querySelector('#nc-input');
+  input3.value = '有人吗';
+  input3.dispatch('keydown', { key: 'Enter', keyCode: 13, shiftKey: false });
+  assert.equal(sent3.length, 0);
+  const banner = container3.querySelector('.nc-banner');
+  assert.equal(banner.hidden, false);
+  assert.ok(banner.textContent.includes('至少让一个人在线上'));
+  page3.destroy();
+});
+
+test('在线状态从 localStorage 恢复；非法值回退全在线', () => {
+  const env = createEnv();
+  env.page.setOnline(['ena', 'mizuki']);
+  env.page.destroy();
+
+  // 重新创建：读取持久化值
+  const c2 = env.document.createElement('div');
+  const p2 = env.NC.page.create(c2, {});
+  assert.deepEqual(Array.from(p2.getOnline()), ['ena', 'mizuki']);
+  assert.ok(String(c2.querySelectorAll('.nc-member')[0].className).includes('nc-member-offline'));
+  p2.destroy();
+
+  // 非法 JSON → 全员在线
+  env.storageMap.set('nightcord-at-25:online', '{broken');
+  const c3 = env.document.createElement('div');
+  const p3 = env.NC.page.create(c3, {});
+  assert.deepEqual(Array.from(p3.getOnline()), ['kanade', 'mafuyu', 'ena', 'mizuki']);
+  p3.destroy();
+});
+
+test('setUserProfile：改用户名与头像（用户消息头名字跟随）', () => {
+  const env = createEnv();
+  env.page.render({
+    v: 1,
+    sessionId: 's1',
+    turns: [{ id: 't1', status: 'done', user: { text: '你好', at: '2026-12-17T10:00:00.000Z' }, rounds: [] }],
+  });
+  env.page.setUserProfile({ name: '阿星', avatar: 'https://example.invalid/a.png' });
+  assert.equal(env.$$('.nc-msg-name')[0].textContent, '阿星');
+  const imgs = env.$$('.nc-avatar').filter((n) => n.tagName === 'IMG');
+  assert.equal(imgs.length, 1);
+  assert.equal(imgs[0].src, 'https://example.invalid/a.png');
+  // 再改名字，已渲染的用户消息头同步更新
+  env.page.setUserProfile({ name: '小星' });
+  assert.equal(env.$$('.nc-msg-name')[0].textContent, '小星');
 });

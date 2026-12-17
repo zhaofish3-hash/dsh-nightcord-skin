@@ -102,6 +102,7 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
   route or panel is registered, no request is sent, and the skin behaves exactly like 1.0.2. The "back to conversation" button in
   the chat room returns to the native session page at any time; once there, chat-preset sessions show a floating "Enter chat room" button
   (top-right) to re-enter.
+- **Handles & online toggle (1.2.0-dev phase 1)**: message headers show handles K / 雪 / enana / Amia; click a sidebar member to toggle online/offline (global `localStorage['nightcord-at-25:online']`, default all online; offline members skip all rounds); the user's header defaults to the DSH account profile and can be overridden via `localStorage['nightcord-at-25:user']` (`{ name, avatar }`). See `docs/v1.2-miku-agent-plan.md`.
 - **Pet slot**: the page keeps a stable `#nc-pet-slot` mount point and a `petLines` record field (always empty in this release)
   for the upcoming Hatsune Miku pet project.
 - **Asset notice (R8)**: 1.1.0 is for local use only; the four avatars are cropped from official assets embedded in `discord-clone.html`

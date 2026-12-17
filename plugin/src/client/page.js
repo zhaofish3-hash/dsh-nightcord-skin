@@ -9,10 +9,10 @@
   'use strict';
 
   NC.CHARACTERS = [
-    { id: 'kanade', name: '宵崎奏', avatar: 'kanade' },
-    { id: 'mafuyu', name: '朝比奈真冬', avatar: 'mafuyu' },
-    { id: 'ena', name: '东云绘名', avatar: 'ena' },
-    { id: 'mizuki', name: '晓山瑞希', avatar: 'mizuki' }
+    { id: 'kanade', name: '宵崎奏', handle: 'K', avatar: 'kanade' },
+    { id: 'mafuyu', name: '朝比奈真冬', handle: '雪', avatar: 'mafuyu' },
+    { id: 'ena', name: '东云绘名', handle: 'enana', avatar: 'ena' },
+    { id: 'mizuki', name: '晓山瑞希', handle: 'Amia', avatar: 'mizuki' }
   ];
 
   var DEFAULT_STRINGS = {
@@ -39,7 +39,8 @@
     retryHint: '再发一次试试',
     /* 重做版新增：行式用户消息需要昵称与「今天」时间前缀 */
     userName: '你',
-    today: '今天'
+    today: '今天',
+    noOnline: '至少让一个人在线上'
   };
 
   NC.STRINGS = Object.assign({}, DEFAULT_STRINGS);
@@ -120,6 +121,7 @@
       var destroyed = false;
       var listeners = [];
       var userAvatarNodes = [];
+      var userNameNodes = [];
       var state = {
         busy: false,
         enabled: true,
@@ -131,8 +133,46 @@
         shownCare: {},
         turnTimes: {},
         renderedUserCount: 0,
-        userAvatar: ''
+        userAvatar: '',
+        userName: '',
+        online: []
       };
+
+      /* ---------------- 在线成员（侧栏开关，全局共用 localStorage） ---------------- */
+      var ONLINE_KEY = 'nightcord-at-25:online';
+      var ALL_IDS = NC.CHARACTERS.map(function (c) { return c.id; });
+      function onlineStorage() {
+        try {
+          if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+        } catch (e) { /* ignore */ }
+        return null;
+      }
+      function normalizeOnline(list) {
+        var out = [];
+        for (var i = 0; i < ALL_IDS.length; i += 1) {
+          if (list && list.indexOf(ALL_IDS[i]) >= 0) out.push(ALL_IDS[i]);
+        }
+        return out;
+      }
+      function loadOnline() {
+        var st = onlineStorage();
+        if (!st) return ALL_IDS.slice();
+        try {
+          var raw = st.getItem(ONLINE_KEY);
+          if (!raw) return ALL_IDS.slice();
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return ALL_IDS.slice();
+          return normalizeOnline(parsed);
+        } catch (e) {
+          return ALL_IDS.slice();
+        }
+      }
+      function saveOnline() {
+        var st = onlineStorage();
+        if (!st) return;
+        try { st.setItem(ONLINE_KEY, JSON.stringify(state.online)); } catch (e) { /* ignore */ }
+      }
+      state.online = loadOnline();
 
       function on(target, type, fn) {
         target.addEventListener(type, fn);
@@ -192,13 +232,52 @@
       sidebar.appendChild(channel);
 
       var members = make('ul', 'nc-members');
+      var memberNodes = {};
+      function syncMemberNodes() {
+        for (var i = 0; i < NC.CHARACTERS.length; i += 1) {
+          var c = NC.CHARACTERS[i];
+          var node = memberNodes[c.id];
+          if (!node) continue;
+          var on = state.online.indexOf(c.id) >= 0;
+          node.className = 'nc-member' + (on ? '' : ' nc-member-offline');
+          node.setAttribute('aria-pressed', on ? 'true' : 'false');
+          node.setAttribute('title', on ? '在线（点击下线）' : '离线（点击上线）');
+        }
+      }
+      function setOnline(ids) {
+        state.online = normalizeOnline(ids);
+        saveOnline();
+        syncMemberNodes();
+        return state.online.slice();
+      }
       NC.CHARACTERS.forEach(function (character) {
         var item = make('li', 'nc-member');
         item.setAttribute('data-nc-member', character.id);
+        item.setAttribute('role', 'button');
+        item.setAttribute('tabindex', '0');
         item.appendChild(buildAvatar(character.avatar || character.id));
         item.appendChild(make('span', 'nc-member-name', character.name));
+        on(item, 'click', function () {
+          var next = state.online.slice();
+          var idx = next.indexOf(character.id);
+          if (idx >= 0) next.splice(idx, 1);
+          else next.push(character.id);
+          setOnline(next);
+        });
+        on(item, 'keydown', function (event) {
+          if (event && (event.key === 'Enter' || event.key === ' ')) {
+            if (typeof event.preventDefault === 'function') event.preventDefault();
+            var next = state.online.slice();
+            var idx = next.indexOf(character.id);
+            if (idx >= 0) next.splice(idx, 1);
+            else next.push(character.id);
+            setOnline(next);
+          }
+        });
+        memberNodes[character.id] = item;
         members.appendChild(item);
       });
+      syncMemberNodes();
       sidebar.appendChild(members);
 
       var clearBtn = make('button', 'nc-clear', str('clear'));
@@ -314,7 +393,9 @@
         row.appendChild(buildAvatar(isUser ? 'user' : (character ? (character.avatar || character.id) : role)));
         var body = make('div', 'nc-msg-body');
         var head = make('div', 'nc-msg-head');
-        head.appendChild(make('span', 'nc-msg-name', isUser ? str('userName') : (character ? character.name : role)));
+        var nameNode = make('span', 'nc-msg-name', isUser ? (state.userName || str('userName')) : (character ? (character.handle || character.name) : role));
+        if (isUser) userNameNodes.push(nameNode);
+        head.appendChild(nameNode);
         var ts = formatTime(time);
         if (ts) head.appendChild(make('span', 'nc-msg-time', ts));
         body.appendChild(head);
@@ -369,7 +450,7 @@
         var id = String(speakerId);
         state.typing = id;
         var character = CHAR_BY_ID[id];
-        var name = character ? character.name : id;
+        var name = character ? (character.handle || character.name) : id;
         typingText.textContent = str('typing').replace(/\{name\}/g, name);
         typingEl.setAttribute('data-nc-speaker', id);
         typingEl.hidden = false;
@@ -448,6 +529,7 @@
 
         messages.textContent = '';
         userAvatarNodes.length = 0;
+        userNameNodes.length = 0;
         state.shownCare = {};
         state.turnTimes = {};
 
@@ -504,7 +586,7 @@
         return true;
       }
 
-      /* 后续接 DSH 登录用户头像：把已渲染的用户头像占位换成真图（本期恒为占位） */
+      /* 用户头像/名字（默认由触发层注入 DSH 账号资料或本地覆盖）：把已渲染的用户头像占位换成真图 */
       function setUserAvatar(src) {
         if (destroyed) return;
         state.userAvatar = src ? String(src) : '';
@@ -516,6 +598,17 @@
           if (!parent) continue;
           parent.insertBefore(buildAvatar('user'), old);
           old.remove();
+        }
+      }
+
+      /** 设置用户在夜聊页显示的名字与头像（{ name, avatar }，任一可省略） */
+      function setUserProfile(profile) {
+        if (destroyed) return;
+        var p = profile || {};
+        if (p.name !== undefined && p.name !== null) state.userName = String(p.name);
+        if (p.avatar !== undefined) setUserAvatar(p.avatar);
+        for (var i = 0; i < userNameNodes.length; i += 1) {
+          userNameNodes[i].textContent = state.userName || str('userName');
         }
       }
 
@@ -534,7 +627,11 @@
         if (destroyed || state.busy || !state.enabled) return;
         var text = String(input.value === null || input.value === undefined ? '' : input.value).trim();
         if (!text) return;
-        if (typeof h.onSend === 'function') h.onSend(text);
+        if (state.online.length === 0) {
+          setBanner(str('noOnline'));
+          return;
+        }
+        if (typeof h.onSend === 'function') h.onSend(text, state.online.slice());
         input.value = '';
         autoResize();
         state.busy = true;
@@ -644,6 +741,7 @@
         state.shownCare = {};
         state.turnTimes = {};
         userAvatarNodes.length = 0;
+        userNameNodes.length = 0;
         if (typingEl.parentElement) typingEl.remove();
         if (root.parentElement) root.remove();
         messages.textContent = '';
@@ -662,6 +760,9 @@
         setBanner: setBanner,
         setEnabled: setEnabled,
         setUserAvatar: setUserAvatar,
+        setUserProfile: setUserProfile,
+        getOnline: function () { return state.online.slice(); },
+        setOnline: setOnline,
         destroy: destroy
       };
     }

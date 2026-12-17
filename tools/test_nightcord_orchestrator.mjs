@@ -620,6 +620,53 @@ test('currentTurnId：空闲 null，运行中返回 turnId，结束后回到 nul
   assert.equal(h.orch.currentTurnId(s), null);
 });
 
+test('online：只让在线成员发言（顺序与记录只含在线者），两人都发言则不触发第 3 轮', async () => {
+  const h = createHarness({ rng: makeRng(7) });
+  const s = 's-online-two';
+  h.orch.startTurn({ sessionId: s, text: '你好', online: ['kanade', 'ena'] });
+  await waitDone(h.orch, s);
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'done');
+  assert.deepEqual(turn.rounds.map((r) => r.n), [1, 2]);
+  for (const r of turn.rounds) {
+    assert.deepEqual([...r.order].sort(), ['ena', 'kanade']);
+    assert.equal(r.lines.length, 2);
+  }
+  assert.ok(h.calls.every((c) => ['kanade', 'ena'].includes(c.characterId)));
+});
+
+test('online：空数组/非数组 → bad_request；未知 id 被忽略；单人在线只跑 2 轮', async () => {
+  const h = createHarness();
+  assert.throws(() => h.orch.startTurn({ sessionId: 's-online-bad', text: 'hi', online: [] }), (e) => e.code === 'bad_request');
+  assert.throws(() => h.orch.startTurn({ sessionId: 's-online-bad', text: 'hi', online: 'kanade' }), (e) => e.code === 'bad_request');
+  const s = 's-online-unknown';
+  h.orch.startTurn({ sessionId: s, text: 'hi', online: ['kanade', 'nobody'] });
+  await waitDone(h.orch, s);
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'done');
+  assert.ok(turn.rounds.every((r) => r.order.join(',') === 'kanade'));
+  assert.ok(h.calls.every((c) => c.characterId === 'kanade'));
+  assert.equal(turn.rounds.length, 2, '单人只跑 Round 1/2，不触发第 3 轮');
+});
+
+test('online：三人在线且 Round 2 两人 PASS → 触发第 3 轮且候选只从在线者里选', async () => {
+  const h = createHarness({
+    rng: makeRng(11),
+    handler: async ({ characterId }) => ({ text: characterId === 'kanade' ? '嗯。' : '[PASS]', usage: null }),
+  });
+  const s = 's-online-three';
+  h.orch.startTurn({ sessionId: s, text: '……', online: ['kanade', 'ena', 'mizuki'] });
+  await waitDone(h.orch, s);
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(turn.status, 'done');
+  const r3 = turn.rounds.find((r) => r.n === 3);
+  assert.ok(r3, '应触发第 3 轮');
+  assert.ok(r3.order.length >= 1 && r3.order.length <= 2);
+  assert.ok(r3.order.every((id) => ['kanade', 'ena', 'mizuki'].includes(id)));
+  assert.ok(turn.rounds.every((r) => r.order.every((id) => id !== 'mafuyu')));
+  assert.equal(turn.rounds.some((r) => r.n === 4), false);
+});
+
 // stopTurn / dispose
 // ---------------------------------------------------------------------------
 

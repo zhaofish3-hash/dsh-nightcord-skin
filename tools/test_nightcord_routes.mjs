@@ -454,6 +454,33 @@ test('POST /stop、GET /record、DELETE /record（含 busy 409）往返', async 
   assert.equal(after.json().record, null);
 });
 
+test('POST /turn 接受 online 数组并只让在线成员发言；空数组/非数组 400', async () => {
+  const { ctx, routes } = makeCtx();
+  apply(ctx, {});
+  const turnRoute = routes.get('/nightcord-at-25/turn');
+  const recordRoute = routes.get('/nightcord-at-25/record');
+  const sid = `route-online-${Date.now()}`;
+
+  const bad1 = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId: sid, text: 'hi', online: [] } }));
+  assert.equal(bad1.statusCode, 400);
+  const bad2 = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId: sid, text: 'hi', online: 'kanade' } }));
+  assert.equal(bad2.statusCode, 400);
+
+  const ok = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId: sid, text: 'hi', online: ['kanade', 'mizuki'] } }));
+  assert.equal(ok.statusCode, 202);
+  for (let i = 0; i < 150; i += 1) {
+    const r = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sid}` }));
+    const t = r.json().record && r.json().record.turns.at(-1);
+    if (t && t.status !== 'running') break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const got = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sid}` }));
+  const turn = got.json().record.turns.at(-1);
+  assert.equal(turn.status, 'done');
+  assert.ok(turn.rounds.length >= 2);
+  for (const r of turn.rounds) assert.deepEqual([...r.order].sort(), ['kanade', 'mizuki']);
+});
+
 test('DELETE /record 默认先备份为 .cleared.json；backupOnClear=false 时直接删除', async () => {
   const dir = path.join(TMP_HOME, 'nightcord-at-25', 'sessions');
 

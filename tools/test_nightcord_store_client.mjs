@@ -435,6 +435,41 @@ test('send：首次附带 fingerprint；202 → setTurn running 并拉 record re
   assert.equal('fingerprint' in turnReqs[1].body, false);
 });
 
+test('send：带 online 选项时请求体带 online 数组；不传则不带该字段', async () => {
+  const runningRecord = {
+    v: 1, sessionId: 's1', updatedAt: 'y',
+    turns: [{ id: 't1', status: 'running', reason: null, user: { text: '在吗', at: 'x' }, rounds: [] }],
+  };
+  const makeEnvWithTurn = () => {
+    let sent = false;
+    return makeEnv({
+      handler: (req) => {
+        if (req.url.includes('/turn')) {
+          sent = true;
+          return jsonRes(202, { turnId: 't1', status: 'running' });
+        }
+        if (req.url.includes('/record') && req.method === 'GET') return jsonRes(200, { record: sent ? runningRecord : null });
+        return undefined;
+      },
+    });
+  };
+  const envA = makeEnvWithTurn();
+  envA.client.attach({ sessionId: 's1' });
+  await flushMicro();
+  await envA.client.send('在吗', { online: ['kanade', 'ena'] });
+  await flushMicro();
+  const reqA = envA.requests.find((r) => r.url.includes('/turn'));
+  assert.deepEqual(Array.from(reqA.body.online), ['kanade', 'ena']);
+
+  const envB = makeEnvWithTurn();
+  envB.client.attach({ sessionId: 's1' });
+  await flushMicro();
+  await envB.client.send('在吗');
+  await flushMicro();
+  const reqB = envB.requests.find((r) => r.url.includes('/turn'));
+  assert.equal('online' in reqB.body, false);
+});
+
 test('send：409 保持 busy；503 → errNoModel 且 busy=false；400 → errGeneric；网络异常 → errNetwork', async () => {
   // 409
   const env409 = makeEnv({

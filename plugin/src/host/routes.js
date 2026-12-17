@@ -484,12 +484,15 @@ export function registerRoutes(ctx, deps) {
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return json(res, 400, errorBody('bad_request', '请求体必须是 JSON 对象'));
       }
-      const { sessionId, text, fingerprint } = body;
+      const { sessionId, text, fingerprint, online } = body;
       if (!store.validateSessionId(sessionId)) {
         return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
       }
       if (typeof text !== 'string' || !text.trim()) {
         return json(res, 400, errorBody('bad_request', 'text 不能为空'));
+      }
+      if (online !== undefined && online !== null && !Array.isArray(online)) {
+        return json(res, 400, errorBody('bad_request', 'online 必须是角色 id 数组'));
       }
       if (!resolveModel(ctx, config)) {
         return json(res, 503, errorBody('no_model', '未配置模型'));
@@ -512,7 +515,7 @@ export function registerRoutes(ctx, deps) {
       }
 
       try {
-        const { turnId } = orchestrator.startTurn({ sessionId, text, fingerprint: fp });
+        const { turnId } = orchestrator.startTurn({ sessionId, text, fingerprint: fp, online });
         json(res, 202, { turnId, status: 'running' });
       } catch (err) {
         const code = err && err.code;

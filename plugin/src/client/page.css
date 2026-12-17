@@ -151,6 +151,20 @@
   color: var(--nc-label);
 }
 
+.nc-root .nc-member {
+  cursor: pointer;
+  user-select: none;
+}
+
+.nc-root .nc-member-offline {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.nc-root .nc-member-offline .nc-member-name {
+  text-decoration: line-through;
+}
+
 .nc-root .nc-member-name {
   font-size: 15px;
   line-height: 32px;

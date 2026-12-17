@@ -542,12 +542,14 @@
 
   /* ---------------- 动作 ---------------- */
 
-  function send(text) {
+  function send(text, opts) {
     var clean = String(text === null || text === undefined ? '' : text).trim();
     if (!clean || busy || !attached || !sessionId) return Promise.resolve();
     var myGen = generation;
     busy = true;
     var body = { sessionId: sessionId, text: clean };
+    // 在线成员（侧栏开关）：仅当调用方传入数组时带上；不传 = 服务端按全员在线处理
+    if (opts && Array.isArray(opts.online)) body.online = opts.online.slice();
     if (recordWasEmpty) {
       body.fingerprint = { firstUserText: clean, sessionCreatedAt: null };
       recordWasEmpty = false;

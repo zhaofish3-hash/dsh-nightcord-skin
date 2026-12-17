@@ -334,6 +334,73 @@ function ncStart(scope, require, isDisposed) {
     }
   };
 
+  /* ---------------- 用户头像 / 名字 ---------------- */
+
+  const USER_KEY = 'nightcord-at-25:user';
+  let accountProfile = null; // { name, avatar } 来自 DSH 登录账号（best effort）
+  let lastPage = null;
+
+  function readUserOverride() {
+    try {
+      const raw = window.localStorage.getItem(USER_KEY);
+      if (!raw) return {};
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return {};
+      return {
+        name: typeof obj.name === 'string' ? obj.name : '',
+        avatar: typeof obj.avatar === 'string' ? obj.avatar : '',
+      };
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function applyUserProfile(page) {
+    if (!page || typeof page.setUserProfile !== 'function') return;
+    lastPage = page;
+    try {
+      const ov = readUserOverride();
+      const acct = accountProfile || {};
+      const name = ov.name || acct.name || '';
+      const avatar = ov.avatar || acct.avatar || '';
+      page.setUserProfile({ name: name || undefined, avatar: avatar || '' });
+    } catch (error) {
+      // 用户资料失败不影响夜聊
+    }
+  }
+
+  function loadAccountProfile() {
+    try {
+      if (!ctx || typeof ctx.inject !== 'function') return;
+      ctx.inject(['remote'], (scope) => {
+        try {
+          const acct = scope.remote && scope.remote.account;
+          if (!acct || typeof acct.getProfile !== 'function') return;
+          const meta = {
+            version: '0.3.0-rc.2',
+            locale: (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : 'zh-CN',
+            utcOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+          };
+          Promise.resolve(acct.getProfile(meta)).then((res) => {
+            const v = res && res.ok && res.value && res.value.status === 'ready' ? res.value.value : null;
+            if (!v) return;
+            accountProfile = {
+              name: typeof v.name === 'string' ? v.name : '',
+              avatar: typeof v.avatarUrl === 'string' ? v.avatarUrl : '',
+            };
+            if (lastPage) applyUserProfile(lastPage);
+          }).catch(() => {});
+        } catch (error) {
+          // 账号服务不可用：保持默认
+        }
+      });
+    } catch (error) {
+      // ignore
+    }
+  }
+
+  loadAccountProfile();
+
   /* ---------------- 面板组件 ---------------- */
 
   function NightcordPanel() {
@@ -344,8 +411,8 @@ function ncStart(scope, require, isDisposed) {
       if (container && NC.page && typeof NC.page.create === 'function') {
         try {
           page = NC.page.create(container, {
-            onSend: (text) => {
-              if (NC.client && typeof NC.client.send === 'function') NC.client.send(text);
+            onSend: (text, online) => {
+              if (NC.client && typeof NC.client.send === 'function') NC.client.send(text, online ? { online } : undefined);
             },
             onStop: () => {
               if (NC.client && typeof NC.client.stop === 'function') NC.client.stop();
@@ -361,6 +428,8 @@ function ncStart(scope, require, isDisposed) {
           if (NC.client && typeof NC.client._bind === 'function') {
             NC.client._bind({ page: page, onExit: NC.exitToConversation });
           }
+          /* 用户头像/名字：本地覆盖（localStorage nightcord-at-25:user）> DSH 登录账号 > 默认「你」 */
+          applyUserProfile(page);
         } catch (error) {
           ncWarn('创建夜聊页面失败', error);
           page = null;

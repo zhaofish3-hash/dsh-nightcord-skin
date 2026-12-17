@@ -223,23 +223,26 @@ export function createOrchestrator({
   }
 
   /** 第 3 轮候选（≤2 人，去重、排除提问者、随机顺序）；不触发返回 [] */
-  function pickRound3Candidates(turn) {
+  function pickRound3Candidates(turn, activeIds = null) {
     const r2 = turn.rounds.find((r) => r && r.n === 2);
     if (!r2) return [];
+    const allIds = Array.isArray(activeIds) && activeIds.length > 0
+      ? activeIds
+      : CHARACTERS.map((c) => c.id);
     const lines = Array.isArray(r2.lines) ? r2.lines : [];
     const successLines = lines.filter((l) => l && !l.pass && l.error == null && l.text);
-    const a = successLines.length < 3;
+    // a：本轮至少 2 个在线成员没产出成功台词（4 人时等价于 successLines < 3；在线人少时按比例收紧）
+    const a = successLines.length <= allIds.length - 2;
     const last = successLines.length > 0 ? successLines[successLines.length - 1] : null;
 
     let b = false;
     let named = [];
     if (last) {
-      named = matchAddressed(last.text, { exclude: [last.speaker] });
+      named = matchAddressed(last.text, { exclude: [last.speaker] }).filter((id) => allIds.includes(id));
       b = endsWithQuestion(last.text) && (named.length > 0 || !/[你您大家]/.test(last.text));
     }
     if (!a && !b) return [];
 
-    const allIds = CHARACTERS.map((c) => c.id);
     const passed = r2.order.filter((id) =>
       lines.some((l) => l && l.speaker === id && l.pass === true),
     );
@@ -289,7 +292,7 @@ export function createOrchestrator({
    * 后台执行完整回合（严格串行）。任何路径都经 finish 收尾。
    */
   async function executeTurn(state) {
-    const { sessionId, record, turn, controller, finish } = state;
+    const { sessionId, record, turn, controller, finish, activeIds } = state;
     const turnId = turn.id;
     const historyLines = collectHistoryLines(record, turn);
     const turnLines = [];
@@ -449,18 +452,19 @@ export function createOrchestrator({
     };
 
     try {
-      const ids = CHARACTERS.map((c) => c.id);
+      const ids = activeIds;
 
-      // Round 1：无约束洗牌
+      // Round 1：无约束洗牌（只含在线成员）
       const order1 = shuffle(ids, rng);
       if (!(await runRound(1, order1))) return;
 
-      // Round 2：轻约束（首位 ≠ R1 首位 且 末位 ≠ R1 末位），冲突重洗一次，仍冲突接受
+      // Round 2：轻约束（首位 ≠ R1 首位 且 末位 ≠ R1 末位），冲突重洗一次，仍冲突接受；单人时跳过约束
       if (maxRounds >= 2) {
         let order2 = shuffle(ids, rng);
         if (
-          order2[0] === order1[0] ||
-          order2[order2.length - 1] === order1[order1.length - 1]
+          ids.length >= 2 &&
+          (order2[0] === order1[0] ||
+            order2[order2.length - 1] === order1[order1.length - 1])
         ) {
           order2 = shuffle(ids, rng);
         }
@@ -469,7 +473,7 @@ export function createOrchestrator({
 
       // Round 3：仅 Round 2 正常跑完且 maxRounds >= 3 时判定；每人 1 次后直接结束
       if (maxRounds >= 3) {
-        const cand = pickRound3Candidates(turn);
+        const cand = pickRound3Candidates(turn, ids);
         if (cand.length > 0) {
           if (!(await runRound(3, cand))) return;
         }
@@ -488,7 +492,7 @@ export function createOrchestrator({
    * @param {{ sessionId: string, text: string, fingerprint?: any }} input
    * @returns {{ turnId: string }}
    */
-  function startTurn({ sessionId, text, fingerprint } = {}) {
+  function startTurn({ sessionId, text, fingerprint, online } = {}) {
     if (!store.validateSessionId(sessionId)) throw codedError('bad_session');
     if (typeof text !== 'string') throw codedError('bad_request');
     let cleanText = text.trim();
@@ -496,6 +500,16 @@ export function createOrchestrator({
     const chars = Array.from(cleanText);
     if (chars.length > MAX_USER_TEXT) cleanText = chars.slice(0, MAX_USER_TEXT).join('');
     if (locks.has(sessionId)) throw codedError('busy');
+
+    // 在线成员（侧栏开关）：不传 = 全员在线；传了就必须至少 1 人且只保留合法角色
+    const allIds = CHARACTERS.map((c) => c.id);
+    let activeIds = allIds;
+    if (online !== undefined && online !== null) {
+      if (!Array.isArray(online)) throw codedError('bad_request');
+      const wanted = new Set(online.map((x) => String(x)));
+      activeIds = allIds.filter((id) => wanted.has(id));
+      if (activeIds.length === 0) throw codedError('bad_request');
+    }
 
     const fp = normalizeFingerprint(store, fingerprint);
     const loaded = store.loadRecord(sessionId);
@@ -531,6 +545,7 @@ export function createOrchestrator({
       record,
       turn,
       controller,
+      activeIds,
       finished: false,
       finish: null,
     };

@@ -4,6 +4,17 @@
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
+## 1.2.0-dev（进行中 · 白初音独立 Agent + 夜聊室增强）
+
+> 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
+
+### 阶段一（已落地）
+
+- **四人网名显示**：消息头与「正在输入…」气泡改用设定里的网名 —— K（奏）/ 雪（真冬）/ enana（绘名）/ Amia（瑞希）；侧栏成员仍显示中文名。
+- **侧栏成员在线开关**：点击侧栏成员切换上线/下线（离线置灰 + 删除线，`aria-pressed`），全局 `localStorage['nightcord-at-25:online']`（默认全在线）；离线成员不参与 Round 1/2/3（`POST /turn` 带 `online` 数组，编排器按在线名单洗牌与判定第 3 轮）；全部离线时禁止发送并提示「至少让一个人在线上」。
+- **用户头像/名字**：夜聊页用户消息头默认取 DSH 登录账号（`remote.account.getProfile`，best effort），可用 `localStorage['nightcord-at-25:user']`（`{ name, avatar }`）覆盖；新增 `NC.page.setUserProfile({ name, avatar })`。
+- 规划中（未做）：白Miku 独立 Agent（`ctx.agents.create` 独立会话、侧栏可见、全部 DSH 工具含 CUA、默认模型）、桌宠说话气泡 + 独立输入气泡、群聊点名白Miku 先插话四人回应（私聊对四人不可见）、本地记忆 + 固定知识库自动总结、桌宠右键菜单绑定全部插件开关。
+
 ## 1.1.0 — 2026-12-17（Nightcord 夜聊室 + 白初音桌宠）
 
 ### 新增
