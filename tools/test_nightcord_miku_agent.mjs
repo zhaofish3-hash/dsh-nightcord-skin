@@ -238,7 +238,7 @@ function makeHarness(options = {}) {
       createCount += 1;
       calls.create.push(opts);
       if (options.createFailures && createCount <= options.createFailures) throw new Error('create failed');
-      if (options.createError) {
+      if (options.createError && !(options.createFailOnce && createCount > 1)) {
         if (options.createRaceAgent) liveAgent = options.createRaceAgent;
         throw options.createError;
       }
@@ -309,6 +309,7 @@ function makeHarness(options = {}) {
     memoryPath: memoryFile,
     workspaceDir: path.join(tempDir || path.dirname(memoryFile), 'miku-ws'),
     sessionId: sid,
+    sessionsRoot: options.sessionsRoot,
   });
 
   return {
@@ -365,6 +366,30 @@ test('会话竞争：create 报 already exists 但实时 agent 已出现 → 稍
   assert.equal(h.api.status().lastError, null);
   assert.equal(sections.length, 1, '复用别人的 agent 时应补注入白Miku 人设段');
   assert.equal(sections[0].name, 'deployment:persona-prefix');
+});
+
+test('旧会话 resume 校验失败 → 隔离为 .broken-<ts> 后重建（保留原数据不删除）', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-agent-quarantine-'));
+  const sessionsRoot = path.join(tmp, 'sessions');
+  const brokenDir = path.join(sessionsRoot, '--bucket--', MIKU_AGENT_SESSION_ID);
+  fs.mkdirSync(brokenDir, { recursive: true });
+  fs.writeFileSync(path.join(brokenDir, 'session.v4.jsonl.zstd'), 'x');
+  const h = makeHarness({
+    createError: new Error('session "miku-nightcord-at-25" already exists'),
+    createFailOnce: true,
+    resumeError: new Error('stored session "miku-nightcord-at-25" failed validation: Error: session event at seq 8 message must have role "user"'),
+    sessionsRoot,
+  });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(h.api.status().lastError, null);
+  assert.equal(h.calls.create.length, 2, '隔离后再次 create');
+  assert.equal(h.calls.resume.length, 1, 'resume 校验失败不再重试');
+  assert.equal(fs.existsSync(brokenDir), false, '旧目录应被移走');
+  const bucketDir = path.join(sessionsRoot, '--bucket--');
+  const brokenName = fs.readdirSync(bucketDir).find((n) => n.startsWith(`${MIKU_AGENT_SESSION_ID}.broken-`));
+  assert.ok(brokenName, '应生成 .broken-<ts> 隔离目录');
+  assert.equal(fs.readFileSync(path.join(bucketDir, brokenName, 'session.v4.jsonl.zstd'), 'utf8'), 'x', '隔离目录保留原数据');
+  fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 test('create 失败（已持久化）→ resume 成功；两者都失败时错误信息同时包含 create 与 resume 原因', async () => {

@@ -10,6 +10,8 @@
 
 ### 修复
 
+- **旧白Miku 会话无法恢复（`stored session ... failed validation: session event at seq 8 message must have role "user"`）**：旧版本 followup 缺 `role` 写进持久化日志，resume 校验拒绝。新增自愈：`resume` 失败且属于校验/损坏类错误时，把旧会话目录改名为 `<sessionId>.broken-<时间戳>` 隔离（保留数据不删除）后按新会话重建；已清理本机那份只含失败回合的旧会话目录。
+
 - **白Miku 启动报 `session "miku-nightcord-at-25" already exists`**：持久化会话已存在时 `agents.create` 抛 AlreadyExists，原逻辑回退 `agents.resume` 失败后把 create 的错误盖掉；且可能被宿主/UI 抢先恢复导致并发竞争。现在：create 失败后稍等并查 `agents.get` 复用实时 agent（必要时补注入人设）、`resume` 失败重试一次、最终错误同时带 `create:` 与 `resume:` 两段原因。
 
 - **白Miku 会话调用模型报 `DeepSeek Messages transport failed`**：`agent.followup()` 的消息缺 `role: 'user'`——followup 消息原样记为 `user/message` 事件，`deriveMessages()` 直接把事件 `data` 当模型消息；缺 `role` 时 `wireRole` 为 `undefined`，DeepSeek 适配器 `serialize()` 里 `previous?.role === wireRole` 变成 `undefined === undefined` 成立，随后读 `previous.content` 抛 `TypeError`，被适配器包成 `TRANSPORT`。修复：followup 补 `role: 'user'`（探针同步补）。

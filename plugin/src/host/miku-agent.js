@@ -50,14 +50,50 @@ function ensureMikuWorkspaceDir() {
   return dir;
 }
 
+function defaultSessionsRoot() {
+  return path.resolve(store.dataDir(), '..', 'sessions');
+}
+
 /** 清理旧版（无 cwd）残留会话目录 <DSH_HOME>/sessions/_no-cwd/<sessionId>，否则无法按新 header 重建 */
-function cleanupLegacyNoCwdSession(sid) {
+function cleanupLegacyNoCwdSession(sid, sessionsRoot) {
   try {
-    const legacy = path.resolve(store.dataDir(), '..', 'sessions', '_no-cwd', String(sid));
+    const legacy = path.resolve(sessionsRoot || defaultSessionsRoot(), '_no-cwd', String(sid));
     if (fs.existsSync(legacy)) fs.rmSync(legacy, { recursive: true, force: true });
   } catch {
     // ignore
   }
+}
+
+/**
+ * 把无法恢复的持久化会话目录改名隔离为 <sessionId>.broken-<时间戳>（不删除用户数据），返回被移动的目录。
+ * 用于 resume 校验失败（例如旧版本写入的不合法事件）时自愈：隔离后按新会话重建。
+ */
+export function quarantineBrokenSession(sid, sessionsRoot) {
+  const root = sessionsRoot || defaultSessionsRoot();
+  const moved = [];
+  try {
+    if (!fs.existsSync(root)) return moved;
+    for (const bucket of fs.readdirSync(root)) {
+      const dir = path.join(root, bucket, String(sid));
+      if (!fs.existsSync(dir)) continue;
+      const dest = path.join(root, bucket, `${sid}.broken-${Date.now()}`);
+      try {
+        fs.renameSync(dir, dest);
+        moved.push(dest);
+      } catch {
+        // 单个目录移动失败忽略
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return moved;
+}
+
+/** resume 失败是否属于「持久化会话本身不可恢复」（校验失败/损坏），可隔离后重建 */
+export function isUnrecoverableResumeError(err) {
+  const msg = String((err && (err.message || err)) || '');
+  return /failed validation|must have role|invalid session|corrupt|INVALID_SESSION/i.test(msg);
 }
 /** 单轮总超时（毫秒）：超时取消 agent 并推系统提示 */
 export const MIKU_TURN_TIMEOUT_MS = 60000;
@@ -261,6 +297,8 @@ export function createMikuAgent(opts = {}) {
   const memoryPath = typeof opts.memoryPath === 'string' && opts.memoryPath ? opts.memoryPath : null;
   // 会话工作目录（测试可注入临时目录；默认 <DSH_HOME>/nightcord-at-25/miku）
   const workspaceDir = typeof opts.workspaceDir === 'string' && opts.workspaceDir ? opts.workspaceDir : null;
+  // 会话持久化根目录（默认 <DSH_HOME>/sessions；测试可注入临时目录）
+  const sessionsRoot = typeof opts.sessionsRoot === 'string' && opts.sessionsRoot ? opts.sessionsRoot : null;
   const getSettings = typeof opts.getSettings === 'function' ? opts.getSettings : () => settings;
 
   let disposed = false;
@@ -566,7 +604,7 @@ export function createMikuAgent(opts = {}) {
     const route = resolveMikuRoute(ctx, settings, cordisConfig);
     currentModel = route || null;
     const agentOptions = agentOptionsOf(route);
-    if (!workspaceDir) cleanupLegacyNoCwdSession(sessionId);
+    if (sessionsRoot || !workspaceDir) cleanupLegacyNoCwdSession(sessionId, sessionsRoot);
     let cwd;
     if (workspaceDir) {
       try { fs.mkdirSync(workspaceDir, { recursive: true }); } catch { /* ignore */ }
@@ -605,10 +643,28 @@ export function createMikuAgent(opts = {}) {
         await sleep(150);
         const adopted = adoptExisting(ag);
         if (adopted) return adopted;
-        try {
-          created = await ag.resume({ resumeSessionId: sessionId, ...base });
-        } catch (resumeErr2) {
-          resumeError = resumeErr2;
+        // 旧会话校验失败/损坏：隔离为 <sid>.broken-<ts> 后按新会话重建（不删数据）
+        if (isUnrecoverableResumeError(resumeErr) && (sessionsRoot || !workspaceDir)) {
+          const moved = quarantineBrokenSession(sessionId, sessionsRoot);
+          if (moved.length > 0) {
+            warn(`白Miku 旧会话无法恢复（${errorText(resumeErr)}），已隔离为 ${moved.map((d) => path.basename(d)).join(', ')} 并重建`);
+            try {
+              created = await ag.create({ sessionId, ...base, meta: createMeta });
+              if (created) {
+                createError = null;
+                resumeError = null;
+              }
+            } catch (createErr2) {
+              createError = createErr2;
+            }
+          }
+        }
+        if (!created) {
+          try {
+            created = await ag.resume({ resumeSessionId: sessionId, ...base });
+          } catch (resumeErr2) {
+            resumeError = resumeErr2;
+          }
         }
       }
     }
