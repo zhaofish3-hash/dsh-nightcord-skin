@@ -7,11 +7,11 @@
 | 命令 | 内容 | 用例数 | 耗时 |
 |---|---|---|---|
 | `node --test tools/test_nightcord_host.mjs` | import 汇总：store / cards / prompt / orchestrator / routes | **90** | ≈1.8 s |
-| `node --test tools/test_nightcord_client.mjs` | import 汇总：trigger / page / store-client + 桌宠调度器（9） | **52** | ≈0.4 s |
+| `node --test tools/test_nightcord_client.mjs` | import 汇总：trigger / page / store-client + 桌宠调度器（9） | **54** | ≈0.4 s |
 | `node --test tools/test_plugin_runtime.mjs` | 既有皮肤运行时回归（不动） | 6 | ≈0.2 s |
 | `python tools/test_skin.py` | 既有资产皮肤回归（实际 41 项） | 41 | — |
 
-三套 node 测试合计 **148** 项（≥ 60），单套均 < 60 s；零联网、零第三方依赖、DSH_HOME 指向 `os.tmpdir()` 并在结束时清理。
+三套 node 测试合计 **150** 项（≥ 60），单套均 < 60 s；零联网、零第三方依赖、DSH_HOME 指向 `os.tmpdir()` 并在结束时清理。
 另：`node tools/verify_pet_bundle.mjs` 23 项校验桌宠 vendored bundle。
 
 ## 2. 覆盖矩阵
@@ -38,13 +38,13 @@
 ## 3. 回归命令（全绿）
 
 ```bash
-python tools/build_plugin.py --strict     # OK（夜聊 123,528 B / 307,200 B；桌宠 bundle 1,806,432 B / 2,097,152 B）
+python tools/build_plugin.py --strict     # OK（夜聊 127,636 B / 307,200 B；桌宠 bundle 1,806,432 B / 2,097,152 B）
 python tools/build_plugin.py --check      # [OK] client.js 最新
 python tools/check_skin.py --skin skin    # [PASS] 契约校验通过
 python tools/test_skin.py                 # 41 通过 / 0 失败
 node --test tools/test_plugin_runtime.mjs # 6/6
 node --test tools/test_nightcord_host.mjs # 90/90
-node --test tools/test_nightcord_client.mjs # 52/52
+node --test tools/test_nightcord_client.mjs # 54/54
 node tools/verify_pet_bundle.mjs          # 23 项
 ```
 

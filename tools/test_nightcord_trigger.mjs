@@ -21,14 +21,16 @@ function makeReact(container) {
   return {
     effects,
     useRef: () => ({ current: container }),
+    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
     useEffect: (fn) => {
       effects.push(fn());
     },
-    createElement: (tag, props) => ({ tag, props }),
+    createElement: (tag, props, ...children) => ({ tag, props: props || {}, children }),
   };
 }
 
-function makeEnv({ fetchImpl, injectEnabled = true, reactContainer = null } = {}) {
+function makeEnv(options = {}) {
+  const { fetchImpl, injectEnabled = true, reactContainer = null } = options;
   const panelListeners = new Set();
   const sessionListeners = new Set();
   const ui = { activePanelId: null };
@@ -62,15 +64,32 @@ function makeEnv({ fetchImpl, injectEnabled = true, reactContainer = null } = {}
   };
   const slots = {
     inject(key, cb) {
-      if (key !== 'main') throw new Error(`unexpected slot ${key}`);
       const d = cb();
       return typeof d === 'function' ? d : () => {};
     },
     register(options, component) {
-      if (registered.has(options.key)) throw new Error(`duplicate ${options.key}`);
-      registered.set(options.key, { options, component });
-      return () => registered.delete(options.key);
+      const key = options.key !== undefined
+        ? options.key
+        : (options.id !== undefined ? `${options.name}:${options.id}` : options.name);
+      if (registered.has(key)) throw new Error(`duplicate ${key}`);
+      registered.set(key, { options, component });
+      return () => registered.delete(key);
     },
+  };
+  const headChildren = [];
+  const doc = {
+    baseURI: 'dsh-app://app/',
+    head: { appendChild: (el) => { headChildren.push(el); return el; } },
+    createElement: (tag) => ({
+      tag,
+      attrs: {},
+      textContent: '',
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      remove() {
+        const i = headChildren.indexOf(this);
+        if (i >= 0) headChildren.splice(i, 1);
+      },
+    }),
   };
 
   const warnings = [];
@@ -82,7 +101,8 @@ function makeEnv({ fetchImpl, injectEnabled = true, reactContainer = null } = {}
       error: (...args) => warnings.push(args.map((a) => (a && a.message) || String(a)).join(' ')),
       log: () => {},
     },
-    document: { baseURI: 'dsh-app://app/' },
+    document: doc,
+    NIGHTCORD_CSS: options.css || '',
     fetch: fetchImpl || (async () => ({ ok: true, json: async () => ({ enabled: true }) })),
   };
   vm.createContext(sandbox);
@@ -113,6 +133,7 @@ function makeEnv({ fetchImpl, injectEnabled = true, reactContainer = null } = {}
     warnings,
     panelListeners,
     sessionListeners,
+    headChildren,
     react,
     requireFn,
     setSession(row) {
@@ -398,7 +419,7 @@ test('卸载清理：退订、注销面板、detach、幂等', async () => {
   await flush();
   await flush();
 
-  assert.equal(env.registered.size, 1);
+  assert.equal(env.registered.size, 2, '主面板 + 头部入口按钮');
   assert.equal(env.panelListeners.size, 1);
   assert.equal(env.sessionListeners.size, 1);
   assert.equal(detachCalls.length, 0, '面板仍激活时不 detach');
@@ -417,4 +438,54 @@ test('源码约束：无 setInterval/setTimeout、无 import/export、无轮询'
   assert.equal(/^\s*(import|export)\b/m.test(SOURCE), false);
   assert.equal(/fetch\(\s*['"`]\//.test(SOURCE), false);
   assert.equal(/https?:\/\//i.test(SOURCE), false);
+});
+
+test('夜聊页样式注入：NIGHTCORD_CSS 写入 <style data-plugin-css="nightcord-at-25/page.css">，卸载时移除', async () => {
+  const env = makeEnv({ css: '.nc-root{display:flex}' });
+  env.sessionsState.byId = { s1: chatRow('s1') };
+  const dispose = env.mount();
+  await flush();
+  await flush();
+  assert.equal(env.headChildren.length, 1);
+  const style = env.headChildren[0];
+  assert.equal(style.tag, 'style');
+  assert.equal(style.attrs['data-plugin-css'], 'nightcord-at-25/page.css');
+  assert.equal(style.textContent, '.nc-root{display:flex}');
+  dispose();
+  assert.equal(env.headChildren.length, 0);
+});
+
+test('原生会话头部注册「进入夜聊室」按钮：主动退出后可再进入', async () => {
+  const env = makeEnv();
+  env.sessionsState.byId = { s1: chatRow('s1') };
+  const dispose = env.mount();
+  await flush();
+  await flush();
+  assert.deepEqual(env.selectCalls, ['nightcord']);
+
+  // 退出到原生会话页
+  env.NC.exitToConversation();
+  assert.equal(env.ui.activePanelId, null);
+  assert.equal(env.selectCalls[env.selectCalls.length - 1], null);
+
+  // 头部按钮组件：chat 会话且不在夜聊页 → 渲染按钮
+  const entry = env.registered.get('conversation.session.header.actions:nightcord-entry');
+  assert.ok(entry, '应注册到 conversation.session.header.actions 列表槽位');
+  assert.equal(entry.options.id, 'nightcord-entry');
+  const vnode = entry.component();
+  assert.equal(vnode.tag, 'button');
+  assert.equal(vnode.props['data-nightcord-entry'], 'true');
+  assert.equal(vnode.children[0], '进入夜聊室');
+
+  // 点击后重新进入夜聊页（清除 exited）
+  vnode.props.onClick();
+  assert.equal(env.ui.activePanelId, 'nightcord');
+  assert.equal(env.selectCalls[env.selectCalls.length - 1], 'nightcord');
+
+  // 非 chat 会话：按钮不渲染
+  env.setSession(standardRow('s2'));
+  const entry2 = env.registered.get('conversation.session.header.actions:nightcord-entry');
+  const vnode2 = entry2.component();
+  assert.equal(vnode2, null);
+  dispose();
 });

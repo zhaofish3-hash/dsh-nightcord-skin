@@ -23,6 +23,24 @@ function ncWarn(message, error) {
   }
 }
 
+/** 注入夜聊页样式（NIGHTCORD_CSS 由构建脚本内联；预览/测试环境无此常量时跳过） */
+function injectNightcordCss() {
+  try {
+    if (typeof document === 'undefined' || !document.head || typeof document.createElement !== 'function') return () => {};
+    if (typeof NIGHTCORD_CSS !== 'string' || !NIGHTCORD_CSS) return () => {};
+    const style = document.createElement('style');
+    style.setAttribute('data-plugin-css', 'nightcord-at-25/page.css');
+    style.textContent = NIGHTCORD_CSS;
+    document.head.appendChild(style);
+    return () => {
+      try { style.remove(); } catch (error) { /* ignore */ }
+    };
+  } catch (error) {
+    ncWarn('注入夜聊页样式失败', error);
+    return () => {};
+  }
+}
+
 /** 面板 id 归一化：null/undefined/空串 视为原生会话页 */
 function ncNormalizePanel(id) {
   if (id === null || id === undefined || id === '' || id === 'conversation') return 'conversation';
@@ -143,6 +161,8 @@ function ncStart(scope, require, isDisposed) {
   let offSessions = null;
   let offPanel = null;
   let disposeSlot = null;
+  let disposeEntry = null;
+  let disposeCss = () => {};
   let attached = false;
   let attachedSessionId = null;
   let evaluating = false;
@@ -423,6 +443,92 @@ function ncStart(scope, require, isDisposed) {
   };
   NC.exitToConversation = exitToConversation;
 
+  /** 从原生会话页进入夜聊室（清除该会话的 exited 标记；仅 chat 预设会话生效） */
+  const enterNightcordRoom = () => {
+    const sid = currentSessionId();
+    if (!sid) return false;
+    if (currentPreset() !== 'chat') return false;
+    exited.delete(sid);
+    enterPanel();
+    return true;
+  };
+  NC.enterNightcordRoom = enterNightcordRoom;
+
+  /* 原生会话页头部「进入夜聊室」按钮（仅在 chat 预设会话且当前不在夜聊页时显示） */
+  function NightcordEntryButton() {
+    const [visible, setVisible] = React.useState(() => currentPreset() === 'chat' && getActivePanel() !== 'nightcord');
+    React.useEffect(() => {
+      const update = () => {
+        try {
+          setVisible(currentPreset() === 'chat' && getActivePanel() !== 'nightcord');
+        } catch (error) {
+          setVisible(false);
+        }
+      };
+      update();
+      let offS = () => {};
+      let offP = () => {};
+      try {
+        if (typeof sessionList.subscribe === 'function') {
+          const r = sessionList.subscribe(update);
+          if (typeof r === 'function') offS = r;
+        }
+      } catch (error) { /* ignore */ }
+      try {
+        if (typeof panelInfo.subscribe === 'function') {
+          const r = panelInfo.subscribe(update);
+          if (typeof r === 'function') offP = r;
+        }
+      } catch (error) { /* ignore */ }
+      return () => {
+        try { offS(); } catch (error) { /* ignore */ }
+        try { offP(); } catch (error) { /* ignore */ }
+      };
+    }, []);
+    if (!visible) return null;
+    return React.createElement('button', {
+      type: 'button',
+      'data-nightcord-entry': 'true',
+      onClick: () => { enterNightcordRoom(); },
+      style: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '4px 10px',
+        marginRight: '6px',
+        borderRadius: '8px',
+        border: '1px solid rgba(128, 128, 128, 0.45)',
+        background: 'transparent',
+        color: 'inherit',
+        font: 'inherit',
+        fontSize: '12px',
+        lineHeight: '1.5',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      },
+    }, '进入夜聊室');
+  }
+
+  /* 注册到原生会话头部 actions 列表槽位（拿不到该槽位时静默跳过） */
+  try {
+    if (typeof slots.inject === 'function' && typeof slots.register === 'function') {
+      const ret = slots.inject('conversation.session.header.actions', () => {
+        try {
+          return slots.register({ name: 'conversation.session.header.actions', id: 'nightcord-entry', order: 10 }, NightcordEntryButton);
+        } catch (error) {
+          ncWarn('注册夜聊室入口按钮失败', error);
+          return () => {};
+        }
+      });
+      if (typeof ret === 'function') disposeEntry = ret;
+    }
+  } catch (error) {
+    ncWarn('注册夜聊室入口按钮失败', error);
+  }
+
+  /* 夜聊页样式注入（NIGHTCORD_CSS，构建期内联） */
+  disposeCss = injectNightcordCss();
+
   // 启动时立即评估一次（已在 chat 会话中则直接进入）
   schedule();
 
@@ -451,14 +557,23 @@ function ncStart(scope, require, isDisposed) {
       }
     }
     try {
+      if (typeof disposeEntry === 'function') disposeEntry();
+    } catch (error) {
+      // ignore
+    }
+    disposeEntry = null;
+    try {
       if (typeof disposeSlot === 'function') disposeSlot();
     } catch (error) {
       // ignore
     }
     disposeSlot = null;
+    try { disposeCss(); } catch (error) { /* ignore */ }
+    disposeCss = () => {};
     registered = false;
     NC.panelMounted = false;
     if (NC.exitToConversation === exitToConversation) NC.exitToConversation = undefined;
+    if (NC.enterNightcordRoom === enterNightcordRoom) NC.enterNightcordRoom = undefined;
   };
   return cleanup;
 }
