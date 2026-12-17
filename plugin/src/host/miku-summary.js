@@ -16,6 +16,10 @@
  */
 const DEFAULT_BASE_NAME = 'Nightcord 夜聊总结';
 const SERVICE_WAIT_MS = 1500;
+/** 送给总结模型 / 本地模板的 transcript 上限（按「名字：文本」整行计） */
+export const SUMMARY_TRANSCRIPT_MAX_CHARS = 12000;
+/** 写入知识库的总结正文硬上限（模型结果与模板兜底都适用） */
+export const SUMMARY_DOC_MAX_CHARS = 16000;
 
 const SPEAKER_NAMES = Object.freeze({
   kanade: '宵崎奏',
@@ -123,13 +127,53 @@ export function formatSummaryTranscript(entries) {
     .join('\n');
 }
 
+/**
+ * 从最新条目向前取，选出合计不超过 maxChars 的「最近一段」，保持原时间顺序。
+ * 只丢最旧的完整条目；若最新一条自身就超过预算，只截这一条并标省略号。
+ * @param {Array<{ speaker: string, name: string, text: string }>} entries
+ * @param {number} [maxChars]
+ * @returns {{ entries: Array<any>, omitted: number, truncated: boolean }}
+ */
+export function selectSummaryEntries(entries, maxChars = SUMMARY_TRANSCRIPT_MAX_CHARS) {
+  const list = Array.isArray(entries) ? entries.filter((e) => e && typeof e === 'object') : [];
+  const budget = Number.isFinite(Number(maxChars)) && Number(maxChars) > 0
+    ? Math.floor(Number(maxChars))
+    : SUMMARY_TRANSCRIPT_MAX_CHARS;
+  if (list.length === 0) return { entries: [], omitted: 0, truncated: false };
+  const lineOf = (e) => `${e.name ? e.name : '成员'}：${e.text ? e.text : ''}`;
+  const selected = [];
+  let used = 0;
+  let i = list.length - 1;
+  for (; i >= 0; i -= 1) {
+    const add = lineOf(list[i]).length + (selected.length ? 1 : 0);
+    if (used + add > budget) break;
+    selected.unshift(list[i]);
+    used += add;
+  }
+  if (selected.length === 0) {
+    const newest = list[list.length - 1];
+    const prefix = `${newest.name ? newest.name : '成员'}：`;
+    const room = budget - prefix.length;
+    if (room > 0) {
+      const raw = String(newest.text == null ? '' : newest.text);
+      const text = raw.length <= room ? raw : `${raw.slice(0, Math.max(0, room - 1))}…`;
+      selected.push({ ...newest, text });
+    }
+  }
+  const omitted = list.length - selected.length;
+  return { entries: selected, omitted, truncated: omitted > 0 };
+}
+
 /** 给白Miku 的总结任务提示词 */
-export function buildSummaryPrompt(transcript) {
-  return [
-    '请把下面这次夜聊整理成一篇简洁的总结文档（Markdown，包含标题、时间、参与成员、聊了什么/要点，不要编造）：',
-    '',
-    String(transcript || ''),
-  ].join('\n');
+export function buildSummaryPrompt(transcript, options = {}) {
+  const lines = ['请把下面这次夜聊整理成一篇简洁的总结文档（Markdown，包含标题、时间、参与成员、聊了什么/要点，不要编造）：'];
+  const omitted = options && Number(options.omitted) > 0 ? Number(options.omitted) : 0;
+  if (omitted > 0) {
+    lines.push('');
+    lines.push(`注意：记录过长，这里只提供最近 ${options.kept} 条（共 ${options.total} 条，较早的 ${omitted} 条已省略）。请只总结给出的部分，并在总结里写明“本总结仅覆盖最近部分对话”。`);
+  }
+  lines.push('', String(transcript || ''));
+  return lines.join('\n');
 }
 
 function truncate(value, max) {
@@ -144,7 +188,7 @@ function truncate(value, max) {
  * @param {{ title: string, dateText: string, entries: Array<{ speaker: string, name: string, text: string }> }} input
  * @returns {string}
  */
-export function buildFallbackSummary({ title, dateText, entries } = {}) {
+export function buildFallbackSummary({ title, dateText, entries, omittedCount = 0, totalCount } = {}) {
   const list = Array.isArray(entries) ? entries : [];
   const members = [];
   for (const e of list) {
@@ -158,6 +202,10 @@ export function buildFallbackSummary({ title, dateText, entries } = {}) {
   lines.push('');
   lines.push(`- 时间：${dateText || ''}`);
   lines.push(`- 参与成员：${members.length > 0 ? members.join('、') : '暂无'}`);
+  if (Number(omittedCount) > 0) {
+    const total = Number.isFinite(Number(totalCount)) ? Number(totalCount) : list.length + Number(omittedCount);
+    lines.push(`- 说明：记录过长，本总结只覆盖最近 ${list.length} 条（共 ${total} 条，较早的 ${Number(omittedCount)} 条未纳入）。`);
+  }
   lines.push('');
   lines.push('## 用户说了什么');
   if (userLines.length === 0) {
@@ -184,6 +232,18 @@ function normalizeModelSummary(text, title) {
   if (!body) return '';
   if (!/^#{1,3}\s+\S/m.test(body)) return `# ${title}\n\n${body}`;
   return body;
+}
+
+/** 把最终要落库的总结正文夹到硬上限内；被截时附一条可见说明。 */
+export function boundSummaryText(text, maxChars = SUMMARY_DOC_MAX_CHARS) {
+  const src = String(text == null ? '' : text);
+  const max = Number.isFinite(Number(maxChars)) && Number(maxChars) > 0
+    ? Math.floor(Number(maxChars))
+    : SUMMARY_DOC_MAX_CHARS;
+  if (src.length <= max) return src;
+  const suffix = '\n…（内容过长，已截断）';
+  if (max <= suffix.length) return src.slice(0, max);
+  return `${src.slice(0, max - suffix.length)}${suffix}`;
 }
 
 /**
@@ -294,10 +354,12 @@ export function createMikuSummary(opts = {}) {
       warn(`读取夜聊记录失败：${message}`, err);
       return { ok: false, error: 'store_error', message };
     }
-    const entries = collectSummaryEntries(loaded && loaded.record);
-    if (entries.length === 0) {
+    const allEntries = collectSummaryEntries(loaded && loaded.record);
+    if (allEntries.length === 0) {
       return { ok: false, error: 'empty', message: '本次夜聊还没有可总结的内容' };
     }
+    const selection = selectSummaryEntries(allEntries, SUMMARY_TRANSCRIPT_MAX_CHARS);
+    const entries = selection.entries;
 
     const now = new Date();
     const title = formatSummaryTitle(now);
@@ -309,7 +371,11 @@ export function createMikuSummary(opts = {}) {
       try {
         const result = await mikuAgent.sayAndWait({
           sessionId,
-          text: buildSummaryPrompt(transcript),
+          text: buildSummaryPrompt(transcript, {
+            omitted: selection.omitted,
+            kept: entries.length,
+            total: allEntries.length,
+          }),
           kind: 'private',
           silent: true,
           context: { userText: '总结本次夜聊' },
@@ -323,7 +389,17 @@ export function createMikuSummary(opts = {}) {
         warn('白Miku 生成总结异常，改用本地兜底总结', err);
       }
     }
-    if (!body) body = buildFallbackSummary({ title, dateText, entries });
+    if (!body) {
+      body = buildFallbackSummary({
+        title,
+        dateText,
+        entries,
+        omittedCount: selection.omitted,
+        totalCount: allEntries.length,
+      });
+    }
+    const unclampedLength = body.length;
+    body = boundSummaryText(body, SUMMARY_DOC_MAX_CHARS);
 
     const svc = await resolveKnowledgeService();
     if (!svc) {
@@ -359,7 +435,14 @@ export function createMikuSummary(opts = {}) {
       }
       if (typeof svc.addTextDocument !== 'function') throw new Error('知识库服务缺少 addTextDocument');
       await svc.addTextDocument({ baseId, title, content: body });
-      return { ok: true, base: baseName, title, chars: body.length };
+      return {
+        ok: true,
+        base: baseName,
+        title,
+        chars: body.length,
+        omittedEntries: selection.omitted,
+        truncated: selection.omitted > 0 || unclampedLength > body.length,
+      };
     } catch (err) {
       const message = errorText(err);
       warn(`写入知识库失败：${message}`, err);

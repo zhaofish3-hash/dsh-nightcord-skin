@@ -20,6 +20,10 @@ const {
   formatSummaryTranscript,
   buildSummaryPrompt,
   buildFallbackSummary,
+  selectSummaryEntries,
+  boundSummaryText,
+  SUMMARY_TRANSCRIPT_MAX_CHARS,
+  SUMMARY_DOC_MAX_CHARS,
 } = await import('../plugin/src/host/miku-summary.js');
 
 async function withTempHome(fn) {
@@ -484,5 +488,138 @@ test('知识库写入失败 / whenReady 失败 → 返回 ok:false + error，war
       assert.ok(warnings.some((w) => w.includes('知识库服务未就绪')));
       summary.dispose();
     }
+  });
+});
+
+/* ---------------- 长会话有界（F-08） ---------------- */
+
+function saveLongRecord(sessionId, count = 120) {
+  const rec = store.newRecord(sessionId, null);
+  for (let i = 0; i < count; i += 1) {
+    rec.turns.push({
+      id: `long-${i}`,
+      status: 'done',
+      reason: null,
+      care: false,
+      user: { text: `第${String(i).padStart(3, '0')}轮 ${'甲'.repeat(300)}`, at: '2026-12-18T00:00:00.000Z' },
+      startedAt: '2026-12-18T00:00:00.000Z',
+      endedAt: '2026-12-18T00:00:01.000Z',
+      rounds: [{
+        n: 1,
+        order: ['kanade'],
+        lines: [{
+          speaker: 'kanade', style: '', pass: false, care: false,
+          text: `第${String(i).padStart(3, '0')}轮回应 ${'乙'.repeat(80)}`,
+          raw: null, ms: 1, error: null, usage: null,
+        }],
+      }],
+    });
+  }
+  store.saveRecord(rec);
+  return rec;
+}
+
+test('selectSummaryEntries / buildSummaryPrompt：只取最新尾部、保持顺序，并明说省略较早内容', () => {
+  const entries = [
+    { speaker: 'user', name: '用户', text: 'OLD-000' },
+    { speaker: 'user', name: '用户', text: 'OLD-001' },
+    { speaker: 'user', name: '用户', text: 'OLD-002' },
+    { speaker: 'user', name: '用户', text: 'NEW-003' },
+  ];
+  const picked = selectSummaryEntries(entries, 30);
+  assert.ok(picked.truncated);
+  assert.equal(picked.omitted, entries.length - picked.entries.length);
+  assert.equal(picked.entries[picked.entries.length - 1].text, 'NEW-003');
+  assert.equal(formatSummaryTranscript(picked.entries).length <= 30, true);
+  assert.deepEqual(picked.entries, entries.slice(entries.length - picked.entries.length));
+  // 小记录原样保留，不加省略声明
+  const small = selectSummaryEntries(entries, 100000);
+  assert.deepEqual(small.entries, entries);
+  assert.equal(small.omitted, 0);
+  assert.equal(buildSummaryPrompt('用户：hi').includes('只提供最近'), false);
+  const prompt = buildSummaryPrompt(formatSummaryTranscript(picked.entries), {
+    omitted: picked.omitted, kept: picked.entries.length, total: entries.length,
+  });
+  assert.ok(prompt.includes('只提供最近'));
+  assert.ok(prompt.includes('较早的'));
+  assert.ok(prompt.includes('NEW-003'));
+  assert.equal(prompt.includes('OLD-000'), false);
+  // 最新一条自身超预算：只截这一条（带省略号），不放弃最新内容
+  const huge = [{ speaker: 'user', name: '用户', text: '最新-' + 'z'.repeat(500) }];
+  const one = selectSummaryEntries(huge, 40);
+  assert.equal(one.entries.length, 1);
+  assert.equal(one.entries[0].text.endsWith('…'), true);
+  assert.ok(`用户：${one.entries[0].text}`.length <= 40);
+  assert.equal(one.omitted, 0);
+  // 空输入
+  assert.deepEqual(selectSummaryEntries([], 10), { entries: [], omitted: 0, truncated: false });
+});
+
+test('boundSummaryText：硬上限内原样返回，超限截断并附可见说明', () => {
+  assert.equal(boundSummaryText('short'), 'short');
+  const bounded = boundSummaryText('a'.repeat(SUMMARY_DOC_MAX_CHARS + 100));
+  assert.equal(bounded.length, SUMMARY_DOC_MAX_CHARS);
+  assert.ok(bounded.endsWith('…（内容过长，已截断）'));
+});
+
+test('长会话总结：模型 prompt 只含最近一段、提示省略；超长模型正文落库前截断', async () => {
+  await withTempHome(async () => {
+    const sid = 'summary-long-model';
+    saveLongRecord(sid, 120);
+    const { svc, calls } = makeKnowledge();
+    const agent = makeAgent({ text: `# 总结\n\n${'丙'.repeat(SUMMARY_DOC_MAX_CHARS + 2000)}`, error: null });
+    const summary = createMikuSummary({
+      ctx: makeCtx(svc),
+      mikuAgent: agent,
+      store,
+      settings: {},
+      warn: () => {},
+      serviceWaitMs: 50,
+    });
+    const result = await summary.summarize({ sessionId: sid });
+    assert.equal(result.ok, true);
+    assert.ok(result.omittedEntries > 0);
+    assert.equal(result.truncated, true);
+    assert.equal(agent.calls.length, 1);
+    const prompt = agent.calls[0].text;
+    assert.ok(prompt.length <= SUMMARY_TRANSCRIPT_MAX_CHARS + 1000);
+    assert.ok(prompt.includes('第119轮'));
+    assert.equal(prompt.includes('第000轮'), false);
+    assert.ok(prompt.includes('只提供最近'));
+    assert.ok(prompt.includes('本总结仅覆盖最近部分对话'));
+    assert.equal(calls.addTextDocument.length, 1);
+    const doc = calls.addTextDocument[0];
+    assert.ok(doc.content.length <= SUMMARY_DOC_MAX_CHARS);
+    assert.ok(doc.content.endsWith('…（内容过长，已截断）'));
+    assert.equal(result.chars, doc.content.length);
+    summary.dispose();
+  });
+});
+
+test('长会话总结：模板兜底也只覆盖最近一段并明说省略，落库正文有界', async () => {
+  await withTempHome(async () => {
+    const sid = 'summary-long-fallback';
+    saveLongRecord(sid, 120);
+    const { svc, calls } = makeKnowledge();
+    const summary = createMikuSummary({
+      ctx: makeCtx(svc),
+      mikuAgent: makeAgent({ text: null, error: 'timeout' }),
+      store,
+      settings: {},
+      warn: () => {},
+      serviceWaitMs: 50,
+    });
+    const result = await summary.summarize({ sessionId: sid });
+    assert.equal(result.ok, true);
+    assert.ok(result.omittedEntries > 0);
+    assert.equal(result.truncated, true);
+    const doc = calls.addTextDocument[0];
+    assert.ok(doc.content.length <= SUMMARY_DOC_MAX_CHARS);
+    assert.ok(doc.content.includes('第119轮'));
+    assert.equal(doc.content.includes('第000轮'), false);
+    assert.ok(doc.content.includes('本总结只覆盖最近'));
+    assert.ok(doc.content.includes('较早的'));
+    assert.equal(result.chars, doc.content.length);
+    summary.dispose();
   });
 });
