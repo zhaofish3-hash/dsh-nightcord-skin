@@ -1,7 +1,9 @@
-/* page.js —— 夜聊页面组件（T07）
+/* page.js —— 夜聊页面组件（T07 · 参考图重做版）
  * 纯手写 JS：无模块语法、无依赖、不发请求、无轮询定时器。
  * 共享 IIFE 作用域：NC 由 trigger.js 定义（静态预览/单测时由外部提供最小 NC = {}）。
  * 所有用户/模型文本只经 textContent 写入；DOM 结构与类名见 docs/tasks/README.md §3.7 与 T07。
+ * 排布取自参考图（discord-clone.html）：侧栏 = 服务器名 + 频道胶囊 + 成员列表；消息一律行式
+ * （头像 + 昵称 + 时间 + 文本），用户消息不再用右对齐气泡，仅靠昵称色区分。
  */
 (function () {
   'use strict';
@@ -34,7 +36,10 @@
     errNoModel: '没有可用的模型，先在 DSH 里选一个默认模型',
     errGeneric: '这次没接上',
     quiet: '房间安静了',
-    retryHint: '再发一次试试'
+    retryHint: '再发一次试试',
+    /* 重做版新增：行式用户消息需要昵称与「今天」时间前缀 */
+    userName: '你',
+    today: '今天'
   };
 
   NC.STRINGS = Object.assign({}, DEFAULT_STRINGS);
@@ -46,8 +51,8 @@
 
   var CLEAR_CONFIRM_MS = 3000;
   var NEAR_BOTTOM_PX = 80;
-  var LINE_HEIGHT_PX = 22;
-  var MAX_INPUT_LINES = 5;
+  var LINE_HEIGHT_PX = 26;
+  var MAX_INPUT_LINES = 4;
 
   function str(key) {
     var table = NC.STRINGS;
@@ -64,21 +69,38 @@
     return true;
   }
 
+  function sameDay(a, b) {
+    return a.getFullYear() === b.getFullYear()
+      && a.getMonth() === b.getMonth()
+      && a.getDate() === b.getDate();
+  }
+
+  /* 时间显示：今天 → 「今天 16:02」；跨天 → 「12月16日 16:02」（参考图用「今日 16:02」） */
   function formatTime(value) {
     var date = value instanceof Date ? value : new Date(value);
     if (isNaN(date.getTime())) return '';
+    var clock;
     try {
-      return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      clock = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
     } catch (err) {
       return '';
     }
+    if (!clock) return '';
+    if (sameDay(date, new Date())) return str('today') + ' ' + clock;
+    try {
+      var day = date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
+      if (day) return day + ' ' + clock;
+    } catch (err2) {
+      /* 落到只显示时钟 */
+    }
+    return clock;
   }
 
-  function avatarSrc(id) {
+  function assetAvatar(id) {
     var assets = NC.ASSETS;
     if (assets && typeof assets.avatar === 'function') {
       var src = assets.avatar(id);
-      if (src !== undefined && src !== null) return String(src);
+      if (src !== undefined && src !== null && src !== '') return String(src);
     }
     return '';
   }
@@ -97,6 +119,7 @@
 
       var destroyed = false;
       var listeners = [];
+      var userAvatarNodes = [];
       var state = {
         busy: false,
         enabled: true,
@@ -107,7 +130,8 @@
         clearTimer: null,
         shownCare: {},
         turnTimes: {},
-        renderedUserCount: 0
+        renderedUserCount: 0,
+        userAvatar: ''
       };
 
       function on(target, type, fn) {
@@ -115,34 +139,63 @@
         listeners.push([target, type, fn]);
       }
 
+      /* ---------------- 头像 ---------------- */
+
+      function userAvatarSrc() {
+        if (state.userAvatar) return state.userAvatar;
+        var assets = NC.ASSETS;
+        if (assets && typeof assets.user === 'string' && assets.user) return assets.user;
+        return assetAvatar('user');
+      }
+
+      /* 有图用 img，无图用 CSS 占位圆（不设空 src，避免浏览器按 baseURI 发一次无谓请求） */
+      function buildAvatar(role) {
+        var isUser = role === 'user';
+        var src = isUser ? userAvatarSrc() : assetAvatar(role);
+        var node;
+        if (src) {
+          node = make('img', 'nc-avatar');
+          node.setAttribute('alt', '');
+          node.src = src;
+        } else {
+          node = make('div', 'nc-avatar nc-avatar-empty');
+          node.setAttribute('aria-hidden', 'true');
+        }
+        if (isUser) userAvatarNodes.push(node);
+        return node;
+      }
+
       /* ---------------- DOM 骨架 ---------------- */
 
       var root = make('div', 'nc-root');
       root.setAttribute('data-nc-panel', 'nightcord');
 
-      var sidebar = make('aside', 'nc-sidebar');
-      var channel = make('div', 'nc-channel');
       var channelSrc = (NC.ASSETS && NC.ASSETS.channel) ? String(NC.ASSETS.channel) : '';
+
+      var sidebar = make('aside', 'nc-sidebar');
+      var server = make('div', 'nc-server');
+      server.appendChild(make('span', 'nc-server-name', str('channelSub')));
+      var chev = make('span', 'nc-server-chev');
+      chev.setAttribute('aria-hidden', 'true');
+      server.appendChild(chev);
+      sidebar.appendChild(server);
+      sidebar.appendChild(make('div', 'nc-rule'));
+
+      var channel = make('div', 'nc-channel');
       if (channelSrc) {
         var channelIcon = make('img', 'nc-channel-icon');
         channelIcon.setAttribute('alt', '');
         channelIcon.src = channelSrc;
         channel.appendChild(channelIcon);
       }
-      var channelText = make('div', 'nc-channel-text');
-      channelText.appendChild(make('div', 'nc-channel-title', '# ' + str('channelTitle')));
-      channelText.appendChild(make('div', 'nc-channel-sub', str('channelSub')));
-      channel.appendChild(channelText);
+      channel.appendChild(make('div', 'nc-channel-title', '# ' + str('channelTitle')));
       sidebar.appendChild(channel);
 
       var members = make('ul', 'nc-members');
       NC.CHARACTERS.forEach(function (character) {
         var item = make('li', 'nc-member');
         item.setAttribute('data-nc-member', character.id);
-        var avatar = make('img', 'nc-avatar');
-        avatar.setAttribute('alt', '');
-        avatar.src = avatarSrc(character.avatar || character.id);
-        item.appendChild(avatar);
+        item.appendChild(buildAvatar(character.avatar || character.id));
         item.appendChild(make('span', 'nc-member-name', character.name));
         members.appendChild(item);
       });
@@ -156,6 +209,12 @@
 
       var main = make('section', 'nc-main');
       var header = make('header', 'nc-header');
+      if (channelSrc) {
+        var headerIcon = make('img', 'nc-header-icon');
+        headerIcon.setAttribute('alt', '');
+        headerIcon.src = channelSrc;
+        header.appendChild(headerIcon);
+      }
       header.appendChild(make('div', 'nc-header-title', '# ' + str('channelTitle')));
       var backBtn = make('button', 'nc-back', str('back'));
       backBtn.id = 'nc-back';
@@ -181,15 +240,20 @@
       input.placeholder = str('placeholder');
       composer.appendChild(input);
 
-      var sendBtn = make('button', 'nc-send', str('send'));
+      /* 发送/停止做成图标按钮（图标由 page.css 伪元素绘制），文字走 aria-label / title */
+      var sendBtn = make('button', 'nc-icon-btn nc-send');
       sendBtn.id = 'nc-send';
       sendBtn.type = 'submit';
+      sendBtn.setAttribute('aria-label', str('send'));
+      sendBtn.setAttribute('title', str('send'));
       composer.appendChild(sendBtn);
 
-      var stopBtn = make('button', 'nc-stop', str('stop'));
+      var stopBtn = make('button', 'nc-icon-btn nc-stop');
       stopBtn.id = 'nc-stop';
       stopBtn.type = 'button';
       stopBtn.hidden = true;
+      stopBtn.setAttribute('aria-label', str('stop'));
+      stopBtn.setAttribute('title', str('stop'));
       composer.appendChild(stopBtn);
       main.appendChild(composer);
       root.appendChild(main);
@@ -247,17 +311,10 @@
         var isUser = role === 'user';
         var row = make('div', 'nc-msg' + (isUser ? ' nc-msg-user' : ''));
         row.setAttribute('data-nc-role', role);
-        if (!isUser) {
-          var avatar = make('img', 'nc-avatar');
-          avatar.setAttribute('alt', '');
-          avatar.src = avatarSrc(character ? (character.avatar || character.id) : role);
-          row.appendChild(avatar);
-        }
+        row.appendChild(buildAvatar(isUser ? 'user' : (character ? (character.avatar || character.id) : role)));
         var body = make('div', 'nc-msg-body');
         var head = make('div', 'nc-msg-head');
-        if (!isUser) {
-          head.appendChild(make('span', 'nc-msg-name', character ? character.name : role));
-        }
+        head.appendChild(make('span', 'nc-msg-name', isUser ? str('userName') : (character ? character.name : role)));
         var ts = formatTime(time);
         if (ts) head.appendChild(make('span', 'nc-msg-time', ts));
         body.appendChild(head);
@@ -390,6 +447,7 @@
         }
 
         messages.textContent = '';
+        userAvatarNodes.length = 0;
         state.shownCare = {};
         state.turnTimes = {};
 
@@ -444,6 +502,21 @@
         if (line.care === true) showCare(turnId);
         scrollIfNearBottom(false);
         return true;
+      }
+
+      /* 后续接 DSH 登录用户头像：把已渲染的用户头像占位换成真图（本期恒为占位） */
+      function setUserAvatar(src) {
+        if (destroyed) return;
+        state.userAvatar = src ? String(src) : '';
+        var stale = userAvatarNodes.slice();
+        userAvatarNodes.length = 0;
+        for (var i = 0; i < stale.length; i += 1) {
+          var old = stale[i];
+          var parent = old.parentElement;
+          if (!parent) continue;
+          parent.insertBefore(buildAvatar('user'), old);
+          old.remove();
+        }
       }
 
       /* ---------------- 输入与交互 ---------------- */
@@ -570,6 +643,7 @@
         listeners.length = 0;
         state.shownCare = {};
         state.turnTimes = {};
+        userAvatarNodes.length = 0;
         if (typingEl.parentElement) typingEl.remove();
         if (root.parentElement) root.remove();
         messages.textContent = '';
@@ -587,6 +661,7 @@
         showCare: showCare,
         setBanner: setBanner,
         setEnabled: setEnabled,
+        setUserAvatar: setUserAvatar,
         destroy: destroy
       };
     }

@@ -12,10 +12,10 @@
 | `D:/remove/dsh-nightcord-skin/plugin/src/client/trigger.js` | T06 | `NC` 命名空间 + `mountNightcord(ctx, require)`：先 `GET config` 门控，再可选注入 `slots/layout/sessions`，注册 `main` keyed 面板 `nightcord`，订阅 `sessions.list` / `layout.panelInfo` 的状态机（进入/退出/exited/不轮询） | `D:/remove/dsh-nightcord-skin/tools/test_nightcord_trigger.mjs`（13） |
 | `D:/remove/dsh-nightcord-skin/plugin/src/client/page.js` | T07 | `NC.CHARACTERS` / `NC.STRINGS` / `NC.page.create(container, handlers)` → `render / appendLine / setTyping / setTurn / showCare / setBanner / setEnabled / destroy`；纯手写 IIFE，无依赖、无 fetch、无 setInterval | `D:/remove/dsh-nightcord-skin/tools/test_nightcord_page.mjs`（18，含 T10 文案扫描） |
 | `D:/remove/dsh-nightcord-skin/plugin/src/client/store-client.js` | T08 | `NC.client = { attach, detach, send, stop, clear, _bind, state }`：GET record → render → SSE 消费（hello/typing/line/care/turn/ping）→ 连续失败回退 250 ms 轮询；`send` 带首轮指纹；`detach` abort + generation 防串台 | `D:/remove/dsh-nightcord-skin/tools/test_nightcord_store_client.mjs`（12） |
-| `D:/remove/dsh-nightcord-skin/plugin/src/client/page.css` | T09 | 全部选择器以 `.nc-root` 为根、局部 `--nc-*` 变量、固定暗色；内嵌 4 个 woff2 字体子集（约 98 KB base64） | 构建校验 + 对比度记录见 `D:/remove/dsh-nightcord-skin/docs/tasks/T09-page-style-assets.md` |
+| `D:/remove/dsh-nightcord-skin/plugin/src/client/page.css` | T09 | 全部选择器以 `.nc-root` 为根、局部 `--nc-*` 变量、固定暗色；**不内嵌字体**（2026-12-17 前端重做已移除原 4 个 woff2 子集，改系统字体栈） | 构建校验 + 对比度记录见 `D:/remove/dsh-nightcord-skin/docs/tasks/T09-page-style-assets.md` |
 | `D:/remove/dsh-nightcord-skin/plugin/src/client/assets/` | T09 | 4 张头像（`avatar-<id>.png`，来自 `C:/Users/Lenovo/WorkBuddy/2026-12-17-00-09-30/discord-clone.html` 的官方裁剪）+ 自绘 `channel.svg` + `README.md` 来源登记（R8：仅本机自用） | 构建期内联为 `NIGHTCORD_ASSETS` |
 | `D:/remove/dsh-nightcord-skin/plugin/src/runtime.js` | T06 | 最小接线：`factory(require)`、`mount(ctx, require)` 在皮肤三件套后 `try { mountNightcord(ctx, require) } catch`；`inject: ['theme']` 不变 | `D:/remove/dsh-nightcord-skin/tools/test_plugin_runtime.mjs`（6，不动） |
-| `D:/remove/dsh-nightcord-skin/tools/preview_nightcord.html` | T07/T09 | 静态预览壳：引 `page.css`，`NC.ASSETS` 用相对路径，假数据驱动五种状态 | 浏览器手开 |
+| `D:/remove/dsh-nightcord-skin/tools/preview_nightcord.html` | T07/T09 | 静态预览壳：引 `page.css`，`NC.ASSETS` 用相对路径，假数据驱动六种状态（含「用户头像钩子」演示 `NC.page.setUserAvatar`） | 浏览器手开 |
 | `D:/remove/dsh-nightcord-skin/tools/test_nightcord_client.mjs` | T12 | import 汇总 trigger / page / store-client 三组用例 | `node --test` |
 | `D:/remove/dsh-nightcord-skin/plugin/client.js` | 构建产物 | 由构建脚本生成，勿手改 | `build_plugin.py --check` |
 
@@ -26,7 +26,7 @@
 - **与宿主 HTTP/SSE 的契约**（冻结在 `D:/remove/dsh-nightcord-skin/docs/tasks/README.md` §3.5）：`GET /nightcord-at-25/config`、`POST /turn`、`POST /stop`、`GET|DELETE /record?sessionId=`、`GET /events?sessionId=`（SSE：`hello/typing/line/care/turn/ping`，`seq` 单调递增，事件 payload 不带 `sessionId`）。
 - **记录 JSON**（`D:/remove/dsh-nightcord-skin/docs/tasks/README.md` §3.4）：`turns[].rounds[].lines[]` 含 `pass/care/text/raw/ms/error/usage`；前端渲染只显示 `pass === false && error === null && text` 的行。
 - **客户端 URL 约定**：`new URL('nightcord-at-25/…', document.baseURI)`，`credentials: 'same-origin'`，禁止根绝对路径 `/nightcord-at-25/…`（`D:/remove/dsh-nightcord-skin/tools/build_plugin.py` 会拦）。
-- **构建校验（前端源必须满足）**：新增 client 源不得有顶层 `import/export`、`fetch('/`、`http(s)://` 字面量；`page.js` 禁止非空 `innerHTML` 赋值（只允许清空 `=''`）；`page.css` 禁止 `--dsw-`、`@import`、远程 URL、行首 `body/html/:root/*`、花括号必须配平；新增客户端总体积（css + assets JSON + 三个 client 源）≤ 300 KB（当前 216,186 B）。
+- **构建校验（前端源必须满足）**：新增 client 源不得有顶层 `import/export`、`fetch('/`、`http(s)://` 字面量；`page.js` 禁止非空 `innerHTML` 赋值（只允许清空 `=''`）；`page.css` 禁止 `--dsw-`、`@import`、远程 URL、行首 `body/html/:root/*`、花括号必须配平；新增客户端总体积（css + assets JSON + 三个 client 源）≤ 300 KB（当前 123,287 B）。
 - **`NC` 命名空间**：`trigger.js` 定义 `NC` 与 `NC.ASSETS`（由构建注入的 `NIGHTCORD_ASSETS` 包装）；`page.js` 挂 `NC.page/CHARACTERS/STRINGS`；`store-client.js` 挂 `NC.client`；`trigger.js` 另设 `NC.exitToConversation()`。
 - **开关**：客户端第一步必须 `GET config`，`enabled !== true`（含 404/网络失败）→ 零激活；宿主 `apply(ctx, { nightcordChat: false })` 零注册。
 - **桌宠预留**：页面保留 `#nc-pet-slot`（`aria-hidden="true"`、`pointer-events:none`，CSS `position:absolute; right:16px; bottom:84px; width:220px; height:260px; z-index:20`）与记录字段 `petLines`（恒为 `[]`）；白ミク桌宠的嵌入契约与前端渲染由前端会话后续定。

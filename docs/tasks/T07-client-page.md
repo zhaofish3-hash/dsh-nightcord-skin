@@ -1,6 +1,7 @@
 # T07 · 夜聊页面组件 `page.js`
 
 > 状态：✅ 完成（2026-12-17，**主线程参考实现**；前端归属另一会话，见 `README.md` §0.1 与 `notes/frontend-handoff.md`） ｜ 阶段：M1 ｜ 依赖：无（可脱离模型、用假数据独立开发） ｜ 预估：0.8 d
+> **2026-12-17 前端会话已按参考图重做**（`page.js` 整文件替换）：见本文末尾「前端会话重做说明」。原 18 项单测**未改动且全绿**。
 > 产出：`plugin/src/client/page.js`、`tools/preview_nightcord.html`（静态预览壳，配合 T09 的 `page.css` 使用）、`tools/test_nightcord_page.mjs`
 
 ## 背景
@@ -112,3 +113,24 @@ NC.page = {
 - 不写全局样式、不覆盖宿主 `--dsw-*`；不在 `.nc-root` 之外创建 DOM。
 - 不实现 HTTP/SSE/轮询（T08）、不实现触发/面板注册（T06）、不抄克隆稿的绝对定位。
 - 不在页面里放白ミク成员项或非空桌宠内容。
+
+## 前端会话重做说明（2026-12-17）
+
+参考图 = `discord-clone.html` 的渲染结果。本次按图重做了视觉与 DOM，**`NC.page` 的 8 个方法签名与 `NC.CHARACTERS` / `NC.STRINGS` 键名全部保留**，
+`store-client.js` 与 `trigger.js` **零改动**，`tools/test_nightcord_page.mjs` **零改动且 18/18 通过**。
+
+与上文原始约定的差异（有意为之，已同步 `page.css` / `assets/README.md`）：
+
+| 项 | 原约定 | 重做后 |
+|---|---|---|
+| 侧栏 | 频道名 + 副标题 + 4 人成员 + 清空 | 服务器名（`channelSub`）+ 细分隔线 + 频道胶囊 `# nightcord` + 4 人成员 + 底部清空 |
+| 用户消息 | 右对齐气泡（`.nc-msg-user`） | **行式**（头像 + 昵称 + 时间 + 文本），与角色消息同排布，仅靠昵称色（`--nc-accent`）区分；`.nc-msg-user` 类名保留 |
+| 发送/停止 | 文字按钮 | **图标按钮**（图标由 `page.css` 伪元素绘制），文字移至 `aria-label` / `title`；`#nc-send` / `#nc-stop` 的 id 与 hidden/disabled 行为不变 |
+| 用户头像 | 无 | 行式后需要；**本期为 CSS 占位圆**（`.nc-avatar-empty`），留 `NC.page.setUserAvatar(src)` 钩子待接 DSH 登录用户头像 |
+| 时间 | `toLocaleTimeString` | 今天 → `今天 16:02`；跨天 → `12月16日 16:02`（新增 `STRINGS.today`） |
+| 新增 STRINGS 键 | — | `userName`（默认「你」）、`today`（默认「今天」）；原 21 个键值未改 |
+| 新增 API | — | `NC.page.create()` 额外返回 `setUserAvatar(src)`（纯附加，不影响既有调用方） |
+
+实现约束（为兼容既有单测 DOM 桩）：`page.js` 只用 `createElement` / `className` 字符串 / `setAttribute`，
+**不用** `classList`、`createElementNS`、属性选择器；无图头像不设空 `src`（避免按 `baseURI` 发无谓请求），改用 `div.nc-avatar.nc-avatar-empty`。
+

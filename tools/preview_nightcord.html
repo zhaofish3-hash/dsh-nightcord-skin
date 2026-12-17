@@ -14,7 +14,7 @@ body{margin:0;background:#17131f;color:#fff;font-family:"Microsoft YaHei","PingF
 .preview-toolbar button:hover{background:#443f5c}
 #preview-log{color:#c9c4d6;margin-left:auto}
 .preview-host{height:calc(100vh - 49px)}
-
+</style>
 <link rel="stylesheet" href="../plugin/src/client/page.css">
 </head>
 <body>
@@ -25,15 +25,21 @@ body{margin:0;background:#17131f;color:#fff;font-family:"Microsoft YaHei","PingF
   <button type="button" data-state="typing">正在输入</button>
   <button type="button" data-state="banner">错误横幅</button>
   <button type="button" data-state="care">求助资源块</button>
+  <button type="button" data-state="avatar">用户头像钩子</button>
   <span id="preview-log">假数据驱动；可在输入框发送体验 busy / 停止 / 清空</span>
 </div>
 <div id="preview-host" class="preview-host"></div>
 
 <script>
 var NC = {};
-/* 预览页用相对路径直接引用 assets 里的头像与频道图标（构建期由 T11 内联为 data URL） */
+/* 预览页用相对路径直接引用 assets 里的头像与频道图标（构建期由 T11 内联为 data URL）
+   未知 id 返回空串 → page.js 会退到 CSS 占位头像（用户头像本期就是占位） */
+var PREVIEW_AVATARS = { kanade: 1, mafuyu: 1, ena: 1, mizuki: 1 };
 NC.ASSETS = {
-  avatar: function (id) { return '../plugin/src/client/assets/avatar-' + id + '.png'; },
+  avatar: function (id) {
+    return PREVIEW_AVATARS[id] ? '../plugin/src/client/assets/avatar-' + id + '.png' : '';
+  },
+  user: '',
   channel: '../plugin/src/client/assets/channel.svg'
 };
 </script>
@@ -206,6 +212,22 @@ NC.ASSETS = {
     }, 300 + order.length * 1100 + 900);
   }
 
+  /* ---------- 用户头像钩子演示（setUserAvatar） ---------- */
+  var avatarOn = false;
+  var DEMO_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' +
+    '<rect width="40" height="40" fill="#c9b8ff"/>' +
+    '<circle cx="20" cy="16" r="7" fill="#3c3656"/>' +
+    '<path d="M6 38c0-9 6-14 14-14s14 5 14 14z" fill="#3c3656"/>' +
+    '</svg>'
+  );
+
+  function toggleAvatar() {
+    avatarOn = !avatarOn;
+    page.setUserAvatar(avatarOn ? DEMO_AVATAR : '');
+    log(avatarOn ? '已设置用户头像（演示 NC.page.setUserAvatar 钩子）' : '已恢复用户头像占位');
+  }
+
   page = NC.page.create(host, {
     onSend: function (text) {
       log('onSend：' + text);
@@ -238,6 +260,7 @@ NC.ASSETS = {
       else if (action === 'typing') toggleTyping();
       else if (action === 'banner') toggleBanner();
       else if (action === 'care') showCareDemo();
+      else if (action === 'avatar') toggleAvatar();
     });
   });
 

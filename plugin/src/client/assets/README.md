@@ -13,4 +13,6 @@
 
 - 头像文件名与构建脚本 `tools/build_plugin.py` 的 `ASSET_ORDER` 对齐：`avatar-<id>.png` → `NIGHTCORD_ASSETS['avatar:<id>']`；`channel.svg` → `NIGHTCORD_ASSETS.channel`。
 - 构建期按固定顺序内联为 data URL 写进 `plugin/client.js`；源码目录里图片由 `page.js` 通过 `NC.ASSETS.avatar(id)` 设置 `img.src`，`page.css` 不引用图片。
-- 字体：`page.css` 内嵌 `discord-clone.html` 的 4 个 woff2 子集（Noto Sans JP 400/700、Nunito Sans 400/700，合计 base64 约 98 KB），同属本机自用口径；公开发布前一并替换为系统字体栈。
+- 字体：`page.css` **不内嵌任何字体**。2026-12-17 前端重做时移除了原有的 4 个 woff2 子集（Noto Sans JP 400/700、Nunito Sans 400/700，base64 约 98 KB）——
+  该子集按克隆稿**日文用字**裁剪，不含中文字形，而本轮拍板用中文显示名，保留会导致中日文混排字形不一致；
+  现统一走系统字体栈（`gg sans` / `Nunito Sans` / `Noto Sans JP` / 日文系统字体 / `Microsoft YaHei` / `PingFang SC` / `Segoe UI` / `system-ui`）。R8 官方素材面因此少一项，公开发布前无需再处理字体。
