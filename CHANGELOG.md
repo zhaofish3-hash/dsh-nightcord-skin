@@ -8,6 +8,11 @@
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
 
+### 阶段三（已落地）
+
+- **白Miku 通道骨架**：`GET /nightcord-at-25/miku/events`（SSE：hello → ping → `miku-say` `{text,kind,at,pending?}` / `miku-state` `{thinking}`）+ `POST /nightcord-at-25/miku/say`（参数校验 400；agent 未接入时 501 `not_implemented`）。
+- **桌宠气泡**（`plugin/src/client/miku-bubble.js`）：说话气泡跟随桌宠位置（队列显示、思考态、可替换）；独立输入气泡（单击桌宠打开、Enter 发送、Shift+Enter 换行、IME 安全、Esc/外部点击关闭）；私聊不写夜聊 record、不触发四人回复；`NC.mikuBubble = { mount, destroy, say, ask, setThinking, isOpen }`。
+
 ### 阶段二（已落地）
 
 - **运行时设置**：`~/.dsh/nightcord-at-25/settings.json` + `GET|POST /nightcord-at-25/settings`（白名单 7 键：`nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级 settings > cordis.patch.yml > 默认；非法值 400 `bad_settings`；`DELETE /record` 现读 `backupOnClear`）。

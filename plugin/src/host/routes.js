@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSettings, patchSettings, effectiveConfig } from './settings.js';
+import { createMikuHub, validateMikuSay } from './miku.js';
 
 const ROUTE_PREFIX = '/nightcord-at-25';
 /** 桌宠模型资源路由（与 plugin/src/pet/PetView.js 的 ROUTE 对应） */
@@ -433,6 +434,8 @@ function sseResponse(request, sessionId, hub, orchestrator) {
  */
 export function registerRoutes(ctx, deps) {
   const { orchestrator, config = {}, store, hub } = deps || {};
+  // 白Miku 通道 hub（P3 骨架）：由 index.js 传入以便 P4 agent 复用；直接调用时自建一个
+  const mikuHub = (deps && deps.mikuHub) || createMikuHub();
   const nightcordEnabled = config.enabled !== false;
   const petEnabled = config.petEnabled !== false;
   // 生效配置的底稿：优先用调用方传入的 cordis config；直接调用 registerRoutes 时退回 config 本身
@@ -648,6 +651,46 @@ export function registerRoutes(ctx, deps) {
       }
       return sseResponse(request, sessionId, hub, orchestrator);
     },
+  });
+
+  /* 5b. GET /miku/events?sessionId=… (SSE，白Miku 气泡通道；事件：miku-say / miku-state) */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/miku/events`,
+    resource: (request) => {
+      let sessionId = null;
+      try {
+        const url = new URL(String((request && request.url) || '/'), 'http://localhost');
+        sessionId = url.searchParams.get('sessionId');
+      } catch {
+        sessionId = null;
+      }
+      if (!store.validateSessionId(sessionId)) {
+        return new Response(JSON.stringify(errorBody('bad_session', 'sessionId 非法')), {
+          status: 400,
+          headers: { 'content-type': 'application/json; charset=utf-8' },
+        });
+      }
+      // 白Miku 通道没有夜聊回合状态：hello 固定 running:false
+      return sseResponse(request, sessionId, mikuHub, { isRunning: () => false });
+    },
+  });
+
+  /* 5c. POST /miku/say —— 用户私聊输入（P3 只校验并返回 501 占位；P4 接独立 agent） */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/miku/say`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'POST') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 POST'));
+      }
+      const body = await readJson(req);
+      const checked = validateMikuSay(body, store.validateSessionId);
+      if (!checked.ok) {
+        return json(res, 400, errorBody(checked.error, checked.message));
+      }
+      return json(res, 501, errorBody('not_implemented', '白Miku agent 待 P4 接入'));
+    }),
   });
 
   } // end if (nightcordEnabled)

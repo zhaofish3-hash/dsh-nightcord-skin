@@ -12,6 +12,7 @@ import * as store from './src/host/store.js';
 import { readSettings, effectiveConfig } from './src/host/settings.js';
 import { createOrchestrator } from './src/host/orchestrator.js';
 import { createHub, registerRoutes, createCallModel } from './src/host/routes.js';
+import { createMikuHub } from './src/host/miku.js';
 
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 
@@ -24,6 +25,7 @@ export const inject = ['webServer', 'llm'];
  */
 export function apply(ctx, config = {}) {
   let hub = null;
+  let mikuHub = null;
   let orchestrator = null;
   let disposeRoutes = null;
   let disposed = false;
@@ -43,6 +45,11 @@ export function apply(ctx, config = {}) {
     }
     try {
       if (hub && typeof hub.closeAll === 'function') hub.closeAll();
+    } catch {
+      // ignore
+    }
+    try {
+      if (mikuHub && typeof mikuHub.closeAll === 'function') mikuHub.closeAll();
     } catch {
       // ignore
     }
@@ -69,6 +76,7 @@ export function apply(ctx, config = {}) {
     }
 
     hub = createHub();
+    mikuHub = createMikuHub();
     if (nightcordEnabled) {
       const callModel = createCallModel(ctx, { config: { ...cfg, ...effective } });
       orchestrator = createOrchestrator({
@@ -90,6 +98,7 @@ export function apply(ctx, config = {}) {
       },
       store,
       hub,
+      mikuHub,
     });
 
     if (typeof ctx.effect === 'function') {

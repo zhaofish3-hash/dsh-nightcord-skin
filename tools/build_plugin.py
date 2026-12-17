@@ -11,6 +11,7 @@
   plugin/src/client/store-client.js 夜聊客户端数据层（T08）
   plugin/src/client/page.js         夜聊页面组件（T07）
   plugin/src/client/miku-menu.js    桌宠右键菜单与运行时设置（v1.2 P2）
+  plugin/src/client/miku-bubble.js  白Miku 桌宠气泡与通道 SSE（v1.2 P3）
   plugin/src/client/page.css        页面样式原文 → NIGHTCORD_CSS（T09）
   plugin/src/client/assets/         头像 4 张 + 频道图标 → NIGHTCORD_ASSETS（T09）
   plugin/package.json          版本号、包名与 files 清单
@@ -51,6 +52,7 @@ CLIENT_SOURCES = (
     CLIENT_DIR / "store-client.js",
     CLIENT_DIR / "page.js",
     CLIENT_DIR / "miku-menu.js",
+    CLIENT_DIR / "miku-bubble.js",
 )
 # 宿主侧（T01–T05 陆续落地；目录不存在时只 WARN，不让既有构建失败）
 HOST_ENTRY = PLUGIN_DIR / "index.js"
@@ -500,7 +502,7 @@ def render(strict: bool = False) -> tuple[str, list[tuple[str, int]], int]:
     lines = [
         "/* 由 tools/build_plugin.py 生成，勿手改。",
         " * 源：docs/token-map.json（139 token）、skin/patches.css、skin/skin.css、",
-        " *     plugin/src/runtime.js、plugin/src/client/{trigger,store-client,page,miku-menu}.js、",
+        " *     plugin/src/runtime.js、plugin/src/client/{trigger,store-client,page,miku-menu,miku-bubble}.js、",
         " *     plugin/src/client/page.css、plugin/src/client/assets/*、",
         " *     plugin/src/pet/pet-bundle.js（vendored，含 Cubism Core，必须在主 IIFE 之外）",
         f" * {package}@{version}",

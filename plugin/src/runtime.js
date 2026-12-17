@@ -184,6 +184,14 @@ function mount(ctx, require) {
     console.warn(`[${PLUGIN_ID}] 右键菜单未启用`, error);
   }
 
+  /* 白初音气泡与通道（v1.2 P3）：说话气泡 + 独立输入气泡 + /miku/events SSE；失败只告警。 */
+  try {
+    const disposeBubble = typeof mountMikuBubble === 'function' ? mountMikuBubble(ctx, require) : null;
+    if (typeof disposeBubble === 'function') disposers.push(disposeBubble);
+  } catch (error) {
+    console.warn(`[${PLUGIN_ID}] 白Miku 气泡未启用`, error);
+  }
+
   let disposed = false;
   return () => {
     if (disposed) return;

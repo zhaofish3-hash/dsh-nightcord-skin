@@ -19,6 +19,7 @@ const {
   mapFailure,
 } = await import('../plugin/src/host/routes.js');
 const store = await import('../plugin/src/host/store.js');
+const { createMikuHub } = await import('../plugin/src/host/miku.js');
 
 const SETTINGS_FILE = path.join(TMP_HOME, 'nightcord-at-25', 'settings.json');
 
@@ -182,19 +183,21 @@ test('apply：nightcordChat=false 只保留 /config、/settings 与桌宠资源�
 test('apply：whiteMikuPet=false 时不注册桌宠资源路由', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   apply(ctx, { whiteMikuPet: false });
-  assert.equal(registerCalls.length, 6);
+  assert.equal(registerCalls.length, 8);
   assert.equal(routes.has('/white-miku-pet'), false);
 });
 
-test('apply 注册 7 条路径（夜聊 5 路径 + config/settings + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
+test('apply 注册 9 条路径（夜聊 5 路径 + config/settings + 白Miku 2 条 + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   const dispose = apply(ctx, {});
-  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ config/settings 2 条 + 桌宠模型资源 /white-miku-pet → 共 8 条注册 / 7 个路径
-  assert.equal(registerCalls.length, 7);
+  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ config/settings 2 条 + 白Miku 2 条 + 桌宠模型资源 /white-miku-pet → 共 9 条注册 / 9 个路径
+  assert.equal(registerCalls.length, 9);
   const paths = [...routes.keys()].sort();
   assert.deepEqual(paths, [
     '/nightcord-at-25/config',
     '/nightcord-at-25/events',
+    '/nightcord-at-25/miku/events',
+    '/nightcord-at-25/miku/say',
     '/nightcord-at-25/record',
     '/nightcord-at-25/settings',
     '/nightcord-at-25/stop',
@@ -915,4 +918,163 @@ test('SSE /events：首帧 hello，事件顺序与剥离 sessionId，断连清�
 
   dispose();
   assert.equal(webRoutes.size, 0);
+});
+
+/* ---------------- 白Miku 通道骨架（v1.2 P3） ---------------- */
+
+test('GET /miku/events：首帧 hello(running:false)、15s ping、miku-say / miku-state 推送与断连清理', async () => {
+  const sessionId = `miku-sse-${Date.now()}`;
+  const mikuHub = createMikuHub();
+  const webRoutes = new Map();
+  const rctx = {
+    webServer: {
+      register: (r) => { webRoutes.set(r.path, r); return () => webRoutes.delete(r.path); },
+    },
+  };
+  const fakeStore = {
+    validateSessionId: (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id),
+    loadRecord: () => ({ record: null, fresh: true }),
+    deleteRecord: () => false,
+    fingerprintOf: () => null,
+  };
+  const dispose = registerRoutes(rctx, {
+    orchestrator: { isRunning: () => true },
+    config: { enabled: true },
+    store: fakeStore,
+    hub: createHub(),
+    mikuHub,
+  });
+
+  const eventsRoute = webRoutes.get('/nightcord-at-25/miku/events');
+  assert.ok(eventsRoute && typeof eventsRoute.resource === 'function');
+  assert.equal(eventsRoute.kind, 'exact');
+  assert.notEqual(eventsRoute.auth, 'anonymous');
+
+  // 非法 sessionId → 400
+  const bad = eventsRoute.resource({ url: '/nightcord-at-25/miku/events?sessionId=..%2Fx', signal: new AbortController().signal });
+  assert.equal(bad.status, 400);
+
+  // 捕获 setInterval 参数验证 15s ping，同时保持真实定时器可清理
+  const realSetInterval = globalThis.setInterval;
+  let captured = null;
+  globalThis.setInterval = (fn, ms) => {
+    captured = { fn, ms };
+    const timer = realSetInterval(() => {}, 60000);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+    return timer;
+  };
+  const controller = new AbortController();
+  let response;
+  try {
+    response = eventsRoute.resource({
+      url: `/nightcord-at-25/miku/events?sessionId=${sessionId}`,
+      signal: controller.signal,
+    });
+  } finally {
+    globalThis.setInterval = realSetInterval;
+  }
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/event-stream; charset=utf-8');
+  assert.ok(captured, '必须启动 ping 定时器');
+  assert.equal(captured.ms, 15000);
+
+  const reader = response.body.getReader();
+  const hello = await readSseFrame(reader);
+  assert.match(hello, /^id: \d+\nevent: hello\ndata: \{.*"running":false.*\}\n\n$/);
+
+  // 手动触发 ping 定时器回调
+  captured.fn();
+  const ping = await readSseFrame(reader);
+  assert.match(ping, /^id: \d+\nevent: ping\ndata: \{.*"seq":\d+.*\}\n\n$/);
+
+  // hub 推送 miku-say / miku-state（payload 字段定死）
+  mikuHub.say(sessionId, { text: '晚上好', kind: 'private' });
+  const sayFrame = await readSseFrame(reader);
+  assert.match(sayFrame, /event: miku-say\n/);
+  const sayData = JSON.parse(sayFrame.split('data: ')[1]);
+  assert.equal(sayData.text, '晚上好');
+  assert.equal(sayData.kind, 'private');
+  assert.equal(typeof sayData.at, 'string');
+  assert.ok(sayData.at.length > 0);
+  assert.equal('sessionId' in sayData, false);
+  assert.equal('pending' in sayData, false);
+  assert.equal(typeof sayData.seq, 'number');
+
+  mikuHub.say(sessionId, { text: '被点名了', kind: 'public', pending: true });
+  const sayFrame2 = await readSseFrame(reader);
+  const sayData2 = JSON.parse(sayFrame2.split('data: ')[1]);
+  assert.equal(sayData2.kind, 'public');
+  assert.equal(sayData2.pending, true);
+
+  mikuHub.state(sessionId, true);
+  const stateFrame = await readSseFrame(reader);
+  assert.match(stateFrame, /event: miku-state\n/);
+  const stateData = JSON.parse(stateFrame.split('data: ')[1]);
+  assert.equal(stateData.thinking, true);
+  assert.equal('sessionId' in stateData, false);
+
+  // 别的 session 的事件不会串到这个连接
+  mikuHub.say('other-session', { text: '不应出现', kind: 'private' });
+
+  // 断连清理
+  controller.abort();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const after = await reader.read();
+  assert.equal(after.done, true);
+
+  dispose();
+  assert.equal(webRoutes.size, 0);
+});
+
+test('POST /miku/say：参数校验（缺 sessionId / 空 text / 超长 / 坏 JSON → 400）与 501 占位', async () => {
+  const { ctx, routes } = makeCtx();
+  apply(ctx, {});
+  const route = routes.get('/nightcord-at-25/miku/say');
+  assert.ok(route);
+  assert.equal(route.kind, 'exact');
+  assert.notEqual(route.auth, 'anonymous');
+
+  const sid = `miku-say-${Date.now()}`;
+
+  const wrongMethod = await callHandler(route, makeReq({ method: 'GET' }));
+  assert.equal(wrongMethod.statusCode, 405);
+  assert.equal(wrongMethod.json().error, 'method_not_allowed');
+
+  const badJson = await callHandler(route, makeReq({ method: 'POST', rawBody: '{not json' }));
+  assert.equal(badJson.statusCode, 400);
+  assert.equal(badJson.json().error, 'bad_request');
+
+  const cases = [
+    [{ text: '你好' }, 'bad_session'],
+    [{ sessionId: '../evil', text: '你好' }, 'bad_session'],
+    [{ sessionId: '', text: '你好' }, 'bad_session'],
+    [{ sessionId: sid }, 'bad_request'],
+    [{ sessionId: sid, text: '' }, 'bad_request'],
+    [{ sessionId: sid, text: '   ' }, 'bad_request'],
+    [{ sessionId: sid, text: 123 }, 'bad_request'],
+    [{ sessionId: sid, text: 'a'.repeat(2001) }, 'bad_request'],
+    [[], 'bad_request'],
+  ];
+  for (const [body, code] of cases) {
+    const res = await callHandler(route, makeReq({ method: 'POST', body }));
+    assert.equal(res.statusCode, 400, JSON.stringify(body));
+    assert.equal(res.json().error, code, JSON.stringify(body));
+    assert.ok(typeof res.json().message === 'string' && res.json().message.length > 0);
+  }
+
+  // 合法请求（含 2000 字上限）→ 501 占位
+  const ok = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: sid, text: '在吗' } }));
+  assert.equal(ok.statusCode, 501);
+  assert.deepEqual(ok.json(), { error: 'not_implemented', message: '白Miku agent 待 P4 接入' });
+
+  const maxLen = await callHandler(route, makeReq({ method: 'POST', body: { sessionId: sid, text: 'a'.repeat(2000) } }));
+  assert.equal(maxLen.statusCode, 501);
+});
+
+test('nightcordChat=false 时不注册 miku 路由（/miku/events、/miku/say 均不存在）', () => {
+  const { ctx, routes } = makeCtx();
+  apply(ctx, { nightcordChat: false });
+  assert.equal(routes.has('/nightcord-at-25/miku/events'), false);
+  assert.equal(routes.has('/nightcord-at-25/miku/say'), false);
+  assert.equal(routes.has('/nightcord-at-25/events'), false);
 });
