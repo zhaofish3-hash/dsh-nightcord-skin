@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+/* T02 精简人格卡 / 房间规则 / 说法池 单测（node:test，零依赖）。 */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CHARACTERS,
+  CARDS,
+  ROOM_RULES,
+  STYLE_POOL,
+  systemPrefix,
+} from '../plugin/src/host/cards.js';
+
+const IDS = ['kanade', 'mafuyu', 'ena', 'mizuki'];
+
+test('CHARACTERS：顺序固定 奏/真冬/绘名/瑞希，显示名与别名符合契约', () => {
+  assert.deepEqual(CHARACTERS.map((c) => c.id), IDS);
+  assert.deepEqual(CHARACTERS.map((c) => c.name), ['宵崎奏', '朝比奈真冬', '东云绘名', '晓山瑞希']);
+  const aliases = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.aliases]));
+  assert.deepEqual(aliases.kanade, ['奏', 'かなで', 'Kanade', '宵崎']);
+  assert.deepEqual(aliases.mafuyu, ['真冬', 'まふゆ', '雪', 'Mafuyu', '朝比奈']);
+  assert.deepEqual(aliases.ena, ['绘名', 'えな', 'Ena', '东云']);
+  assert.deepEqual(aliases.mizuki, ['瑞希', 'みずき', 'Mizuki', '晓山']);
+});
+
+test('4 张人格卡正文 600–900 字（不含空白），且不含元话术', () => {
+  for (const id of IDS) {
+    const card = CARDS[id].systemPrefix;
+    assert.equal(typeof card, 'string');
+    const length = card.replace(/\s/g, '').length;
+    assert.ok(length >= 600 && length <= 900, `${id} 正文字数 ${length} 不在 600–900`);
+    assert.equal(/本卡|提示词|设定文档|系统提示/.test(card), false, `${id} 正文含元话术`);
+  }
+});
+
+test('systemPrefix：= 卡片正文 + 空行 + ROOM_RULES，两次调用全等', () => {
+  for (const id of IDS) {
+    const a = systemPrefix(id);
+    const b = systemPrefix(id);
+    assert.equal(a, b);
+    assert.equal(a, CARDS[id].systemPrefix + '\n\n' + ROOM_RULES);
+    assert.ok(a.startsWith(CARDS[id].systemPrefix));
+  }
+});
+
+test('ROOM_RULES：5 条编号规则，含 [PASS] 与 [CARE] 说明', () => {
+  const lines = ROOM_RULES.split('\n').filter((l) => l.trim());
+  assert.equal(lines.length, 5);
+  for (let i = 0; i < 5; i += 1) {
+    assert.ok(lines[i].startsWith(`${i + 1}. `), `第 ${i + 1} 条编号缺失`);
+  }
+  assert.ok(ROOM_RULES.includes('[PASS]'));
+  assert.ok(ROOM_RULES.includes('[CARE]'));
+  assert.ok(ROOM_RULES.includes('不要自己编造电话号码'));
+});
+
+test('STYLE_POOL：8 条说法方式', () => {
+  assert.equal(STYLE_POOL.length, 8);
+  assert.equal(new Set(STYLE_POOL).size, 8);
+  for (const style of STYLE_POOL) assert.equal(typeof style, 'string');
+});

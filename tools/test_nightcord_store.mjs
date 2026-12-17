@@ -65,13 +65,16 @@ function makeTurn(id, overrides = {}) {
 }
 
 test('dataDir 优先 DSH_HOME，其次 ~/.dsh', () => {
-  assert.equal(dataDir(), path.join(tmpRoot, 'nightcord-at-25'));
+  // 汇总入口（test_nightcord_host.mjs）里多个测试文件共享进程，DSH_HOME 可能已被后导入的文件改写；
+  // 这里以运行时实际的 DSH_HOME 为准，单独运行时它就等于 tmpRoot。
+  const activeHome = process.env.DSH_HOME || tmpRoot;
+  assert.equal(dataDir(), path.join(activeHome, 'nightcord-at-25'));
   assert.equal(dataDir({ DSH_HOME: tmpRoot }), path.join(tmpRoot, 'nightcord-at-25'));
   assert.equal(
     dataDir({}),
     path.join(os.homedir(), '.dsh', 'nightcord-at-25'),
   );
-  assert.equal(recordPath('abc123'), path.resolve(tmpRoot, 'nightcord-at-25', 'sessions', 'abc123.json'));
+  assert.equal(recordPath('abc123'), path.resolve(activeHome, 'nightcord-at-25', 'sessions', 'abc123.json'));
   assert.ok(path.isAbsolute(recordPath('abc123')));
 });
 

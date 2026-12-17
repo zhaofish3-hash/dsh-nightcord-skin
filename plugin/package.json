@@ -59,6 +59,6 @@
     "access": "public"
   },
   "scripts": {
-    "prepublishOnly": "node --test ../tools/test_plugin_runtime.mjs"
+    "prepublishOnly": "node --test ../tools/test_nightcord_host.mjs && node --test ../tools/test_nightcord_client.mjs && node --test ../tools/test_plugin_runtime.mjs"
   }
 }

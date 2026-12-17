@@ -1,6 +1,6 @@
 # T12 · 自动化测试（宿主 + 客户端逻辑 + 回归汇总）
 
-> 状态：⬜ 待开始 ｜ 阶段：M2/M3 ｜ 依赖：T01–T05（宿主模块）、T06–T08（客户端逻辑） ｜ 预估：0.6 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M2/M3 ｜ 依赖：T01–T05（宿主模块）、T06–T08（客户端逻辑） ｜ 预估：0.6 d
 > 产出：`tools/test_nightcord_host.mjs`、`tools/test_nightcord_client.mjs`（把各模块的 `tools/test_nightcord_{store,prompt,orchestrator,routes,trigger,page,store_client}.mjs` 汇总/并入这两套，或保留分文件并在两套入口里 `import` 触发；补齐缺失用例后删除重复文件）、`plugin/package.json` 的 `scripts` 更新（见下）、`docs/tasks/notes/T12-tests.md`
 
 ## 背景
