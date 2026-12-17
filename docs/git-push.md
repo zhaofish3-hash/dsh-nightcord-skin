@@ -11,7 +11,7 @@
 |---|---|
 | 当前分支 | `feat/1.1.0-nightcord`（HEAD = 最新提交） |
 | 远端 `origin/main` | `c51c593 docs: 记录插件已发布到 npm` |
-| 本分支与 `origin/main` 关系 | **严格领先 63 个提交**（merge-base = `origin/main` 尖端）→ 可直接 fast-forward 推 `main`，也可先推特性分支开 PR |
+| 本分支与 `origin/main` 关系 | **严格领先 65 个提交**（含文档提交；merge-base = `origin/main` 尖端）→ 可直接 fast-forward 推 `main`，也可先推特性分支开 PR |
 | 远端特性分支 | 尚无 `origin/feat/1.1.0-nightcord` |
 | 本地其他分支 | `main`（落后 `origin/main` 6 个提交，勿直接推）、`dev`（`7f97fbe` v1.0.1）、`release/1.0.2-0.3-compat` |
 | 提交作者 | 已配置 `zhaofish3-hash <252742527+zhaofish3-hash@users.noreply.github.com>` |
@@ -103,7 +103,7 @@ git status -sb                     # 应显示与 origin/main 同步（或分支
 
 ---
 
-## 4. 本次待推送内容概览（1.2.0-dev，63 个提交）
+## 4. 本次待推送内容概览（1.2.0-dev，约 65 个提交）
 
 主要功能提交（由旧到新）：
 
