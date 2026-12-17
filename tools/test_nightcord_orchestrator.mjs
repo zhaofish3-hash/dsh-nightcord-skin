@@ -1370,17 +1370,17 @@ test('F-05：插话超时 → 传给 sayAndWait 的 signal 被中止，编排继
 test('F-05：整轮预算包含白Miku 插话耗时，单次模型调用按剩余预算收紧超时', async () => {
   const mikuAgent = {
     async sayAndWait() {
-      await new Promise((r) => setTimeout(r, 90));
+      await new Promise((r) => setTimeout(r, 200));
       return { text: '插话成功', error: null };
     },
   };
   const h = createHarness({
     rng: makeRng(42),
-    config: { turnTimeoutMs: 150, mikuTimeoutMs: 1000, perCallTimeoutMs: 5000 },
+    config: { turnTimeoutMs: 800, mikuTimeoutMs: 2000, perCallTimeoutMs: 5000 },
     mikuAgent,
   });
   h.setHandler(async () => {
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 3000));
     return { text: '太慢了', usage: null };
   });
   const s = 's-miku-total-deadline';
@@ -1394,5 +1394,34 @@ test('F-05：整轮预算包含白Miku 插话耗时，单次模型调用按剩�
   assert.equal(turn.mikuLines.length, 1, '插话本身完成了，应进入本轮记录');
   assert.equal(h.calls.length, 1, '只剩一次成员调用机会');
   assert.equal(h.signals[0].aborted, true, '单次调用应在整轮 deadline 处被中止');
-  assert.ok(elapsed < 450, `整轮应在预算附近结束（实际 ${elapsed}ms，旧实现会超过 300ms）`);
+  assert.ok(elapsed < 1800, `整轮应在预算附近结束（实际 ${elapsed}ms，旧实现会拖过 3 秒）`);
+});
+
+test('F-05：最后一次模型调用被整轮预算掐停 → failed/timeout，不能记成 done', async () => {
+  const h = createHarness({
+    rng: makeRng(42),
+    config: { turnTimeoutMs: 160, perCallTimeoutMs: 5000, maxRounds: 1 },
+  });
+  h.setHandler(async ({ characterId }, callNo) => {
+    if (callNo === 4) {
+      await new Promise((r) => setTimeout(r, 1000));
+      return { text: '迟到的末位台词', usage: null };
+    }
+    return { text: `${characterId}：好`, usage: null };
+  });
+  const s = 's-last-call-timeout';
+  h.orch.startTurn({ sessionId: s, text: '快一点' });
+  await waitDone(h.orch, s);
+  const turn = store.loadRecord(s).record.turns[0];
+  assert.equal(h.calls.length, 4, '四位成员各调用一次');
+  assert.equal(turn.status, 'failed');
+  assert.equal(turn.reason, 'timeout');
+  assert.equal(turn.rounds.length, 1);
+  assert.equal(turn.rounds[0].lines.length, 4);
+  assert.equal(turn.rounds[0].lines[3].error, 'TIMEOUT');
+  assert.equal(JSON.stringify(turn).includes('迟到的末位台词'), false);
+  const turnEvents = h.events.filter((e) => e.event === 'turn');
+  assert.equal(turnEvents.length, 1);
+  assert.equal(turnEvents[0].payload.status, 'failed');
+  assert.equal(turnEvents[0].payload.reason, 'timeout');
 });

@@ -551,6 +551,11 @@ test('selectSummaryEntries / buildSummaryPrompt：只取最新尾部、保持顺
   assert.equal(one.entries[0].text.endsWith('…'), true);
   assert.ok(`用户：${one.entries[0].text}`.length <= 40);
   assert.equal(one.omitted, 0);
+  assert.equal(one.truncated, true, '最新一条被截断也应算 truncated');
+  const hugePrompt = buildSummaryPrompt(formatSummaryTranscript(one.entries), {
+    omitted: 0, kept: 1, total: 1, truncated: one.truncated,
+  });
+  assert.ok(hugePrompt.includes('最新一条本身已按长度截断'));
   // 空输入
   assert.deepEqual(selectSummaryEntries([], 10), { entries: [], omitted: 0, truncated: false });
 });
@@ -620,6 +625,42 @@ test('长会话总结：模板兜底也只覆盖最近一段并明说省略，�
     assert.ok(doc.content.includes('本总结只覆盖最近'));
     assert.ok(doc.content.includes('较早的'));
     assert.equal(result.chars, doc.content.length);
+    summary.dispose();
+  });
+});
+
+test('长会话总结：只有一条超长发言时也标记 truncated，并明确告诉模型已按长度截断', async () => {
+  await withTempHome(async () => {
+    const sid = 'summary-one-huge';
+    const rec = store.newRecord(sid, null);
+    rec.turns.push({
+      id: 't1',
+      status: 'done',
+      reason: null,
+      care: false,
+      user: { text: `超长-${'甲'.repeat(SUMMARY_TRANSCRIPT_MAX_CHARS + 500)}`, at: '2026-12-18T00:00:00.000Z' },
+      startedAt: '2026-12-18T00:00:00.000Z',
+      endedAt: '2026-12-18T00:00:01.000Z',
+      rounds: [],
+    });
+    store.saveRecord(rec);
+    const { svc, calls } = makeKnowledge();
+    const agent = makeAgent({ text: '# 总结\n\n已整理', error: null });
+    const summary = createMikuSummary({
+      ctx: makeCtx(svc),
+      mikuAgent: agent,
+      store,
+      settings: {},
+      warn: () => {},
+      serviceWaitMs: 50,
+    });
+    const result = await summary.summarize({ sessionId: sid });
+    assert.equal(result.ok, true);
+    assert.equal(result.omittedEntries, 0);
+    assert.equal(result.truncated, true);
+    assert.ok(agent.calls[0].text.length < SUMMARY_TRANSCRIPT_MAX_CHARS + 1000);
+    assert.ok(agent.calls[0].text.includes('最新一条本身已按长度截断'));
+    assert.equal(calls.addTextDocument.length, 1);
     summary.dispose();
   });
 });

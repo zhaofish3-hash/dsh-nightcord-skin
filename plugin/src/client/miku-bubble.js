@@ -460,11 +460,13 @@ function mountMikuBubble(ctx, opts) {
       return Promise.resolve({ ok: false, status: 0, error: 'no_session' });
     }
     // 没有活着的 SSE 订阅时，服务端 202 入队的回复没有通道可送；先别发，等自动重连
-    if (!st.sse || !st.sse.reader) {
+    if (!st.sse || !st.sse.reader || st.sse.sid !== sid) {
       showHint(NC_BUBBLE_HINT_RECONNECTING);
       return Promise.resolve({ ok: false, status: 0, error: 'sse_unavailable' });
     }
     const body = { sessionId: sid, text: clean };
+    const sendSid = sid;
+    const draft = st.askInput ? st.askInput.value : null;
     showHint('');
     st.sending = true;
     updateAskControls();
@@ -484,11 +486,18 @@ function mountMikuBubble(ctx, opts) {
             st.sending = false;
             if (st.disposed) return { ok: false, status: res ? res.status : 0, data: data };
             updateAskControls();
+            // 会话已经切走：旧会话的响应不得清掉新会话草稿、改新会话提示或思考态
+            if (currentSessionId() !== sendSid) {
+              return res && res.ok
+                ? { ok: true, status: res.status, data: data, stale: true }
+                : { ok: false, status: res ? res.status : 0, data: data, stale: true };
+            }
             if (res && res.ok) {
-              if (st.askInput) st.askInput.value = '';
-              if (st.sse && st.sse.reader) {
+              if (st.askInput && st.askInput.value === draft) st.askInput.value = '';
+              if (st.sse && st.sse.reader && st.sse.sid === sendSid) {
                 showHint('');
-                setThinking(true);
+                // 202 只表示入队；思考态由服务端的 miku-state(thinking) 事件驱动，
+                // 这样总结空记录等没有 miku-state 的早退路径不会留下永久「…」
               } else {
                 // 响应回来时连接恰好断了：不要留下永远转圈的「…」
                 showHint(NC_BUBBLE_HINT_RECONNECTING);
@@ -510,6 +519,7 @@ function mountMikuBubble(ctx, opts) {
         st.sending = false;
         if (st.disposed) return { ok: false, status: 0, error: 'network' };
         updateAskControls();
+        if (currentSessionId() !== sendSid) return { ok: false, status: 0, error: 'network', stale: true };
         showHint(NC_BUBBLE_HINT_FAILED);
         return { ok: false, status: 0, error: 'network' };
       });
@@ -610,6 +620,9 @@ function mountMikuBubble(ctx, opts) {
     if (!ensureAskEl()) return false;
     st.askOpen = true;
     showHint('');
+    // 打开输入气泡时就给出真实连接状态，不要等用户敲完再拒绝
+    if (!currentSessionId()) showHint(NC_BUBBLE_HINT_NO_SESSION);
+    else if (!st.sse || !st.sse.reader) showHint(NC_BUBBLE_HINT_RECONNECTING);
     updateAskControls();
     positionPetNodes();
     focusAsk();
@@ -716,7 +729,9 @@ function mountMikuBubble(ctx, opts) {
     const data = evt.data && typeof evt.data === 'object' ? evt.data : {};
     if (evt.event === 'hello') {
       st.sseRetries = 0;
-      if (st.askOpen && st.askHintEl && st.askHintEl.textContent === NC_BUBBLE_HINT_RECONNECTING) showHint('');
+      if (st.askOpen && st.askHintEl
+        && (st.askHintEl.textContent === NC_BUBBLE_HINT_RECONNECTING
+          || st.askHintEl.textContent === NC_BUBBLE_HINT_NO_SESSION)) showHint('');
       return;
     }
     if (evt.event === 'ping') return;

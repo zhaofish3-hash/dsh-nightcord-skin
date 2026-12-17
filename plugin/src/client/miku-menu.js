@@ -276,6 +276,7 @@ function mountMikuMenu(ctx, require) {
   let settingsState = Object.assign({}, NC_MENU_DEFAULTS);
   let settingsLoaded = false;
   let mikuStatus = null;
+  let mikuStatusSeq = 0;
   let onlineState = null;
   let diagOn = ncMenuReadDiag();
   let look = { scale: NC_MENU_DEFAULTS.petScale, opacity: NC_MENU_DEFAULTS.petOpacity };
@@ -401,6 +402,7 @@ function mountMikuMenu(ctx, require) {
   }
 
   function loadMikuStatus() {
+    const mySeq = ++mikuStatusSeq;
     if (typeof fetch !== 'function') return Promise.resolve(null);
     const url = ncMenuRouteUrl('miku/status');
     if (!url) return Promise.resolve(null);
@@ -408,11 +410,19 @@ function mountMikuMenu(ctx, require) {
       .then(function () { return fetch(url, { credentials: 'same-origin' }); })
       .then(function (res) { return res && res.ok ? res.json() : null; })
       .then(function (json) {
-        if (disposed || !json || typeof json !== 'object') return null;
+        // 只有最新一次请求的结果能写入；慢的旧响应晚到不能把「待重置」盖回旧状态
+        if (disposed || mySeq !== mikuStatusSeq) return null;
+        if (!json || typeof json !== 'object') {
+          mikuStatus = null;
+          return null;
+        }
         mikuStatus = json;
         return json;
       })
-      .catch(function () { return null; });
+      .catch(function () {
+        if (!disposed && mySeq === mikuStatusSeq) mikuStatus = null;
+        return null;
+      });
   }
 
   function saveSettings(patch) {
@@ -912,8 +922,8 @@ function mountMikuMenu(ctx, require) {
       renderMenu();
       positionMenu(menuEl, x, y);
     });
-    loadMikuStatus().then(function (status) {
-      if (disposed || !status || !menuEl) return;
+    loadMikuStatus().then(function () {
+      if (disposed || !menuEl) return;
       renderMenu();
       positionMenu(menuEl, x, y);
     });

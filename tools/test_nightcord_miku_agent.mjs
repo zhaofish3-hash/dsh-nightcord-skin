@@ -212,7 +212,7 @@ function makeHarness(options = {}) {
       },
       cancel(cause) {
         calls.cancel.push(cause);
-        if (agent._hang) {
+        if (agent._hang && !options.ignoreCancel) {
           agent._hang = false;
           const idle = currentIdle;
           setTimeout(() => {
@@ -804,6 +804,33 @@ test('F-10 mikuModel：status 反映当前/待生效；reset 重读实时设置�
   await h.api.reset();
   assert.deepEqual(h.api.status().model, { provider: 'deepseek-account', model: 'deepseek-flash' });
   assert.equal(h.api.status().modelPending, false);
+  await h.api.dispose();
+});
+
+test('F-05 取消宽限到期仍未 idle → 后续回合先拒绝，旧 attempt 迟到帧不能变成下一轮回复', async () => {
+  const h = makeHarness({ behavior: 'hang', timeoutMs: 20, ignoreCancel: true });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  const oldAgent = h.agent;
+  const first = await h.api.sayAndWait({ sessionId: 'sess-stall', text: '第一轮', kind: 'private' });
+  assert.equal(first.error, 'timeout');
+  // cancel 被忽略、宽限 2s 到期：agentStalled 生效，下一轮必须被挡住而不是复用旧 attempt 状态
+  const second = await h.api.sayAndWait({ sessionId: 'sess-stall', text: '第二轮', kind: 'private' });
+  assert.equal(second.text, null);
+  assert.equal(second.error, 'busy');
+  assert.equal(h.calls.followups.length, 1, '停滞期间不得再 followup 到同一 agent');
+  emitCommittedReply(h, oldAgent, 'stale-stalled', '旧回合迟到');
+  assert.equal(h.calls.hubSay.some((s) => s.text === '旧回合迟到'), false);
+
+  // 旧 whenIdle 真正结束后才放行下一轮
+  h.options.ignoreCancel = false;
+  oldAgent.cancel({ kind: 'user' });
+  await sleep(20);
+  h.options.behavior = 'stream';
+  h.options.reply = '第三轮正常回复';
+  const third = await h.api.sayAndWait({ sessionId: 'sess-stall', text: '第三轮', kind: 'private' });
+  assert.equal(third.error, null);
+  assert.equal(third.text, '第三轮正常回复');
+  assert.equal(JSON.stringify(h.calls.hubSay).includes('旧回合迟到'), false);
   await h.api.dispose();
 });
 

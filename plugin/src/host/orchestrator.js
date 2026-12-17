@@ -420,10 +420,12 @@ export function createOrchestrator({
         });
 
         // 单次调用也要守住整轮预算：剩余时间不足 20s 时按剩余时间超时
-        if (Date.now() >= turnDeadline) {
+        const remainingForCall = turnDeadline - Date.now();
+        if (remainingForCall <= 0) {
           finish('failed', 'timeout');
           return false;
         }
+        const budgetBound = remainingForCall <= perCallTimeoutMs;
         const res = await callModelOnce({
           characterId: speaker,
           style,
@@ -432,7 +434,7 @@ export function createOrchestrator({
           controller,
           sessionId,
           turnId,
-          timeoutMs: Math.max(1, turnDeadline - Date.now()),
+          timeoutMs: remainingForCall,
         });
 
         if (state.finished) return false;
@@ -458,6 +460,11 @@ export function createOrchestrator({
           });
           roundObj.lines.push(line);
           store.saveRecord(record);
+          // 这次 TIMEOUT 是被整轮预算夹短的：无论是否最后一位，都按整轮超时收尾，不能记成 done
+          if (res.error === 'TIMEOUT' && budgetBound) {
+            finish('failed', 'timeout');
+            return false;
+          }
           consecutiveFails++;
           totalFails++;
           if (consecutiveFails >= MAX_CONSECUTIVE_FAILS || totalFails >= MAX_TOTAL_FAILS) {

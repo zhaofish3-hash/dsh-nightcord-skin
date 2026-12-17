@@ -389,6 +389,8 @@ export function createMikuAgent(opts = {}) {
   let activeTurn = null;
   let pendingTurns = 0;
   let resetting = false;
+  // cancel 宽限到期仍未 idle 时置 true：下一轮不得复用同一实例，直到旧 whenIdle 真正结束
+  let agentStalled = false;
 
   const agentsReady = new Promise((resolve) => {
     resolveAgents = resolve;
@@ -897,6 +899,23 @@ export function createMikuAgent(opts = {}) {
     }
   }
 
+  /** 取消/超时后的宽限等待；宽限过了还没 idle，就标记 agent 仍在收尾，挡住后续复用。 */
+  async function waitForIdleOrMarkStalled(promise) {
+    let waited = null;
+    try {
+      waited = await waitIdle(promise, CANCEL_GRACE_MS);
+    } catch {
+      return;
+    }
+    if (waited && waited.timedOut) {
+      agentStalled = true;
+      Promise.resolve(promise).then(
+        () => { agentStalled = false; },
+        () => { agentStalled = false; },
+      );
+    }
+  }
+
   /**
    * 自动记忆：settings.mikuAutoMemory !== false 时，把本轮「用户 → 白Miku」追加到 memory.md。
    * 失败只 warn，不影响回复；silent 任务（如总结）不写记忆。
@@ -967,6 +986,11 @@ export function createMikuAgent(opts = {}) {
       }
       const currentAgent = agent;
       turn.agent = currentAgent;
+      if (agentStalled) {
+        // 上一轮取消后 agent 尚未确认 idle：旧 attempt 的迟到帧可能混进下一轮，先拒绝这一轮
+        if (!isSilent) pushSystem(turn, 'busy');
+        return { text: null, error: 'busy' };
+      }
       const baseline = assistantBaseline(currentAgent);
 
       try {
@@ -1009,11 +1033,7 @@ export function createMikuAgent(opts = {}) {
           // ignore
         }
         // 给 agent 一点收敛时间再放行队列，避免下一轮压到尚未停下的旧执行上；不等待调用方
-        try {
-          await waitIdle(idlePromise, CANCEL_GRACE_MS);
-        } catch {
-          // ignore
-        }
+        await waitForIdleOrMarkStalled(idlePromise);
         return { text: null, error: 'aborted' };
       }
 
@@ -1025,11 +1045,7 @@ export function createMikuAgent(opts = {}) {
           // ignore
         }
         // 取消后给一点收敛时间，避免下一轮与旧轮重叠
-        try {
-          await waitIdle(idlePromise, CANCEL_GRACE_MS);
-        } catch {
-          // ignore
-        }
+        await waitForIdleOrMarkStalled(idlePromise);
         if (!isSilent) pushSystem(turn, 'timeout');
         return { text: null, error: 'timeout' };
       }
@@ -1098,7 +1114,7 @@ export function createMikuAgent(opts = {}) {
   async function say(input) {
     const checked = validateSayInput(input);
     if (checked.error) return checked.error;
-    const { sid, text, kind, context, silent } = checked;
+    const { sid, text, kind, context, silent, signal } = checked;
     pendingTurns += 1;
     let queued = false;
     try {
@@ -1115,7 +1131,7 @@ export function createMikuAgent(opts = {}) {
       }
       const task = async () => {
         try {
-          return await runTurn({ sessionId: sid, text, kind, context, silent });
+          return await runTurn({ sessionId: sid, text, kind, context, silent, signal });
         } finally {
           pendingTurns -= 1;
         }
@@ -1237,6 +1253,8 @@ export function createMikuAgent(opts = {}) {
       handle = null;
       agent = null;
       ready = false;
+      currentModel = null;
+      agentStalled = false;
       presetMounted = false;
       mountedPreset = null;
       lastError = null;

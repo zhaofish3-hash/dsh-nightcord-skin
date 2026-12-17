@@ -731,7 +731,7 @@ test('Enter 发送 POST /miku/say（body 带 sessionId + text）；Shift+Enter /
   env.dispose();
 });
 
-test('点击发送按钮发送；202 后清空输入、保持打开并进入思考态；网络失败显示系统提示', async () => {
+test('点击发送按钮发送；202 后清空输入、保持打开但不自行点亮思考态（由 miku-state 驱动）；网络失败显示系统提示', async () => {
   let mode = 'ok';
   const env = await mountEnv({
     handler: (req) => {
@@ -754,9 +754,15 @@ test('点击发送按钮发送；202 后清空输入、保持打开并进入思�
   assert.deepEqual(env.sayRequests()[0].body, { sessionId: 's1', text: '在吗' });
   assert.equal(input.value, '', '202 后清空输入');
   assert.equal(env.bubble.isOpen(), true, '202 后保持输入气泡打开');
-  assert.equal(env.bubbleEl().textContent, '…', '202 后显示思考态');
   assert.equal(env.hintEl().textContent, '');
   assert.equal(env.hintEl().style.display, 'none');
+  assert.equal(env.bubbleEl(), null, '202 只是入队，不应自行进入思考态');
+  env.streams[0].push(sseFrame('miku-state', { thinking: true, seq: 1 }));
+  await flushMicro();
+  assert.equal(env.bubbleEl().textContent, '…', '收到 miku-state 后才显示思考态');
+  env.streams[0].push(sseFrame('miku-state', { thinking: false, seq: 2 }));
+  await flushMicro();
+  assert.equal(env.bubbleEl(), null);
 
   // 网络失败
   mode = 'network';
@@ -782,6 +788,57 @@ test('点击发送按钮发送；202 后清空输入、保持打开并进入思�
   env.dispose();
 });
 
+test('F-03：202 后只收到 system miku-say（如总结空记录早退）→ 不会永久卡在「…」', async () => {
+  const env = await mountEnv({
+    handler: (req) => {
+      if (req.url.includes('/miku/say')) return jsonRes(202, { ok: true, queued: true, action: 'summarize' });
+      return undefined;
+    },
+  });
+  env.bubble.ask();
+  env.inputEl().value = '总结一下这次聊天';
+  env.sendEl()._fire('click', makeEvent({ type: 'click' }));
+  await flushMicro();
+  assert.equal(env.sayRequests().length, 1);
+  assert.equal(env.bubbleEl(), null, '202 本身不应点亮思考态');
+  env.streams[0].push(sseFrame('miku-say', { text: '总结没写成：empty', kind: 'private', system: true, seq: 1 }));
+  await flushMicro();
+  assert.equal(env.bubbleEl().textContent, '总结没写成：empty');
+  await env.timers.advance(20000);
+  assert.equal(env.bubbleEl(), null, '系统提示消失后不应回落到永久「…」');
+  env.dispose();
+});
+
+test('F-03：旧会话的 202 晚到 → 不清新会话草稿、不为新会话点亮思考态', async () => {
+  let resolveOld = null;
+  const env = await mountEnv({
+    handler: (req) => {
+      if (req.url.includes('/miku/say')) {
+        return new Promise((resolve) => {
+          resolveOld = resolve;
+        });
+      }
+      return undefined;
+    },
+  });
+  env.bubble.ask();
+  env.inputEl().value = '给A的';
+  env.sendEl()._fire('click', makeEvent({ type: 'click' }));
+  await flushMicro();
+  assert.equal(env.sayRequests().length, 1);
+  assert.equal(env.inputEl().value, '给A的', '等待响应时不清输入');
+
+  env.setSessionId('s2');
+  await env.timers.advance(250);
+  await flushMicro();
+  env.inputEl().value = '给B的';
+  resolveOld(jsonRes(202, { ok: true, queued: true }));
+  await flushMicro();
+  assert.equal(env.inputEl().value, '给B的', '旧 202 不能清掉新会话草稿');
+  assert.equal(env.bubbleEl(), null, '旧 202 不能为新会话点亮「…」');
+  env.dispose();
+});
+
 test('无会话（离开夜聊室）时不发请求：保留输入并提示先进入夜聊室', async () => {
   const env = await mountEnv({
     sessionId: null,
@@ -798,6 +855,23 @@ test('无会话（离开夜聊室）时不发请求：保留输入并提示先�
   assert.equal(env.sayRequests().length, 0, '无会话不得再借旧 sessionId 发私聊');
   assert.equal(env.inputEl().value, '在吗');
   assert.equal(env.hintEl().textContent, '会话还没就绪，先进入夜聊室再试');
+  env.dispose();
+});
+
+test('F-03：离开夜聊室留下的 NO_SESSION 提示，重新进入收到 hello 后清除', async () => {
+  const env = await mountEnv();
+  env.bubble.ask();
+  env.setSessionId(null);
+  await env.timers.advance(250);
+  await flushMicro();
+  assert.equal(env.hintEl().textContent, '会话还没就绪，先进入夜聊室再试');
+  env.setSessionId('s1');
+  await env.timers.advance(250);
+  await flushMicro();
+  const last = env.streams[env.streams.length - 1];
+  last.push(sseFrame('hello', { seq: 0, running: false }));
+  await flushMicro();
+  assert.equal(env.hintEl().textContent, '', 'hello 后不应再挂着旧提示');
   env.dispose();
 });
 
@@ -946,6 +1020,9 @@ test('SSE 未连接时禁止发送（避免 202 后回复必丢）；重连 hell
   await flushMicro();
   assert.equal(env.sayRequests().length, 1);
   assert.deepEqual(env.sayRequests()[0].body, { sessionId: 's1', text: '在吗' });
+  assert.equal(env.bubbleEl(), null, '202 本身不点亮思考态');
+  env.streams[0].push(sseFrame('miku-state', { thinking: true, seq: 1 }));
+  await flushMicro();
   assert.equal(env.bubbleEl().textContent, '…');
   env.dispose();
 });

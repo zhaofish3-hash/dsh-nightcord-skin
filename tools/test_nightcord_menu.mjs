@@ -572,3 +572,62 @@ test('右键菜单打开时读取 /miku/status：实际模型与待生效模型�
   assert.equal(env.statusText(), '已清空白Miku会话');
   dispose();
 });
+
+test('F-10 模型状态按请求代次生效：慢的旧 /miku/status 不能把「待重置」盖回旧状态', async () => {
+  const pending = [];
+  const env = makeFakeMenuEnv({
+    promptValue: 'deepseek-account:deepseek-pro',
+    fetchHandler: (req) => {
+      if (req.url.endsWith('/nightcord-at-25/miku/status')) {
+        return new Promise((resolve) => {
+          pending.push(resolve);
+        });
+      }
+      if (req.url.endsWith('/nightcord-at-25/settings') && req.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ settings: req.body, effective: { ...env.defaults, mikuModel: req.body.mikuModel } }),
+        };
+      }
+      return undefined;
+    },
+  });
+  const dispose = env.menu.mount({}, (id) => id);
+  await flushMenu();
+  env.openMenu();
+  await flushMenu();
+  assert.equal(pending.length, 1, '打开菜单发起第一次状态请求');
+  env.findButton('miku:model').click();
+  await flushMenu();
+  assert.equal(pending.length, 2, '保存模型后发起第二次状态请求');
+
+  // 第二次（最新）先返回：显示待重置
+  pending[1]({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      ready: true,
+      model: { provider: 'a', model: 'old' },
+      pendingModel: { provider: 'a', model: 'new' },
+      modelPending: true,
+    }),
+  });
+  await flushMenu();
+  assert.equal(env.findButton('miku:model').textContent, '模型：a:old → a:new（待重置）');
+
+  // 打开菜单时的旧请求晚到：不得覆盖新状态
+  pending[0]({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      ready: true,
+      model: { provider: 'a', model: 'older' },
+      pendingModel: { provider: 'a', model: 'older' },
+      modelPending: false,
+    }),
+  });
+  await flushMenu();
+  assert.equal(env.findButton('miku:model').textContent, '模型：a:old → a:new（待重置）');
+  dispose();
+});

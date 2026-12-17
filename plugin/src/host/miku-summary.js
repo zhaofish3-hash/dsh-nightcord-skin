@@ -143,6 +143,7 @@ export function selectSummaryEntries(entries, maxChars = SUMMARY_TRANSCRIPT_MAX_
   const lineOf = (e) => `${e.name ? e.name : '成员'}：${e.text ? e.text : ''}`;
   const selected = [];
   let used = 0;
+  let clippedNewest = false;
   let i = list.length - 1;
   for (; i >= 0; i -= 1) {
     const add = lineOf(list[i]).length + (selected.length ? 1 : 0);
@@ -157,11 +158,12 @@ export function selectSummaryEntries(entries, maxChars = SUMMARY_TRANSCRIPT_MAX_
     if (room > 0) {
       const raw = String(newest.text == null ? '' : newest.text);
       const text = raw.length <= room ? raw : `${raw.slice(0, Math.max(0, room - 1))}…`;
+      if (raw.length > room) clippedNewest = true;
       selected.push({ ...newest, text });
     }
   }
   const omitted = list.length - selected.length;
-  return { entries: selected, omitted, truncated: omitted > 0 };
+  return { entries: selected, omitted, truncated: omitted > 0 || clippedNewest };
 }
 
 /** 给白Miku 的总结任务提示词 */
@@ -171,6 +173,9 @@ export function buildSummaryPrompt(transcript, options = {}) {
   if (omitted > 0) {
     lines.push('');
     lines.push(`注意：记录过长，这里只提供最近 ${options.kept} 条（共 ${options.total} 条，较早的 ${omitted} 条已省略）。请只总结给出的部分，并在总结里写明“本总结仅覆盖最近部分对话”。`);
+  } else if (options && options.truncated === true) {
+    lines.push('');
+    lines.push('注意：记录过长，最新一条本身已按长度截断（末尾用 … 表示）。请只总结给出的部分，并在总结里写明“本总结仅覆盖最近部分对话”。');
   }
   lines.push('', String(transcript || ''));
   return lines.join('\n');
@@ -188,7 +193,7 @@ function truncate(value, max) {
  * @param {{ title: string, dateText: string, entries: Array<{ speaker: string, name: string, text: string }> }} input
  * @returns {string}
  */
-export function buildFallbackSummary({ title, dateText, entries, omittedCount = 0, totalCount } = {}) {
+export function buildFallbackSummary({ title, dateText, entries, omittedCount = 0, totalCount, truncated = false } = {}) {
   const list = Array.isArray(entries) ? entries : [];
   const members = [];
   for (const e of list) {
@@ -205,6 +210,8 @@ export function buildFallbackSummary({ title, dateText, entries, omittedCount = 
   if (Number(omittedCount) > 0) {
     const total = Number.isFinite(Number(totalCount)) ? Number(totalCount) : list.length + Number(omittedCount);
     lines.push(`- 说明：记录过长，本总结只覆盖最近 ${list.length} 条（共 ${total} 条，较早的 ${Number(omittedCount)} 条未纳入）。`);
+  } else if (truncated === true) {
+    lines.push('- 说明：记录过长，最新一条已按长度截断（末尾用 … 表示），本总结仅覆盖最近部分。');
   }
   lines.push('');
   lines.push('## 用户说了什么');
@@ -375,6 +382,7 @@ export function createMikuSummary(opts = {}) {
             omitted: selection.omitted,
             kept: entries.length,
             total: allEntries.length,
+            truncated: selection.truncated,
           }),
           kind: 'private',
           silent: true,
@@ -396,6 +404,7 @@ export function createMikuSummary(opts = {}) {
         entries,
         omittedCount: selection.omitted,
         totalCount: allEntries.length,
+        truncated: selection.truncated,
       });
     }
     const unclampedLength = body.length;
@@ -441,7 +450,7 @@ export function createMikuSummary(opts = {}) {
         title,
         chars: body.length,
         omittedEntries: selection.omitted,
-        truncated: selection.omitted > 0 || unclampedLength > body.length,
+        truncated: selection.truncated || unclampedLength > body.length,
       };
     } catch (err) {
       const message = errorText(err);
