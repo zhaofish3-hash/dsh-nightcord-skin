@@ -555,7 +555,11 @@ export function registerRoutes(ctx, deps) {
         if (!store.validateSessionId(sessionId)) {
           return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
         }
-        const loaded = store.loadRecord(sessionId);
+        // 生成中读取记录时，必须告诉 loadRecord 哪个 turn 还活着，否则崩溃恢复会把 running 误改成 aborted/reload
+        const activeTurnId = orchestrator && typeof orchestrator.currentTurnId === 'function'
+          ? orchestrator.currentTurnId(sessionId)
+          : null;
+        const loaded = store.loadRecord(sessionId, activeTurnId ? { activeTurnId } : undefined);
         return json(res, 200, { record: (loaded && loaded.record) || null });
       }
       if (method === 'DELETE') {

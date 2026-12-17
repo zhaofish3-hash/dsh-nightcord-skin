@@ -39409,6 +39409,9 @@ function ncStart(scope, require, isDisposed) {
     var quiet = str('quiet', '房间安静了');
     var why = reasonText(reason);
     var text = why ? quiet + ' · ' + why : quiet;
+    if (why && !/[。.!！?？…]$/.test(why)) text += '。';
+    var hint = str('retryHint');
+    if (hint) text += hint;
     return text;
   }
 

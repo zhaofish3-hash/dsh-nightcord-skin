@@ -488,6 +488,49 @@ test('DELETE /record 在 turn 进行中返回 409 busy', async () => {
   await new Promise((resolve) => setTimeout(resolve, 120));
 });
 
+test('GET /record 在 turn 进行中保留 running（不误报 aborted/reload）', async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { ctx, routes } = makeCtx({
+    streamFactory: () => ({
+      async *[Symbol.asyncIterator]() {
+        await gate;
+        yield { type: 'text-delta', text: '好了' };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      },
+    }),
+  });
+  const sessionId = `route-running-${Date.now()}`;
+  apply(ctx, {});
+  const turnRoute = routes.get('/nightcord-at-25/turn');
+  const recordRoute = routes.get('/nightcord-at-25/record');
+
+  const started = await callHandler(turnRoute, makeReq({ method: 'POST', body: { sessionId, text: '在吗' } }));
+  assert.equal(started.statusCode, 202);
+  const turnId = started.json().turnId;
+
+  // 生成中读记录：最后一条 turn 必须仍是 running，而不是被崩溃恢复改成 aborted/reload
+  const during = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(during.statusCode, 200);
+  const last = during.json().record.turns.at(-1);
+  assert.equal(last.id, turnId);
+  assert.equal(last.status, 'running');
+  assert.equal(last.reason, null);
+  assert.equal(last.endedAt, null);
+
+  release();
+  for (let i = 0; i < 100; i += 1) {
+    const res = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+    const t = res.json().record.turns.at(-1);
+    if (t.status !== 'running') break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const after = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
+  assert.equal(after.json().record.turns.at(-1).status, 'done');
+});
+
 /* ---------------- 桌宠模型资源路由 ---------------- */
 
 test('桌宠资源路由：读取 model3.json、拒绝路径穿越、缺失文件 404', async () => {

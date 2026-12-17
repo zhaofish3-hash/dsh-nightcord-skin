@@ -22,6 +22,7 @@ const STRINGS = {
   errNoModel: '没有可用的模型，先在 DSH 里选一个默认模型',
   errGeneric: '这次没接上',
   busyClear: '还在生成中，先停止再清空',
+  retryHint: '再发一次试试',
 };
 
 async function flushMicro() {
@@ -523,8 +524,7 @@ test('turn failed → 横幅含 quiet + 原因；done → 清横幅', async () =
   env.streams[0].push(sseFrame('turn', { seq: 1, turnId: 't1', status: 'failed', reason: 'timeout' }));
   await flushMicro();
   const banner = env.callsOf('setBanner').pop()[1];
-  assert.ok(banner.includes(STRINGS.quiet));
-  assert.ok(banner.includes(STRINGS.errTimeout));
+  assert.equal(banner, '房间安静了 · 等太久了，她们没接上话。再发一次试试');
 
   env.streams[0].push(sseFrame('turn', { seq: 2, turnId: 't2', status: 'done', reason: null }));
   await flushMicro();
@@ -650,6 +650,35 @@ test('hello.running=false 且本地 busy（turn 事件错过）→ 拉 record �
   assert.equal(env.client.state.busy, false);
   assert.ok(env.callsOf('setTurn').some((c) => c[1] === 'failed' && c[2] === 'error'));
   assert.ok(env.callsOf('setBanner').some((c) => String(c[1]).includes(STRINGS.quiet)));
+});
+
+test('send 202 后 record 最后一条仍 running → busy 保持 true、不弹横幅（生成中 GET /record 不得误判 reload）', async () => {
+  let sent = false;
+  const runningRecord = {
+    v: 1,
+    sessionId: 's1',
+    updatedAt: 'y',
+    turns: [{ id: 't1', status: 'running', reason: null, user: { text: '你们好', at: 'x' }, rounds: [] }],
+  };
+  const env = makeEnv({
+    handler: (req) => {
+      if (req.url.includes('/turn')) {
+        sent = true;
+        return jsonRes(202, { turnId: 't1', status: 'running' });
+      }
+      if (req.url.includes('/record') && req.method === 'GET') {
+        return jsonRes(200, { record: sent ? runningRecord : null });
+      }
+      return undefined;
+    },
+  });
+  env.client.attach({ sessionId: 's1' });
+  await flushMicro();
+  await env.client.send('你们好');
+  await flushMicro();
+  assert.equal(env.client.state.busy, true);
+  assert.equal(env.callsOf('setBanner').filter((c) => c[1]).length, 0);
+  assert.equal(env.callsOf('setTurn').some((c) => c[1] === 'aborted' || c[1] === 'failed'), false);
 });
 
 test('send 202 后 record 已是 failed（8ms 快速失败）→ 立即解除 busy 并显示横幅', async () => {

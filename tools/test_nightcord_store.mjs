@@ -179,6 +179,27 @@ test('崩溃恢复：running turn 载入时改为 aborted/reload（仅内存，�
   assert.equal(onDisk.turns[1].status, 'running');
 });
 
+test('loadRecord：activeTurnId 指定的运行中 turn 保留 running，其余残留 running 仍按 reload 恢复', () => {
+  const sid = 'crash_recover_active';
+  const rec = newRecord(sid, null);
+  rec.turns.push(makeTurn('t1', { status: 'running', reason: null, endedAt: null }));
+  rec.turns.push(makeTurn('t2', { status: 'running', reason: null, endedAt: null }));
+  saveRecord(rec);
+
+  const { record, fresh } = loadRecord(sid, { activeTurnId: 't2' });
+  assert.equal(fresh, false);
+  assert.equal(record.turns[0].status, 'aborted');
+  assert.equal(record.turns[0].reason, 'reload');
+  assert.equal(record.turns[1].status, 'running');
+  assert.equal(record.turns[1].reason, null);
+  assert.equal(record.turns[1].endedAt, null);
+
+  // 不传 activeTurnId 时保持原行为：全部 running 都按 reload 恢复
+  const plain = loadRecord(sid);
+  assert.equal(plain.record.turns[1].status, 'aborted');
+  assert.equal(plain.record.turns[1].reason, 'reload');
+});
+
 test('指纹计算 fingerprintOf', () => {
   const abcHash = crypto.createHash('sha256').update('abc', 'utf8').digest('hex');
   assert.deepEqual(fingerprintOf({ firstUserText: 'abc', sessionCreatedAt: '2026-12-17T01:00:00+08:00' }), {

@@ -126,11 +126,13 @@ function sessionsDir() {
  * - JSON 解析失败或结构非法（缺 v / turns 非数组）→ 尽力改名 <sessionId>.<ts>.corrupt.json，
  *   返回 { record: null, fresh: true }
  * - 成功 → 做崩溃恢复：status==='running' 的 turn 改为 aborted/reason='reload'/endedAt=now
- *   （仅改内存对象，不自动写盘，由调用方决定）
+ *   （仅改内存对象，不自动写盘，由调用方决定）；options.activeTurnId 指定「当前仍在运行的 turn」，
+ *   崩溃恢复时保留其 running 状态（生成中 GET /record 不能把活着的回合误判成 reload）
  * @param {string} sessionId
+ * @param {{ activeTurnId?: string | null }} [options]
  * @returns {{ record: any | null, fresh: boolean }}
  */
-export function loadRecord(sessionId) {
+export function loadRecord(sessionId, options = {}) {
   const file = recordPath(sessionId);
   let raw;
   try {
@@ -162,10 +164,14 @@ export function loadRecord(sessionId) {
     return { record: null, fresh: true };
   }
 
-  // 崩溃恢复：进行中的 turn 视为被重载打断
+  // 崩溃恢复：进行中的 turn 视为被重载打断；但调用方声明仍在运行的 activeTurnId 保留 running
+  const activeTurnId = options && typeof options === 'object' && options.activeTurnId
+    ? String(options.activeTurnId)
+    : null;
   const now = new Date().toISOString();
   for (const turn of parsed.turns) {
     if (turn && typeof turn === 'object' && turn.status === 'running') {
+      if (activeTurnId && turn.id === activeTurnId) continue;
       turn.status = 'aborted';
       turn.reason = 'reload';
       turn.endedAt = now;

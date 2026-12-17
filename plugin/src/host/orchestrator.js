@@ -586,6 +586,12 @@ export function createOrchestrator({
     return locks.has(sessionId);
   }
 
+  /** 该会话当前运行中的 turnId；空闲返回 null（供 GET /record 区分「活着的 running」与「崩溃残留的 running」） */
+  function currentTurnId(sessionId) {
+    const lock = locks.get(sessionId);
+    return lock ? lock.turnId : null;
+  }
+
   function dispose() {
     for (const lock of locks.values()) {
       try {
@@ -596,5 +602,5 @@ export function createOrchestrator({
     }
   }
 
-  return { startTurn, stopTurn, isRunning, dispose };
+  return { startTurn, stopTurn, isRunning, currentTurnId, dispose };
 }

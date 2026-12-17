@@ -599,6 +599,27 @@ test('校验：bad_session / bad_request / 超长文本截到 2000 字 / now 注
 });
 
 // ---------------------------------------------------------------------------
+test('currentTurnId：空闲 null，运行中返回 turnId，结束后回到 null', async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const h = createHarness({
+    handler: async ({ characterId }) => {
+      await gate;
+      return { text: `${characterId}的台词`, usage: { inputTokens: 1, outputTokens: 1 } };
+    },
+  });
+  const s = 's-current-turn';
+  assert.equal(h.orch.currentTurnId(s), null);
+  const { turnId } = h.orch.startTurn({ sessionId: s, text: '你好' });
+  assert.equal(h.orch.currentTurnId(s), turnId);
+  assert.equal(h.orch.isRunning(s), true);
+  release();
+  await waitDone(h.orch, s);
+  assert.equal(h.orch.currentTurnId(s), null);
+});
+
 // stopTurn / dispose
 // ---------------------------------------------------------------------------
 
