@@ -1,6 +1,6 @@
 # T01 · 宿主存储模块 `store.js`
 
-> 状态：⬜ 待开始 ｜ 阶段：M2 ｜ 依赖：无 ｜ 预估：0.4 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M2 ｜ 依赖：无 ｜ 预估：0.4 d
 > 产出：`plugin/src/host/store.js`、`tools/test_nightcord_store.mjs`
 
 ## 背景
