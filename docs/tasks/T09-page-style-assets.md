@@ -1,6 +1,6 @@
 # T09 · 页面样式与资产 `page.css` + `assets/`
 
-> 状态：✅ 完成（2026-12-17） ｜ 阶段：M1 ｜ 依赖：T07（DOM 结构与类名） ｜ 预估：0.5 d
+> 状态：✅ 完成（2026-12-17，**主线程参考实现**；前端归属另一会话，见 `README.md` §0.1 与 `notes/frontend-handoff.md`） ｜ 阶段：M1 ｜ 依赖：T07（DOM 结构与类名） ｜ 预估：0.5 d
 > 产出：`plugin/src/client/page.css`、`plugin/src/client/assets/`（4 头像 + 频道图标 + `README.md` 来源说明）、`tools/preview_nightcord.html` 的样式接入
 
 ## 背景

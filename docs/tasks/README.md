@@ -16,6 +16,13 @@
 
 ---
 
+## 0.1 前端归属（2026-12-17 追加口径）
+
+- **涉及前端页面/渲染的任务（T06、T07、T08、T09，以及 T10 的页面文案、T12 客户端测试、T14 依赖前端的部分）归属另一个会话**；主线程不再继续修改 `plugin/src/client/*`、`plugin/src/runtime.js` 与 `plugin/src/client/assets/*`。
+- 主线程已产出的对应代码（提交 `bf42cae`、`e3a90b5`、`bc7c477`、`93d42d2`）**仅作参考实现/草稿**，由前端会话决定接手、重写或替换；`docs/tasks/README.md` §3.7 与各任务文档的接口（`NC` 命名空间、`NC.page` API、DOM 约定、`NC.client` 接口）可作为对接约定，前端会话可按需调整并同步文档。
+- 宿主侧（T01–T05、T11、T12 宿主部分、T14 文档/版本）仍由主线程负责，不受前端调整影响；若前端替换后接口签名变化，需同步更新 `plugin/src/host/routes.js` 与对应测试。
+- 交接清单见 `docs/tasks/notes/frontend-handoff.md`。
+
 ## 1. 任务总览
 
 | ID | 任务 | 阶段 | 依赖 | 预估 | 状态 |

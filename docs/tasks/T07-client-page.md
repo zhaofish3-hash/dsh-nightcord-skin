@@ -1,6 +1,6 @@
 # T07 · 夜聊页面组件 `page.js`
 
-> 状态：✅ 完成（2026-12-17） ｜ 阶段：M1 ｜ 依赖：无（可脱离模型、用假数据独立开发） ｜ 预估：0.8 d
+> 状态：✅ 完成（2026-12-17，**主线程参考实现**；前端归属另一会话，见 `README.md` §0.1 与 `notes/frontend-handoff.md`） ｜ 阶段：M1 ｜ 依赖：无（可脱离模型、用假数据独立开发） ｜ 预估：0.8 d
 > 产出：`plugin/src/client/page.js`、`tools/preview_nightcord.html`（静态预览壳，配合 T09 的 `page.css` 使用）、`tools/test_nightcord_page.mjs`
 
 ## 背景
