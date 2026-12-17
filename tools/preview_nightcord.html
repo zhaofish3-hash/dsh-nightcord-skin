@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightcord 夜聊室 · 静态预览（T07）</title>
+<!-- 预览兜底样式：放在 page.css 之前，T09 的 page.css 就绪后由后者覆盖视觉 -->
+<style>
+/* 仅预览外壳样式；夜聊页面视觉全部来自 page.css */
+*{box-sizing:border-box}
+body{margin:0;background:#17131f;color:#fff;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+.preview-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#1b1726;border-bottom:1px solid #322c4a;font-size:13px}
+.preview-toolbar button{background:#322c4a;color:#fff;border:1px solid #5b5478;border-radius:6px;padding:4px 10px;cursor:pointer}
+.preview-toolbar button:hover{background:#443f5c}
+#preview-log{color:#c9c4d6;margin-left:auto}
+.preview-host{height:calc(100vh - 49px)}
+
+<link rel="stylesheet" href="../plugin/src/client/page.css">
+</head>
+<body>
+<div class="preview-toolbar">
+  <strong>Nightcord 预览</strong>
+  <button type="button" data-state="empty">空状态</button>
+  <button type="button" data-state="dialog">2 轮对话</button>
+  <button type="button" data-state="typing">正在输入</button>
+  <button type="button" data-state="banner">错误横幅</button>
+  <button type="button" data-state="care">求助资源块</button>
+  <span id="preview-log">假数据驱动；可在输入框发送体验 busy / 停止 / 清空</span>
+</div>
+<div id="preview-host" class="preview-host"></div>
+
+<script>
+var NC = {};
+/* 预览页用相对路径直接引用 assets 里的头像与频道图标（构建期由 T11 内联为 data URL） */
+NC.ASSETS = {
+  avatar: function (id) { return '../plugin/src/client/assets/avatar-' + id + '.png'; },
+  channel: '../plugin/src/client/assets/channel.svg'
+};
+</script>
+<script src="../plugin/src/client/page.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var host = document.getElementById('preview-host');
+  var logEl = document.getElementById('preview-log');
+  var timers = [];
+
+  function log(text) {
+    logEl.textContent = String(text);
+  }
+
+  function clearTimers() {
+    while (timers.length) clearTimeout(timers.pop());
+  }
+
+  function later(fn, delay) {
+    timers.push(setTimeout(fn, delay));
+  }
+
+  /* ---------- 假数据：一轮 2 回合（含 PASS 行，页面应忽略） ---------- */
+  function line(speaker, text, extra) {
+    var base = {
+      speaker: speaker, style: '接上一个人的话头', pass: false, care: false,
+      text: text, raw: null, ms: 1200, error: null, usage: { inputTokens: 0, outputTokens: 0 }
+    };
+    if (extra) {
+      Object.keys(extra).forEach(function (key) { base[key] = extra[key]; });
+    }
+    return base;
+  }
+
+  var dialogTurn = {
+    id: 't1',
+    status: 'done',
+    reason: null,
+    care: false,
+    user: { text: '今天好累', at: '2026-12-17T01:12:00+08:00' },
+    startedAt: '2026-12-17T01:12:00+08:00',
+    endedAt: '2026-12-17T01:12:24+08:00',
+    rounds: [
+      {
+        n: 1,
+        order: ['mizuki', 'ena', 'kanade', 'mafuyu'],
+        lines: [
+          line('mizuki', '那就别硬撑了嘛，先瘫一会儿？'),
+          line('ena', '', { pass: true, text: '' }),
+          line('kanade', '嗯。今天已经做得很好了。'),
+          line('mafuyu', '是身体累，还是心里累？')
+        ]
+      },
+      {
+        n: 2,
+        order: ['ena', 'mafuyu', 'mizuki', 'kanade'],
+        lines: [
+          line('ena', '……我也有点想知道。'),
+          line('mafuyu', '', { pass: true, text: '' }),
+          line('mizuki', '不管哪种，今晚都先休息吧♪'),
+          line('kanade', '我陪你们待一会儿。')
+        ]
+      }
+    ]
+  };
+
+  var demoRecord = {
+    v: 1,
+    sessionId: 'preview',
+    fingerprint: null,
+    createdAt: '2026-12-17T01:12:00+08:00',
+    updatedAt: '2026-12-17T01:12:24+08:00',
+    truncated: false,
+    turns: [dialogTurn],
+    petLines: []
+  };
+
+  var typingOn = false;
+  var bannerOn = false;
+  var page = null;
+
+  function showDialog(record) {
+    clearTimers();
+    typingOn = false;
+    bannerOn = false;
+    page.setTyping(null);
+    page.setTurn('done');
+    page.render(record || demoRecord);
+    log('已渲染 2 轮对话（pass 行已过滤）');
+  }
+
+  function showEmpty() {
+    clearTimers();
+    typingOn = false;
+    bannerOn = false;
+    page.setTyping(null);
+    page.setTurn('done');
+    page.render(null);
+    log('空状态：' + NC.STRINGS.empty);
+  }
+
+  function toggleTyping() {
+    typingOn = !typingOn;
+    page.setTyping(typingOn ? 'ena' : null);
+    log(typingOn ? '正在输入：东云绘名' : '隐藏正在输入');
+  }
+
+  function toggleBanner() {
+    bannerOn = !bannerOn;
+    if (bannerOn) {
+      var text = NC.STRINGS.quiet + ' · ' + NC.STRINGS.errTimeout + '。' + NC.STRINGS.retryHint;
+      page.setBanner(text);
+    } else {
+      page.setBanner(null);
+    }
+    log(bannerOn ? '显示错误横幅' : '清除错误横幅');
+  }
+
+  function showCareDemo() {
+    clearTimers();
+    typingOn = false;
+    bannerOn = false;
+    page.setTyping(null);
+    page.setTurn('done');
+    page.render({ v: 1, sessionId: 'preview', turns: [dialogTurn], petLines: [] });
+    page.showCare('care-demo');
+    page.showCare('care-demo'); /* 重复调用不应重复追加 */
+    log('已在消息流底部追加求助资源块');
+  }
+
+  /* ---------- 交互模拟 ---------- */
+  var nextTurn = 2;
+  var liveRecord = { v: 1, sessionId: 'preview', turns: [] };
+
+  function simulateSend(text) {
+    clearTimers();
+    typingOn = false;
+    bannerOn = false;
+    var turnId = 't' + (nextTurn++);
+    var turn = {
+      id: turnId, status: 'running', reason: null, care: false,
+      user: { text: text, at: new Date().toISOString() },
+      startedAt: new Date().toISOString(), endedAt: null, rounds: []
+    };
+    liveRecord.turns.push(turn);
+    page.setTurn('running');
+    page.render(liveRecord);
+
+    var order = ['mizuki', 'ena', 'kanade', 'mafuyu'];
+    var replies = ['唔……让我想想。', '嗯，然后呢？', '……我听着。', '先深呼吸一下？'];
+    order.forEach(function (id, index) {
+      var typingAt = 300 + index * 1100;
+      later(function () { page.setTyping(id); }, typingAt);
+      later(function () {
+        page.setTyping(null);
+        var item = line(id, replies[index], { ms: 900 });
+        if (!turn.rounds[0]) turn.rounds[0] = { n: 1, order: order, lines: [] };
+        turn.rounds[0].lines.push(item);
+        page.appendLine(turnId, 1, item);
+      }, typingAt + 900);
+    });
+    later(function () {
+      turn.status = 'done';
+      turn.endedAt = new Date().toISOString();
+      page.setTyping(null);
+      page.setTurn('done');
+      log('模拟一轮完成');
+    }, 300 + order.length * 1100 + 900);
+  }
+
+  page = NC.page.create(host, {
+    onSend: function (text) {
+      log('onSend：' + text);
+      simulateSend(text);
+    },
+    onStop: function () {
+      clearTimers();
+      page.setTyping(null);
+      page.setTurn('aborted', 'user');
+      log('已停止生成');
+    },
+    onBack: function () {
+      log('onBack：返回普通对话（由 T06 切回会话页）');
+    },
+    onClear: function () {
+      clearTimers();
+      liveRecord.turns = [];
+      page.setTyping(null);
+      page.setTurn('done');
+      page.render(null);
+      log('记录已清空');
+    }
+  });
+
+  document.querySelectorAll('.preview-toolbar [data-state]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var action = btn.getAttribute('data-state');
+      if (action === 'empty') showEmpty();
+      else if (action === 'dialog') showDialog();
+      else if (action === 'typing') toggleTyping();
+      else if (action === 'banner') toggleBanner();
+      else if (action === 'care') showCareDemo();
+    });
+  });
+
+  showDialog();
+})();
+</script>
+</body>
+</html>
