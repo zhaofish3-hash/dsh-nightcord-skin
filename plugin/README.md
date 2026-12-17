@@ -9,7 +9,7 @@
 ![浅色：同一间房间开了灯](docs/preview-light.jpg)
 
 - 需要 DSH `>=0.3.0-rc.2` `<0.4.0-0`
-- 换肤部分不动宿主文件、不联网、无远程资源；1.1.0 新增可关闭的夜聊室（仅调用你在 DSH 配置的模型，记录只存本机）
+- 换肤部分不动宿主文件、不联网、无远程资源；1.1.0 新增可关闭的夜聊室（仅调用你在 DSH 配置的模型，记录只存本机）；1.2.0 加入白初音独立 Agent、桌宠气泡对话、记忆与知识库总结
 - 139 个 token 全部来自官方白名单，不新增 `--dsw-*`
 
 ## 夜聊室（1.1.0，默认开启）
@@ -19,7 +19,7 @@
 压到最低 reasoning 档，`maxTokens: 320`，一轮 8–12 次串行调用，目标延迟 10–30 s，消耗模型额度）；记录只存本机
 `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`，可在侧栏两步确认清空；清空时默认先把旧记录备份为同目录的 `<sessionId>.<时间戳>.cleared.json` 再删除（设置项 `backupOnClear`，默认开；`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 可关闭，关闭后清空即直接删除）；模型调用不写入 DSH 会话日志（记录里保留 `usage` 与耗时）。
 
-运行时设置：`~/.dsh/nightcord-at-25/settings.json`（`GET|POST /nightcord-at-25/settings`，白名单 `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级高于 cordis 配置）；在桌宠身上右键可打开菜单切换这些开关与桌宠缩放/透明度/重置位置/诊断。
+运行时设置：`~/.dsh/nightcord-at-25/settings.json`（`GET|POST /nightcord-at-25/settings`，白名单 `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / crisisCare / mikuModel / mikuKnowledgeBase / petScale / petOpacity`，优先级高于 cordis 配置）；在桌宠身上右键可打开菜单切换这些开关与桌宠缩放/透明度/重置位置/诊断。`crisisCare` 默认关，`mikuAutoMemory` 默认开，`mikuModel` 留空即跟随 DSH 默认模型，`mikuKnowledgeBase` 默认「Nightcord 夜聊总结」。
 关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，皮肤与 1.0.2 一致。
 除模型调用外不联网、无遥测；页面样式、4 张头像与频道图标全部内联在 `client.js`（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 角色台词由模型生成，不代表官方设定。
@@ -30,7 +30,18 @@
 保留单击/双击/拖拽与 14 个动作池、透明处点击穿透（不挡夜聊页输入/按钮）、z-index 9999、跟随宿主明暗主题；位置记忆分全局与夜聊页两套（`white-miku-pet:pos` / `white-miku-pet:pos:nightcord`）。
 模型（4.7 MB）放在 `lib/assets/model/` 由宿主路由 `/white-miku-pet/*` 读取；桌宠 bundle（1.76 MB，含 Cubism Core + PixiJS + live2d-display）内联进 `client.js`（插件包约 7 MB）。
 设置项 `whiteMikuPet`（默认开，独立于 `nightcordChat`）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { whiteMikuPet: false }` 可关闭。
-装合并版前先移除旧独立桌宠插件（`tools/pet_remove_standalone.ps1`）。本期不做台词→桌宠联动，`petLines` 仍为 `[]`。
+装合并版前先移除旧独立桌宠插件（`tools/pet_remove_standalone.ps1`）。1.2.0 起白初音的台词走独立说话气泡（见下），`petLines` 仍保持 `[]`，不做动作联动。
+
+## 1.2.0 新增：白初音独立 Agent、气泡对话与记忆（默认开启）
+
+- **独立 Agent**：新建独立会话 `miku-nightcord-at-25`（侧栏可见，标准 preset 带全部工具），人设来自 25时初音未来角色卡；模型默认跟随 DSH，可用 `mikuModel`（`provider:model` / `provider/model`）指定。
+- **桌宠气泡对话**：单击桌宠打开独立输入气泡，Enter 发送、Shift+Enter 换行、Esc/外部点击关闭；回复显示在跟随桌宠的说话气泡里（思考态有提示）。私聊不写入夜聊记录，也不进入四人上下文。
+- **点名插话**：公开夜聊消息提到白初音（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）时她先插一句，再由四人照常回应；私聊对四人不可见，但白初音带最近 12 条公开台词作上下文，不会主动插话。
+- **本地记忆**：每轮成功后把「用户 → 白初音」摘要追加到 `~/.dsh/nightcord-at-25/miku/memory.md`（≤8000 字裁剪）；`mikuAutoMemory: false` 可关；清空会话（`POST /nightcord-at-25/miku/reset`）保留记忆。
+- **知识库总结**：`POST /nightcord-at-25/miku/summarize`、私聊说「总结一下这次聊天」等、或右键菜单「总结本次聊天到知识库」→ 优先白初音生成 Markdown（失败本地模板兜底）写入知识库「Nightcord 夜聊总结」（`mikuKnowledgeBase` 可改名，不存在自动建库）。
+- **桌宠右键菜单**：开关插件项（夜聊室 / 桌宠 / 清空自动备份 / 白初音自动记忆 / 危机关怀）、切成员在线、白初音快捷动作（清空会话 / 总结 / 模型设置）、桌宠重置位置 / 缩放 / 透明度 / 诊断。
+- **网名、在线与用户资料**：消息头网名 K / 雪 / enana / Amia；点侧栏成员切换在线（离线不参与轮次）；用户消息头默认取 DSH 账号资料，`localStorage['nightcord-at-25:user']` 可覆盖（`NC.page.setUserProfile`）。
+- **危机关怀（默认关）**：`crisisCare` 默认 `false`；开启后角色可在用户流露真实危机时跳出扮演给出通用关心（不含具体电话号码），关闭时不注入 `[CARE]` 流程。右键菜单或 `POST /nightcord-at-25/settings` 可切，下一轮生效。
 
 ## 安装
 
@@ -60,8 +71,8 @@ npm install dsh-skin-nightcord-at-25
 - 夜聊室：模型调用绕开 DSH 会话日志（用量/审计/导出不可见）；串行延迟目标 10–30 s；`[CARE]` 为通用建议不含具体热线号码（仅在开启设置项 `crisisCare` 时启用，默认关）；
   `chat` 会话里侧栏可能显示「未开始/无标题」或空白会话被复用（宿主行为）。
 - 桌宠：仅显示/定位整合（无台词→动作/说话联动，`petLines` 恒 `[]`）；<720px 缩到 0.7、<480px 隐藏；模型 + bundle 使包体积约 7 MB。
-- 素材（R8）：1.1.0 仅本机自用，`src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已移除，改系统字体栈）；
-  公开发布前必须替换为自绘/占位头像（见 `src/client/assets/README.md`）。
+- 素材（R8）：1.2.0 沿用 1.1.0 现状直接发布（维护者决定，见 `docs/npm-publish.md` §1.3）；`src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已移除，改系统字体栈）；
+  公开分发前应替换为自绘/占位头像（见 `src/client/assets/README.md`）。
 
 ## 许可
 

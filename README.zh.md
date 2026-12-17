@@ -13,7 +13,8 @@
 ## 是什么
 
 一套给 DeepSeek Harness（DSH）Web GUI / 桌面端用的皮肤（无构建、无远程资源）；
-1.1.0 起插件包内含可关闭的「夜聊室」（仅调用你在 DSH 配置的模型，记录只存本机，见下方「夜聊室」一节）。
+1.1.0 起插件包内含可关闭的「夜聊室」（仅调用你在 DSH 配置的模型，记录只存本机，见下方「夜聊室」一节）；
+1.2.0 起加入白初音独立 Agent（桌宠气泡、点名插话、本地记忆、知识库总结）。
 主线是 **`main`**：皮肤 v0.5.1（纯 CSS + 一份受信 `hooks.mjs`，三色点一键换肤），
 **外加**独立插件 `plugin/`（适用于直接加载插件、不用皮肤中心的宿主）。
 主线自 2026-12-03 起也作为 Release 发布（`v0.5.1`，Latest）；**不想要自签脚本**的用 tag `v0.4.1`
@@ -81,13 +82,15 @@ npm install dsh-skin-nightcord-at-25
   `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 关闭，关闭后清空即直接删除）；不写 DSH 会话日志（用量/审计/导出看不到这些调用，记录里保留 `usage` 与耗时）。
 - **除模型调用外不联网**：无遥测、无远程资源；页面样式与头像全部内联在 `client.js` 里（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 - **情绪危机保护（可开关，默认关）**：设置项 `crisisCare`（默认 `false`）；开启后，用户流露出真实危机时角色会跳出扮演给出关心（`[CARE]`），页面追加固定的通用求助建议（不含具体电话号码）；关闭时房间规则只保留前 4 条，不注入 `[CARE]` 流程。可在桌宠右键菜单「危机关怀（[CARE]）」或 `settings.json` / `POST /nightcord-at-25/settings` 打开。
-- **运行时设置与右键菜单（1.2.0-dev 阶段二）**：`~/.dsh/nightcord-at-25/settings.json`（`GET|POST /nightcord-at-25/settings`）可覆盖 `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级高于 `cordis.patch.yml`；在桌宠身上右键可弹出菜单切换这些开关、成员在线、桌宠缩放/透明度/重置位置/诊断（白Miku 快捷动作待后续接入）。
+- **网名、在线开关与用户资料（1.2.0）**：消息头显示网名 K（奏）/ 雪（真冬）/ enana（绘名）/ Amia（瑞希）；点击侧栏成员可切换上线/下线（全局 `localStorage['nightcord-at-25:online']`，默认全在线；离线者不参与轮次，全部离线时禁止发送）。用户消息头默认取 DSH 登录账号资料（`GET /nightcord-at-25/me`，best effort），可用 `localStorage['nightcord-at-25:user']`（`{ name, avatar }`）覆盖（`NC.page.setUserProfile`）。
+- **白初音独立 Agent 与气泡对话（1.2.0）**：独立会话 `miku-nightcord-at-25`（侧栏可见，标准 preset 带全部工具，人设来自 25时初音未来角色卡）；模型默认跟随 DSH，可用 `mikuModel`（`provider:model` / `provider/model`）指定。单击桌宠打开独立输入气泡（Enter 发送、Shift+Enter 换行、Esc/外部点击关闭），回复显示在跟随桌宠的说话气泡里；私聊不写入夜聊记录、不进入四人上下文。公开夜聊里点名她（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）时她先插一句、四人照常回应；她带最近 12 条公开台词作上下文，不会主动插话。`GET /nightcord-at-25/miku/events`（SSE）、`POST /nightcord-at-25/miku/say`、`GET /nightcord-at-25/miku/status`。
+- **本地记忆与知识库总结（1.2.0）**：每轮成功后把「用户 → 白初音」摘要追加到 `~/.dsh/nightcord-at-25/miku/memory.md`（≤8000 字裁剪，`mikuAutoMemory` 默认开）；`GET /nightcord-at-25/miku/memory` 可读；清空会话（`POST /miku/reset`）保留记忆。`POST /nightcord-at-25/miku/summarize`、私聊说「总结一下这次聊天」、或桌宠右键菜单「总结本次聊天到知识库」→ 优先白初音生成 Markdown（失败用本地模板兜底）写入知识库「Nightcord 夜聊总结」（`mikuKnowledgeBase` 可改名，不存在自动建库）。
+- **运行时设置与右键菜单（1.2.0）**：`~/.dsh/nightcord-at-25/settings.json`（`GET|POST /nightcord-at-25/settings`）优先级高于 `cordis.patch.yml`。9 个键：`nightcordChat`（true）、`whiteMikuPet`（true）、`backupOnClear`（true）、`mikuAutoMemory`（true）、`crisisCare`（false）、`mikuModel`（`''`，跟随 DSH）、`mikuKnowledgeBase`（`Nightcord 夜聊总结`）、`petScale`（1，0.6–1.6）、`petOpacity`（1，0.2–1）。在桌宠身上右键可弹出菜单切换这些开关、成员在线、白初音快捷动作（清空会话 / 总结 / 模型设置）与桌宠重置位置 / 缩放 / 透明度 / 诊断。
 - **关闭方式**：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，
   皮肤行为与 1.0.2 一致。夜聊页的「返回普通对话」可随时回到原生会话页；回到原生页后，右上角会出现「进入夜聊室」悬浮按钮可再进入（空白会话也显示）。
-- **桌宠空位**：页面保留 `#nc-pet-slot` 稳定挂载点与记录字段 `petLines`（本期恒为空），供后续白ミク桌宠项目接入。
-- **网名与在线开关（1.2.0-dev 阶段一）**：消息头显示网名 K / 雪 / enana / Amia；点击侧栏成员可切换上线/下线（全局 `localStorage['nightcord-at-25:online']`，默认全在线；离线者不参与轮次）；用户消息头默认取 DSH 登录账号，可用 `localStorage['nightcord-at-25:user']`（`{ name, avatar }`）覆盖。规划见 `docs/v1.2-miku-agent-plan.md`。
-- **素材声明（R8）**：1.1.0 仅本机自用；4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已在前端重做中移除，改系统字体栈），
-  公开发布前必须替换为自绘/占位头像（见 `plugin/src/client/assets/README.md`）。
+- **桌宠空位**：页面保留 `#nc-pet-slot` 稳定挂载点（1.1.0 起由桌宠占用）与记录字段 `petLines`（仍恒为空；1.2.0 气泡不使用它）。
+- **素材声明（R8）**：1.2.0 沿用 1.1.0 现状直接发布（维护者决定，见 `docs/npm-publish.md` §1.3）；4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已在前端重做中移除，改系统字体栈），
+  进一步公开分发前应替换为自绘/占位头像（见 `plugin/src/client/assets/README.md`）。
 - **角色台词由模型生成**，不代表官方设定；夜聊室为同人二创功能，与官方无关。
 
 ## 白初音 Live2D 桌宠（并入 1.1.0，默认开启）
@@ -116,7 +119,7 @@ npm install dsh-skin-nightcord-at-25
 
 | 分支 / ref | 内容 | 用途 |
 |---|---|---|
-| `main` | **主线**：皮肤 v0.5.1（15 个文件，含 `hooks.mjs`）**+ `plugin/` v1.0.2** | 默认分支，clone 即此 |
+| `main` | **主线**：皮肤 v0.5.1（15 个文件，含 `hooks.mjs`）**+ `plugin/` v1.2.0** | 默认分支，clone 即此 |
 | `dev` | 开发分支，发布时快进到 `main` | 日常开发 |
 | tag `v0.4.x` | 纯 CSS 分发版：13 个文件，无 JS 无 hooks | 对外分享 / Release 资产 |
 | tag `v0.5.0` | 不含插件的自用皮肤 | 历史 |
@@ -124,7 +127,7 @@ npm install dsh-skin-nightcord-at-25
 `hooks.mjs` 把标题栏三色点变成一键换暗/亮的按钮。宿主对用户目录皮肤的 hooks 有信任门禁，
 本仓库的锁是**自签**的——不等于经过官方市场审查，所以对外分发的是纯 CSS 的 tag 版本。
 
-`plugin/` 是同一套皮肤的 DSH 插件包（`dsh-skin-nightcord-at-25@1.0.2`，要求 DSH `>=0.3.0-rc.2 <0.4.0-0`），不依赖皮肤中心即可运行：
+`plugin/` 是同一套皮肤的 DSH 插件包（`dsh-skin-nightcord-at-25@1.2.0`，要求 DSH `>=0.3.0-rc.2 <0.4.0-0`），不依赖皮肤中心即可运行：
 token 与 patches 内联、自带三色点按钮、检测到别的皮肤激活时整体让位。构建与验收见
 [`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md)。
 `plugin/client.js` 是**生成物**，由 `skin/patches.css` + `skin/skin.css` + `docs/token-map.json` 烤出——
@@ -143,12 +146,12 @@ skin/               皮肤本体（可直接分发）
   preview/          4 张 1440×900 预览：明暗 × 空态 / 长对话
   LICENSE           本项目 BSD 3-Clause 许可原文（随皮肤分发）
   NOTICE            非官方同人声明 + 底座 BSD-3 原文
-plugin/             独立 DSH 插件包（v1.0.2）：生成的 client.js，token 与 patches 内联
+plugin/             独立 DSH 插件包（v1.2.0）：生成的 client.js，token 与 patches 内联
   package.json      dsh.bundle 指向 patch、dsh.client 声明注入；cordis.patch.yml 插入一个条目
 docs/               设计规格与验收：design-facts（唯一数值依据）、token-map（双值源）、
                     git-push（推送指南）、task-report（任务报告）、交付规格、验收报告
 tools/              校验 / 生成 / 截图 / token 快照 / 发布（release.py）/ 验收工具
-dist/               打包产物（不入库）：tag 的 v0.4.x 分发版 / 皮肤 v0.5.1 / 插件 v1.0.2 zip
+dist/               打包产物（不入库）：tag 的 v0.4.x 分发版 / 皮肤 v0.5.1 / 插件 v1.2.0 zip
 shots/              验收截图（留在本机，不入库）
 refs/               内部参考图（.gitignore，不随仓库与皮肤分发）
 ```
@@ -197,7 +200,7 @@ pwsh -File sync.ps1                             # 同步到本机皮肤目录并
 - **夜聊室（1.1.0）**：模型调用绕开 DSH 会话日志，用量统计/审计/导出看不到（记录里保留 `usage` 与耗时）；
   一轮 8–12 次串行调用目标延迟 10–30 s；`chat` 会话进入夜聊页后侧栏可能显示「未开始/无标题」或空白会话被复用（宿主行为）；
   `[CARE]` 求助文案为通用建议、不含具体热线号码（且仅在开启 `crisisCare` 时才会触发）；`#nc-pet-slot` 本期为空（桌宠项目后续接入）。
-- **R8 素材**：1.1.0 插件包含官方素材裁剪（4 张头像；字体已改系统栈），仅限本机自用；公开发布前须替换为自绘/占位头像。
+- **R8 素材**：1.2.0 沿用 1.1.0 现状直接发布（维护者决定，见 `docs/npm-publish.md` §1.3）；插件包含官方素材裁剪（4 张头像；字体已改系统栈），进一步公开分发前应替换为自绘/占位头像。
 
 ## 素材与归属
 
@@ -220,7 +223,7 @@ python tools/release.py all     # 完整性巡检 → 打包 → 安装 → 校�
 
 | | **主线 `main`** | **tag `v0.4.x`** |
 |---|---|---|
-| 内容 | 皮肤 v0.5.1 + `plugin/` v1.0.2 | 13 个文件，纯 CSS |
+| 内容 | 皮肤 v0.5.1 + `plugin/` v1.2.0 | 13 个文件，纯 CSS |
 | 主题切换 | **三色点一键切换暗/亮** | 跟随宿主外观设置 |
 | 适合 | 本机使用、插件用户 | **对外分发 / 分享** |
 
@@ -254,7 +257,7 @@ python tools/build_plugin.py
 | P4 | 侧栏字标替换为 `nightcord`（先判定来源：宿主字标是矢量图 → CSS 原位生成纯文本） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P4` |
 | P5 | 三日月图标（自绘资产）+ 空态标题换成官方原文「25時、ナイトコードで」 | 两轮验收通过，依据 `docs/design-facts.md §P5` |
 | P9 | 标题栏三色点升级为**一键切换暗/亮**的按钮（宿主外观为服务端状态 → 走受信 `hooks.mjs`） | 两轮验收通过（显示与位置 / 回归），依据 `docs/design-facts.md §P9` |
-| PL | 同一套皮肤打包成独立 DSH 插件（token 与 patches 内联、自带三色点按钮、检测到别的皮肤时让位） | 插件 v1.0.2 候选（0.3 线），见 `PLUGIN-HANDOFF.md` |
+| PL | 同一套皮肤打包成独立 DSH 插件（token 与 patches 内联、自带三色点按钮、检测到别的皮肤时让位） | 插件 v1.2.0（0.3 线），见 `PLUGIN-HANDOFF.md` |
 
 版本 `skin.json` = `0.5.1`（本分支：P9 三色点一键换肤；0.5.1 = dark 焦点环 `#D9CCFF` + 颜色回收 + 门禁）；
 `main` 上是 `0.4.1` 公开纯 CSS 版。许可证：代码与配色为本项目自定；底座 BSD-3 部分见 `NOTICE`。

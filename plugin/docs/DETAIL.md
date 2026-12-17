@@ -8,9 +8,9 @@
 浅色是同一间屋开了灯 —— 苍白淡紫底、深墨紫字，**不反色**。同一份样式同时管明暗两套，
 跟随宿主外观设置；标题栏那三颗夜标记圆点是**真按钮**，点一下就能在暗/亮之间切换。
 
-- 插件 id：`dsh-skin-nightcord-at-25`　版本：`1.1.0`
+- 插件 id：`dsh-skin-nightcord-at-25`　版本：`1.2.0`
 - 需要 DSH `>=0.3.0-rc.2` `<0.4.0-0`
-- 换肤部分不动宿主文件、不联网、无远程资源；1.1.0 新增可关闭的夜聊室（仅调用你在 DSH 配置的模型，记录只存本机）
+- 换肤部分不动宿主文件、不联网、无远程资源；1.1.0 新增可关闭的夜聊室（仅调用你在 DSH 配置的模型，记录只存本机）；1.2.0 加入白初音独立 Agent、桌宠气泡对话、记忆与知识库总结（见下文）
 
 > 两套主题的并排示意（手绘）：
 > ![暗色与浅色两套界面并排](preview.svg)
@@ -36,13 +36,25 @@
 关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行下加 `config: { nightcordChat: false }`，
 关闭后不注册路由、不注册面板、不发请求，皮肤行为与 1.0.2 完全一致。
 
+## 1.2.0 新增：白初音独立 Agent 与夜聊室增强
+
+- **白初音独立 Agent**：插件启动时创建独立会话 `miku-nightcord-at-25`（侧栏可见，带标准 preset 与全部工具）；人设来自 25时初音未来角色卡，并注入本地记忆。模型默认跟随 DSH，可在设置里用 `mikuModel`（`provider:model` / `provider/model`）指定。
+- **桌宠气泡对话**：单击桌宠打开独立输入气泡，Enter 发送、Shift+Enter 换行、Esc/外部点击关闭；回复显示在跟随桌宠的说话气泡里（思考中有提示）。这是私聊：不写入夜聊记录，也不进入四人的上下文。
+- **点名插话**：公开夜聊里消息提到白初音（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）时，她先插一句，再由四人照常回应；私聊内容对四人不可见，但白初音带最近 12 条公开台词作上下文，不主动插话。
+- **本地记忆**：每轮对话成功后自动把「用户 → 白初音」的摘要追加到 `<DSH_HOME>/nightcord-at-25/miku/memory.md`（≤8000 字，超出裁剪）；`mikuAutoMemory` 可关；`GET /nightcord-at-25/miku/memory` 可读。清空会话（`POST /nightcord-at-25/miku/reset`）不会删除记忆。
+- **知识库总结**：`POST /nightcord-at-25/miku/summarize`、私聊里说「总结一下这次聊天」等，或桌宠右键菜单「总结本次聊天到知识库」→ 白初音把公开夜聊整理成 Markdown 写进知识库「Nightcord 夜聊总结」（可用 `mikuKnowledgeBase` 改名，不存在会自动建库；白初音生成失败时用本地模板兜底）。
+- **桌宠右键菜单**：插件开关（夜聊室 / 桌宠 / 清空自动备份 / 白初音自动记忆 / 危机关怀）、成员在线开关、白初音快捷动作（清空会话 / 总结 / 模型设置）、桌宠重置位置 / 缩放 / 透明度 / 诊断。
+- **网名、在线开关与用户资料**：消息头显示网名 K（奏）/ 雪（真冬）/ enana（绘名）/ Amia（瑞希）；点侧栏成员可切换上线/下线（离线不参与轮次，全部离线禁止发送）；用户消息头默认取 DSH 账号资料，可用 `localStorage['nightcord-at-25:user']` 覆盖（`NC.page.setUserProfile`）。
+- **危机关怀（默认关）**：`crisisCare` 默认 `false`，关闭时房间规则只注入前 4 条，人设与指令不提 `[CARE]`/跳出扮演；开启后恢复第 5 条与 `[CARE]` 指令，白初音也追加关怀规则。可在右键菜单或设置里切换，下一轮生效。
+- **运行时设置**：`<DSH_HOME>/nightcord-at-25/settings.json`，经 `GET|POST /nightcord-at-25/settings` 读写（也由右键菜单切换），优先级高于 `cordis.patch.yml`。9 个键：`nightcordChat`（默认 true）、`whiteMikuPet`（true）、`backupOnClear`（true）、`mikuAutoMemory`（true）、`crisisCare`（false）、`mikuModel`（`''`，跟随 DSH 默认）、`mikuKnowledgeBase`（`Nightcord 夜聊总结`）、`petScale`（1，范围 0.6–1.6）、`petOpacity`（1，范围 0.2–1）。
+
 ## 白初音 Live2D 桌宠（并入 1.1.0，默认开启）
 
 原独立插件 `@local/white-miku-pet` 并入本插件：全局常驻；进入夜聊页时吸附 `#nc-pet-slot`（槽位 300×386，窗口 <720px 缩到 0.7、<480px 隐藏），离开恢复全局位置。
 单击/双击/拖拽、14 个动作池、透明处点击穿透、z-index 9999、跟随宿主明暗主题均沿用原实现；位置记忆分全局与夜聊页两套。
 模型（`lib/assets/model/`，4.7 MB）由宿主路由 `/white-miku-pet/*` 读取；桌宠 bundle（`src/pet/pet-bundle.js`，1.76 MB）内联进 `client.js`。
 设置项 `whiteMikuPet` 默认开、独立于 `nightcordChat`；关闭方式同上（`config: { whiteMikuPet: false }`）。调试入口沿用 `white-miku-pet:diag` / `?wmp-diag=1` / `__whiteMikuPetDiag`。
-装合并版前需用 `tools/pet_remove_standalone.ps1` 移除旧独立桌宠插件；本期不做台词→动作/说话联动，`petLines` 恒为 `[]`。
+装合并版前需用 `tools/pet_remove_standalone.ps1` 移除旧独立桌宠插件；1.2.0 起白初音的台词走独立说话气泡（见上），`petLines` 仍恒为 `[]`，不做动作联动。
 
 ## 安装
 
@@ -73,8 +85,8 @@
 - 浅色主题的 `state-success` 对画布 4.41:1（< 4.5），是已知债，与纯 CSS 皮肤同源。
 - `:has()` 需要 Chromium 105+；更老的引擎上空态 hero 的 `25:00` 会消失。
 - 夜聊室：模型调用不写入 DSH 会话日志（用量/审计/导出不可见，记录内保留 `usage` 与 `ms`）；一轮 8–12 次串行调用目标延迟 10–30 s；
-  `[CARE]` 为通用建议不含具体电话号码；`#nc-pet-slot` 本期为空。
-- 素材（R8）：1.1.0 仅本机自用，4 张头像来自 `discord-clone.html` 的官方素材裁剪（字体子集已移除，统一系统字体栈）；公开发布前须替换为自绘/占位头像。
+  `[CARE]` 为通用建议不含具体电话号码（仅在开启 `crisisCare` 时启用，默认关）。
+- 素材（R8）：1.2.0 沿用 1.1.0 现状直接发布（维护者决定，见 `docs/npm-publish.md` §1.3）——4 张头像来自 `discord-clone.html` 的官方素材裁剪（字体子集已移除，统一系统字体栈）；公开分发前应替换为自绘/占位头像（清单见 `src/client/assets/README.md`）。
 
 ## 开发
 
@@ -101,7 +113,9 @@ A DSH theme plugin that recolors the interface with the Nightcord at 25:00 fan p
 and the same room with the lights on, both from one stylesheet (139 allowlisted tokens, dual theme).
 It declares its tokens through `ctx.theme.overrideTokens`, inlines the structural patches as a single
 `<style>` block, and puts a real focusable `<button>` where the three title-bar dots are, so one click
-toggles dark/light.
+toggles dark/light. 1.1.0 adds the Nightcord chat room and the White Miku Live2D pet; 1.2.0 adds an
+independent White Miku agent with pet bubbles, mention-to-interject, local memory, knowledge-base
+summaries, runtime settings and a pet context menu (all optional; see the Chinese sections above).
 
 Install by dropping the folder into `%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-skin-nightcord-at-25`
 and enabling it under **Settings → Plugins**. Use it *instead of* the skin center: whenever another skin is

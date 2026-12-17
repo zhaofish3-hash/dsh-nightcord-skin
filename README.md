@@ -13,7 +13,7 @@ feat. Hatsune Miku* and its characters, names, settings and in-game visuals belo
 ## What this is
 
 A skin for the DeepSeek Harness (DSH) Web GUI / desktop client, with no remote resources; since 1.1.0 the plugin bundle also
-includes an optional Nightcord chat room (calls only the model configured in DSH, records stay local — see below). The mainline is
+includes an optional Nightcord chat room (calls only the model configured in DSH, records stay local — see below), and since 1.2.0 an independent White Miku agent (pet bubbles, mention-to-interject, local memory, knowledge-base summaries). The mainline is
 **`main`**: v0.5.1 of the skin (pure CSS plus one trusted `hooks.mjs` for the three-dot one-click theme
 toggle) **and** a standalone plugin bundle under `plugin/` for hosts that load plugins instead of the Skin
 Center. Older **pure-CSS distribution builds live in tags** (`v0.4.x` — 13 files, no JS, no hooks); see
@@ -98,17 +98,19 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
   (123 KB added, 300 KB budget; no embedded fonts — system font stack).
 - **Crisis care (toggle, off by default)**: setting `crisisCare` (default `false`); when enabled, if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
   help block (no specific hotline numbers); when off, room rules keep only the first 4 rules and no `[CARE]` flow is injected. Toggle it from the pet right-click menu or `settings.json` / `POST /nightcord-at-25/settings`.
-- **Runtime settings & pet context menu (1.2.0-dev phase 2)**: `~/.dsh/nightcord-at-25/settings.json` (`GET|POST /nightcord-at-25/settings`) overrides `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity` (takes precedence over `cordis.patch.yml`); right-click the pet for a menu toggling those switches, member online state, pet scale/opacity/reset position/diagnostics (Miku quick actions are placeholders for now).
+- **Handles, online toggle & profile (1.2.0)**: message headers show handles K (Kanade) / 雪 (Mafuyu) / enana (Ena) / Amia (Mizuki); click a sidebar member to toggle online/offline (global `localStorage['nightcord-at-25:online']`, default all online; offline members skip all rounds, sending is blocked when all are offline). The user's header defaults to the DSH account profile (`GET /nightcord-at-25/me`, best effort) and can be overridden via `localStorage['nightcord-at-25:user']` (`{ name, avatar }`; `NC.page.setUserProfile`).
+- **White Miku agent & bubbles (1.2.0)**: an independent session `miku-nightcord-at-25` (visible in the sidebar, standard preset with all tools, persona from the White Miku character card). The model follows the DSH default or `mikuModel` (`provider:model` / `provider/model`). Click the pet to open a speech/input bubble (Enter sends, Shift+Enter newline, Esc/outside click closes); private chat does not write the room record or enter the four characters' context. Mention her in the public room (白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune) and she interjects first, then the four reply as usual; she keeps the latest 12 public lines as context and never interjects unprompted. `GET /nightcord-at-25/miku/events` (SSE), `POST /nightcord-at-25/miku/say`, `GET /nightcord-at-25/miku/status`.
+- **Local memory & knowledge-base summary (1.2.0)**: after each successful turn the "user → White Miku" summary is appended to `~/.dsh/nightcord-at-25/miku/memory.md` (trimmed to ≤8000 chars; `mikuAutoMemory`, default on). `GET /nightcord-at-25/miku/memory` reads it; clearing the session (`POST /miku/reset`) keeps the memory. `POST /nightcord-at-25/miku/summarize`, the private-chat phrase 「总结一下这次聊天」 or the pet menu item 「总结本次聊天到知识库」 writes a Markdown summary of the public chat into the knowledge base 「Nightcord 夜聊总结」 (`mikuKnowledgeBase` renames it; it is created when missing; local template fallback).
+- **Runtime settings & pet context menu (1.2.0)**: `~/.dsh/nightcord-at-25/settings.json` (`GET|POST /nightcord-at-25/settings`) takes precedence over `cordis.patch.yml`. The 9 keys: `nightcordChat` (true), `whiteMikuPet` (true), `backupOnClear` (true), `mikuAutoMemory` (true), `crisisCare` (false), `mikuModel` ('', follow DSH), `mikuKnowledgeBase` ('Nightcord 夜聊总结'), `petScale` (1, 0.6–1.6), `petOpacity` (1, 0.2–1). Right-click the pet for a menu toggling those switches, member online state, White Miku quick actions (clear session / summarize / model setting), and pet reset position / scale / opacity / diagnostics.
 - **Turning it off**: add `config: { nightcordChat: false }` to the `nightcord-at-25` row in `cordis.patch.yml`; with the switch off no
   route or panel is registered, no request is sent, and the skin behaves exactly like 1.0.2. The "back to conversation" button in
   the chat room returns to the native session page at any time; once there, chat-preset sessions show a floating "Enter chat room" button
   (top-right) to re-enter.
-- **Handles & online toggle (1.2.0-dev phase 1)**: message headers show handles K / 雪 / enana / Amia; click a sidebar member to toggle online/offline (global `localStorage['nightcord-at-25:online']`, default all online; offline members skip all rounds); the user's header defaults to the DSH account profile and can be overridden via `localStorage['nightcord-at-25:user']` (`{ name, avatar }`). See `docs/v1.2-miku-agent-plan.md`.
-- **Pet slot**: the page keeps a stable `#nc-pet-slot` mount point and a `petLines` record field (always empty in this release)
-  for the upcoming Hatsune Miku pet project.
-- **Asset notice (R8)**: 1.1.0 is for local use only; the four avatars are cropped from official assets embedded in `discord-clone.html`
-  (the embedded font subsets were removed in the page rework; a system font stack is used instead). Before any public release they
-  must be replaced with self-drawn/placeholder avatars (see `plugin/src/client/assets/README.md`).
+- **Pet slot**: the page keeps a stable `#nc-pet-slot` mount point (occupied by the pet since 1.1.0) and a `petLines` record field
+  (still empty; the 1.2.0 bubbles do not use it).
+- **Asset notice (R8)**: 1.2.0 keeps the 1.1.0 status and is published with these assets (maintainer decision, see `docs/npm-publish.md` §1.3); the four avatars are cropped from official assets embedded in `discord-clone.html`
+  (the embedded font subsets were removed in the page rework; a system font stack is used instead). Before further public distribution they
+  should be replaced with self-drawn/placeholder avatars (see `plugin/src/client/assets/README.md`).
 - **Character lines are model-generated** and do not represent official canon.
 
 ## White Miku Live2D desktop pet (merged in 1.1.0, on by default)
@@ -147,7 +149,7 @@ now targets `>=0.3.0-rc.2 <0.4.0-0` — and
 
 | Branch / ref | Contents | Use |
 |---|---|---|
-| `main` | **the mainline** — v0.5.1 skin (15 files, incl. `hooks.mjs`) **+ `plugin/` v1.0.2** | default branch; what you clone |
+| `main` | **the mainline** — v0.5.1 skin (15 files, incl. `hooks.mjs`) **+ `plugin/` v1.2.0** | default branch; what you clone |
 | `dev` | development branch, fast-forwarded into `main` on release | day-to-day work |
 | tag `v0.4.x` | pure-CSS distribution build — 13 files, no JS, no hooks | hand to others / Releases |
 | tag `v0.5.0` | self-use skin without the plugin bundle | history |
@@ -157,7 +159,7 @@ from a user-directory skin unless the executable identity is pinned, and the loc
 self-signed — it does **not** mean the skin passed an official marketplace review. That is why the pure-CSS
 builds are the ones tagged for distribution.
 
-`plugin/` is the same skin packaged as a DSH plugin bundle (`dsh-skin-nightcord-at-25@1.0.2`, DSH `>=0.3.0-rc.2 <0.4.0-0`) so it can run
+`plugin/` is the same skin packaged as a DSH plugin bundle (`dsh-skin-nightcord-at-25@1.2.0`, DSH `>=0.3.0-rc.2 <0.4.0-0`) so it can run
 without the Skin Center: inlined tokens + patches, its own three-dot button, and a conflict gate that yields
 whenever another skin is active. Build/verify notes live in [`PLUGIN-HANDOFF.md`](PLUGIN-HANDOFF.md).
 `plugin/client.js` is **generated** from `skin/patches.css` + `skin/skin.css` + `docs/token-map.json` — if you
@@ -176,12 +178,12 @@ skin/               The skin itself (distributable as-is)
   preview/          4 previews at 1440×900: light/dark × empty/long conversation
   LICENSE           BSD 3-Clause licence of this project (ships with the skin)
   NOTICE            Unofficial fan-work notice + base skin's BSD-3 text
-plugin/             Standalone DSH plugin bundle (v1.0.2): generated client.js, inlined tokens + patches
+plugin/             Standalone DSH plugin bundle (v1.2.0): generated client.js, inlined tokens + patches
   package.json      dsh.bundle patch + dsh.client inject; cordis.patch.yml inserts one entry
 docs/               Design specs & acceptance: design-facts (single source of numeric truth), token-map,
                     git-push (push guide), task-report (task report), delivery spec, reports
 tools/              Validation / generation / screenshots / token snapshots / release (release.py) / acceptance
-dist/               Packaged artifacts (not tracked): tagged v0.4.x dist build / skin v0.5.1 / plugin v1.0.2 zip
+dist/               Packaged artifacts (not tracked): tagged v0.4.x dist build / skin v0.5.1 / plugin v1.2.0 zip
 shots/              Acceptance screenshots (kept local, not committed)
 refs/               Internal reference images (.gitignore; never distributed)
 ```
@@ -231,8 +233,9 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
   8–12 serial calls per turn with a 10–30 s target latency; in a `chat` session the sidebar may show "not started / untitled" or a
   reused blank session (host behaviour); the `[CARE]` block is generic advice without specific hotline numbers (only reachable when `crisisCare` is on); `#nc-pet-slot` is empty
   in this release.
-- **R8 assets**: the 1.1.0 plugin bundle contains cropped official assets (4 avatars) for local use only; the embedded font subsets were
-  removed in the page rework (system font stack). Replace the avatars with self-drawn/placeholder ones before any public release.
+- **R8 assets**: 1.2.0 is published with the existing 1.1.0 assets (maintainer decision, see `docs/npm-publish.md` §1.3); the plugin bundle
+  contains cropped official assets (4 avatars) and the embedded font subsets were removed in the page rework (system font stack).
+  Replace the avatars with self-drawn/placeholder ones before further public distribution.
 
 ## Assets & credits
 
@@ -262,7 +265,7 @@ self-signed script in your `.dsh` folder, take the `v0.4.1` tag instead: same co
 
 | | **mainline `main`** | **tagged `v0.4.x`** |
 |---|---|---|
-| Contents | skin v0.5.1 + `plugin/` v1.0.2 | 13 files, pure CSS |
+| Contents | skin v0.5.1 + `plugin/` v1.2.0 | 13 files, pure CSS |
 | Theme switch | **one-click dark/light on the three dots** | follows the host appearance setting |
 | Use | this machine, plugin users | **sharing / distribution** |
 
@@ -299,7 +302,7 @@ FAQ). A full write-up of the project lives in **`docs/task-report.md`**.
 | P4 | Sidebar wordmark replaced with `nightcord` (source first: the host wordmark is a vector graphic → CSS-generated text in the same slot) | two acceptance rounds passed (display/position + regression), `docs/design-facts.md §P4` |
 | P5 | Self-drawn crescent moon for both whale marks + empty-state headline changed to the official 「25時、ナイトコードで」 | two acceptance rounds passed, `docs/design-facts.md §P5` |
 | P9 | Title-bar three dots become a **one-click dark/light toggle** (host appearance is server-side state → trusted `hooks.mjs`) | two acceptance rounds passed, `docs/design-facts.md §P9` |
-| PL | The same skin packaged as a standalone DSH plugin bundle (inlined tokens + patches, own three-dot button, yields when another skin is active) | plugin v1.0.2 candidate (0.3 line), `PLUGIN-HANDOFF.md` |
+| PL | The same skin packaged as a standalone DSH plugin bundle (inlined tokens + patches, own three-dot button, yields when another skin is active) | plugin v1.2.0 (0.3 line), `PLUGIN-HANDOFF.md` |
 
 `skin.json` version `0.5.1` on this branch (P9 three-dot toggle; 0.5.1 = dark focus ring `#D9CCFF` + colour
 reclaim + gates); `main` carries `0.4.1`, the public pure-CSS build.

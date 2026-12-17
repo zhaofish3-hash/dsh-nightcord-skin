@@ -1,12 +1,13 @@
 # 变更记录
 
-单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.0.2。
+单一主线 `main`：皮肤 v0.5.1（15 个文件，含 `hooks.mjs` + 自签 `dsh-market.provenance.json`）**加**独立插件 `plugin/` v1.2.0。
 **纯 CSS 分发版不再占分支**，只以 tag 存在（`v0.4.x`），用 `release.py pack --ref <tag>` 从 tag 复现。
 发行包在 `dist/`（不入库），字节可复现。
 
-## 1.2.0-dev（进行中 · 白初音独立 Agent + 夜聊室增强）
+## 1.2.0 — 2026-12-18（白初音独立 Agent + 夜聊室增强）
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
+> 本次 npm 发布从 1.0.2 直接跳到 1.2.0，同时收录 1.1.0（夜聊室 + 白初音 Live2D 桌宠）与 1.2.0 的变更。
 
 ### 修复
 
@@ -26,39 +27,38 @@
 
 - **白Miku 会话历史加载失败（`session "miku-nightcord-at-25" not found`）**：`agents.create` 未传 `meta.cwd` → 会话头 `cwd` 为空（落盘在 `sessions/_no-cwd/`），DSH 历史读取要求 `header.cwd` 存在否则判 `session/not-found`。现创建时传 `meta: { cwd: <DSH_HOME>/nightcord-at-25/miku, agentPreset: 'standard' }`（与 DSH 自身 `createAgent` 一致），并在启动时清理旧版无 cwd 残留目录；测试隔离 `DSH_HOME`。
 
-### 阶段六（已落地）
+### 本地记忆、知识库总结与右键菜单
 
 - **本地记忆**：`~/.dsh/nightcord-at-25/miku/memory.md`（≤8000 字裁剪）；每轮对话成功后按 `settings.mikuAutoMemory` 自动追加「用户/白Miku」摘要行（`silent` 的总结任务不写记忆）；`GET /nightcord-at-25/miku/memory`。
 - **知识库总结**：`miku-summary.js` 收集公开夜聊内容 → 优先让白Miku 生成 Markdown 总结（失败本地模板兜底）→ 经 `ctx.get('knowledge')` 写入固定库「Nightcord 夜聊总结」（`settings.mikuKnowledgeBase` 可改；不存在自动 `createBase`，`addTextDocument({baseId,title,content})`）；触发三处：`POST /nightcord-at-25/miku/summarize`、私聊气泡说「总结一下这次聊天」等意图、右键菜单「总结本次聊天到知识库」。
 - **右键菜单快捷动作接实**：清空白Miku会话（`POST /miku/reset` 重建 agent 会话、保留记忆）、总结进知识库、模型设置（`prompt` → `POST /settings { mikuModel }`）。
 
-### 阶段五（已落地）
+### 点名插话与可见性边界
 
 - **点名白Miku → 先插话、四人回应**：`mentionsMiku()` 别名检测（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）；命中时 Round 1 前调 `mikuAgent.sayAndWait(kind:'public')` → `turn.mikuLines` 落盘 + 本轮 transcript 前置 `白Miku：…` + 夜聊页消息流即时显示 → 四人照常 Round 1/2/3；失败/超时静默跳过不阻塞四人。
 - **可见性边界**：私聊（`POST /miku/say`，气泡输入）不写 record、不进四人上下文；白Miku 的 context 带夜聊最近 12 条公开台词（含历史 `mikuLines`）；历史 `mikuLines` 并入后续回合四人的 history；白Miku 不主动插话。
 - 夜聊页渲染 `turn.mikuLines`（名字「白Miku」）。
 
-### 阶段四（已落地）
+### 白初音独立 Agent 与用户资料
 
 - **白Miku 独立 Agent**（`plugin/src/host/miku-agent.js`）：启动时 `agents.create({ sessionId:'miku-nightcord-at-25' })` 建独立会话（侧栏可见），`setup` 里 `agentPresets.mount(agentCtx,'standard')` 绑定标准 preset（继承全部工具含 CUA / knowledge_*），`agentCtx.systemPrompt.section` 注入白初音人设与本地记忆 `~/.dsh/nightcord-at-25/miku/memory.md`（不可用时降级为消息前缀）；模型默认跟随 DSH，可被 `settings.mikuModel`（`provider:model` / `provider/model`）覆盖；`POST /miku/say` 走串行队列（`miku-state` thinking → `agent.followup` → 捕获 committed assistant 文本 → `hub.say(kind)` → thinking false；60s 超时 `agent.cancel`；失败推 system 提示不伪造台词）；新增 `GET /miku/status`。
 - **用户资料 `/me`**：`GET /nightcord-at-25/me` 读宿主 `deepseekAccount.lastProfile.profile.value` 只返回 `{ name, avatarUrl }`（不暴露 token/contact/id）；客户端 `trigger` 改为 localStorage 覆盖 > `/me` > DOM 账号按钮兜底 > 「你」。
 
-### 阶段三（已落地）
+### 白初音通道与桌宠气泡
 
-- **白Miku 通道骨架**：`GET /nightcord-at-25/miku/events`（SSE：hello → ping → `miku-say` `{text,kind,at,pending?}` / `miku-state` `{thinking}`）+ `POST /nightcord-at-25/miku/say`（参数校验 400；agent 未接入时 501 `not_implemented`）。
+- **白Miku 通道**：`GET /nightcord-at-25/miku/events`（SSE：hello → ping → `miku-say` `{text,kind,at,pending?}` / `miku-state` `{thinking}`）+ `POST /nightcord-at-25/miku/say`（参数校验 400；接入白初音独立 Agent，见上），另有 `GET /nightcord-at-25/miku/status`。
 - **桌宠气泡**（`plugin/src/client/miku-bubble.js`）：说话气泡跟随桌宠位置（队列显示、思考态、可替换）；独立输入气泡（单击桌宠打开、Enter 发送、Shift+Enter 换行、IME 安全、Esc/外部点击关闭）；私聊不写夜聊 record、不触发四人回复；`NC.mikuBubble = { mount, destroy, say, ask, setThinking, isOpen }`。
 
-### 阶段二（已落地）
+### 运行时设置与桌宠右键菜单
 
-- **运行时设置**：`~/.dsh/nightcord-at-25/settings.json` + `GET|POST /nightcord-at-25/settings`（白名单 7 键：`nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级 settings > cordis.patch.yml > 默认；非法值 400 `bad_settings`；`DELETE /record` 现读 `backupOnClear`）。
-- **桌宠右键菜单**（`plugin/src/client/miku-menu.js`，在桌宠命中区域右键弹出，透明处仍穿透）：插件开关（夜聊室/桌宠/清空自动备份/白Miku 自动记忆；前两项改动后自动刷新页面）、成员在线开关（与侧栏同步）、白Miku 快捷动作（清空会话/总结写入知识库/模型——占位，待 P4/P6 接入）、桌宠（重置位置/缩放 1·1.2·0.8/透明度 1·0.8·0.6/诊断面板）。
+- **运行时设置**：`~/.dsh/nightcord-at-25/settings.json` + `GET|POST /nightcord-at-25/settings`（白名单 9 键：`nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / crisisCare / mikuModel / mikuKnowledgeBase / petScale / petOpacity`，优先级 settings > cordis.patch.yml > 默认；非法值 400 `bad_settings`；`DELETE /record` 现读 `backupOnClear`；`crisisCare` 默认 `false`、`mikuKnowledgeBase` 默认「Nightcord 夜聊总结」）。
+- **桌宠右键菜单**（`plugin/src/client/miku-menu.js`，在桌宠命中区域右键弹出，透明处仍穿透）：插件开关（夜聊室/桌宠/清空自动备份/白Miku 自动记忆/危机关怀；前两项改动后自动刷新页面）、成员在线开关（与侧栏同步）、白Miku 快捷动作（清空会话/总结写入知识库/模型，见上）、桌宠（重置位置/缩放 1·1.2·0.8/透明度 1·0.8·0.6/诊断面板）。
 
-### 阶段一（已落地）
+### 网名、在线开关与用户资料
 
 - **四人网名显示**：消息头与「正在输入…」气泡改用设定里的网名 —— K（奏）/ 雪（真冬）/ enana（绘名）/ Amia（瑞希）；侧栏成员仍显示中文名。
 - **侧栏成员在线开关**：点击侧栏成员切换上线/下线（离线置灰 + 删除线，`aria-pressed`），全局 `localStorage['nightcord-at-25:online']`（默认全在线）；离线成员不参与 Round 1/2/3（`POST /turn` 带 `online` 数组，编排器按在线名单洗牌与判定第 3 轮）；全部离线时禁止发送并提示「至少让一个人在线上」。
 - **用户头像/名字**：夜聊页用户消息头默认取 DSH 登录账号（`remote.account.getProfile`，best effort），可用 `localStorage['nightcord-at-25:user']`（`{ name, avatar }`）覆盖；新增 `NC.page.setUserProfile({ name, avatar })`。
-- 规划中（未做）：白Miku 独立 Agent（`ctx.agents.create` 独立会话、侧栏可见、全部 DSH 工具含 CUA、默认模型）、桌宠说话气泡 + 独立输入气泡、群聊点名白Miku 先插话四人回应（私聊对四人不可见）、本地记忆 + 固定知识库自动总结、桌宠右键菜单绑定全部插件开关。
 
 ## 1.1.0 — 2026-12-17（Nightcord 夜聊室 + 白初音桌宠）
 

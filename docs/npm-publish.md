@@ -4,6 +4,8 @@
 > registry：`https://registry.npmjs.org/` · **npm 当前 latest：`1.0.2`**（实测 `npm view`；1.1.0 未发到 npm，README 的“已发布”是旧口径）· 本次目标：`1.2.0`（一次性覆盖 1.1.0 夜聊室 + 1.2.0 白Miku，发布说明请合并两版 CHANGELOG）
 > 最后更新：2026-12-18
 
+
+
 ---
 
 ## 0. TL;DR（命令清单）
@@ -51,17 +53,17 @@ git push origin plugin-v1.2.0
 
 ### 1.1 必改文件
 
-| 文件 | 改什么 |
-|---|---|
-| `plugin/package.json` | `version`: `1.1.0` → `1.2.0`；`description` 补 1.2.0 要点（白初音独立 Agent 桌宠气泡/记忆/知识库总结/右键菜单/在线开关/危机关怀开关）；`keywords` 可补 `agent`、`memory`、`knowledge-base`；`files`/`exports` 不需要动（新增的 `src/host/*`、`src/client/*` 已被 `src` 覆盖） |
-| `plugin/client.js` | **不要手改**：`python tools/build_plugin.py --strict` 会从 `package.json` 的 version 重新注入 `PLUGIN_VERSION` 并重建 |
-| `CHANGELOG.md` | 顶部 `## 1.2.0-dev（进行中 · 白初音独立 Agent + 夜聊室增强）` → `## 1.2.0 — 2026-12-18（白初音独立 Agent + 夜聊室增强）`，把「阶段一…阶段六 / 修复」收拢为正式条目 |
-| `plugin/docs/DETAIL.md` | 顶部「版本：`1.1.0`」→ `1.2.0`；补 1.2.0 功能段（白初音独立 Agent、气泡对话、点名插话、记忆、知识库总结、右键菜单、`settings.json` 全部设置项、在线开关、网名、用户资料） |
-| `plugin/README.md` | 版本号 + 设置项清单：`nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / crisisCare（默认关）/ mikuModel / mikuKnowledgeBase / petScale / petOpacity`；白初音 Agent 说明（独立会话 `miku-nightcord-at-25`、模型跟随默认或 `mikuModel`、本地记忆路径、知识库「Nightcord 夜聊总结」） |
-| `plugin/locale/zh.json` / `en.json` | `description` 补 1.2.0 新功能一句（保持与 README 口径一致；中英各一份） |
-| `README.md` / `README.zh.md` | 夜聊室节补 1.2.0 功能清单与设置项；「已知偏差与限制」补 R8 素材提醒（见 §1.3） |
-| `docs/tasks/notes/T13-acceptance.md` | 版本行 `plugin/client.js` 字符数/sha 更新为重建后的值 |
-| `docs/tasks/notes/HANDOFF-2026-12-17.md` | 末尾续做记录补一行 1.2.0 发布信息（版本、zip SHA256、npm 发布结果） |
+| 文件                                       | 改什么                                                                                                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugin/package.json`                    | `version`: `1.1.0` → `1.2.0`；`description` 补 1.2.0 要点（白初音独立 Agent 桌宠气泡/记忆/知识库总结/右键菜单/在线开关/危机关怀开关）；`keywords` 可补 `agent`、`memory`、`knowledge-base`；`files`/`exports` 不需要动（新增的 `src/host/*`、`src/client/*` 已被 `src` 覆盖）                         |
+| `plugin/client.js`                       | **不要手改**：`python tools/build_plugin.py --strict` 会从 `package.json` 的 version 重新注入 `PLUGIN_VERSION` 并重建                                                                                                                                        |
+| `CHANGELOG.md`                           | 顶部 `## 1.2.0-dev（进行中 · 白初音独立 Agent + 夜聊室增强）` → `## 1.2.0 — 2026-12-18（白初音独立 Agent + 夜聊室增强）`，把「阶段一…阶段六 / 修复」收拢为正式条目                                                                                                                            |
+| `plugin/docs/DETAIL.md`                  | 顶部「版本：`1.1.0`」→ `1.2.0`；补 1.2.0 功能段（白初音独立 Agent、气泡对话、点名插话、记忆、知识库总结、右键菜单、`settings.json` 全部设置项、在线开关、网名、用户资料）                                                                                                                                   |
+| `plugin/README.md`                       | 版本号 + 设置项清单：`nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / crisisCare（默认关）/ mikuModel / mikuKnowledgeBase / petScale / petOpacity`；白初音 Agent 说明（独立会话 `miku-nightcord-at-25`、模型跟随默认或 `mikuModel`、本地记忆路径、知识库「Nightcord 夜聊总结」） |
+| `plugin/locale/zh.json` / `en.json`      | `description` 补 1.2.0 新功能一句（保持与 README 口径一致；中英各一份）                                                                                                                                                                                            |
+| `README.md` / `README.zh.md`             | 夜聊室节补 1.2.0 功能清单与设置项；「已知偏差与限制」补 R8 素材提醒（见 §1.3）                                                                                                                                                                                               |
+| `docs/tasks/notes/T13-acceptance.md`     | 版本行 `plugin/client.js` 字符数/sha 更新为重建后的值                                                                                                                                                                                                       |
+| `docs/tasks/notes/HANDOFF-2026-12-17.md` | 末尾续做记录补一行 1.2.0 发布信息（版本、zip SHA256、npm 发布结果）                                                                                                                                                                                                  |
 
 > 口径一致性检查：`grep -rn "1\.1\.0" README*.md plugin/README.md plugin/docs/DETAIL.md plugin/locale CHANGELOG.md`，除历史章节外不应残留把当前版本写成 1.1.0 的句子。
 
@@ -72,8 +74,8 @@ git push origin plugin-v1.2.0
 
 ### 1.3 R8 素材与公开分发口径（重要）
 
-- `plugin/src/client/assets/avatar-*.png`（4 张）来自 `discord-clone.html` 官方素材裁剪；`plugin/lib/assets/model/*`（桌宠模型，4.7 MB）为 Live2D/SEGA 同人使用。`T14-release.md` 的原口径是「未过公开发布闸门，仅本机自用，公开发布前须替换头像」；但 **1.1.0 已发布到 npm**（README 已写）。
-- 1.2.0 是否继续公开发布由你决定：要么沿用 1.1.0 的现状直接发，要么先替换 4 张头像（`plugin/src/client/assets/README.md` 有替换清单）再发。本指南默认「沿用现状」。
+- `plugin/src/client/assets/avatar-*.png`（4 张）来自 `discord-clone.html` 官方素材裁剪；`plugin/lib/assets/model/*`（桌宠模型，4.7 MB）为 Live2D/SEGA 同人使用。`T14-release.md` 的原口径是「未过公开发布闸门，仅本机自用，公开发布前须替换头像」；**npm 上此前只有 1.0.2，1.1.0 从未发到 npm**（2026-12-17 实测）。
+- 本次 1.2.0 维护者决定沿用 1.1.0 现状直接发布（不替换头像）；如后续版本要更严格地公开分发，可先替换 4 张头像（`plugin/src/client/assets/README.md` 有替换清单）再发。
 
 ---
 
@@ -105,6 +107,7 @@ npm pack --dry-run
 ```
 
 核对点：
+
 - 文件清单应包含：`index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`icon.svg`、`README.md`、`LICENSE`、`NOTICE`、`src/host/*`、`src/client/*`（含 `assets`、`page.css`、`miku-menu.js`、`miku-bubble.js`）、`src/pet/*`、`lib/assets/model/*`、`docs/*`；
 - **不应包含**：`node_modules/`、`tools/`（含 `probe-plugin`）、`dist/`、`shots/`、`*.test.*`、`plugin/package.json.bak*`；
 - 条目数参考：1.1.0 时 59 个文件（4.8 MB package / 9.3 MB unpacked）；1.2.0 会多出若干 host/client 源与 docs。
@@ -174,6 +177,7 @@ cd D:/remove/dsh-nightcord-skin
 git tag -a plugin-v1.2.0 -m "plugin v1.2.0：白初音独立 Agent + 夜聊室增强"
 git push origin plugin-v1.2.0
 ```
+
 GitHub Release 可上传 `dist/nightcord-at-25-plugin-v1.2.0.zip`（与 npm 包同源，记录 SHA256）。推送流程见 `docs/git-push.md`。
 
 ### 6.2 回滚 / 补救
