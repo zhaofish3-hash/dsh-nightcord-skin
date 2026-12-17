@@ -7,6 +7,8 @@ import {
   CARDS,
   ROOM_RULES,
   STYLE_POOL,
+  MEMBER_HANDLES,
+  MEMBER_HANDLES_HEADER,
   systemPrefix,
 } from '../plugin/src/host/cards.js';
 
@@ -32,13 +34,36 @@ test('4 张人格卡正文 600–900 字（不含空白），且不含元话术'
   }
 });
 
-test('systemPrefix：= 卡片正文 + 空行 + ROOM_RULES，两次调用全等', () => {
+test('systemPrefix：= 卡片正文 + 空行 + ROOM_RULES + 空行 + 成员网名，两次调用全等', () => {
   for (const id of IDS) {
     const a = systemPrefix(id);
     const b = systemPrefix(id);
     assert.equal(a, b);
-    assert.equal(a, CARDS[id].systemPrefix + '\n\n' + ROOM_RULES);
+    assert.equal(
+      a,
+      CARDS[id].systemPrefix + '\n\n' + ROOM_RULES + '\n\n' + MEMBER_HANDLES_HEADER + '\n' + MEMBER_HANDLES,
+    );
     assert.ok(a.startsWith(CARDS[id].systemPrefix));
+    assert.ok(a.endsWith(MEMBER_HANDLES));
+  }
+});
+
+test('MEMBER_HANDLES：4 人网名对照（K / 雪 / 绘奈南 / Amia），每个 systemPrefix 都带全', () => {
+  for (const [name, handle] of [
+    ['宵崎奏', 'K'],
+    ['朝比奈真冬', '雪'],
+    ['东云绘名', '绘奈南'],
+    ['晓山瑞希', 'Amia'],
+  ]) {
+    assert.ok(MEMBER_HANDLES.includes(`${name}：网名 ${handle}`), `缺 ${name} → ${handle}`);
+  }
+  for (const id of IDS) {
+    const prefix = systemPrefix(id);
+    for (const handle of ['K', '雪', '绘奈南', 'Amia']) {
+      assert.ok(prefix.includes(handle), `${id} 的前缀缺网名 ${handle}`);
+    }
+    // 不允许再出现日文假名称呼（えななん 已音译为 绘奈南）
+    assert.equal(/えななん/.test(prefix.split('## 台词示例')[0]), false, `${id} 前缀仍有 えななん`);
   }
 });
 
@@ -55,12 +80,11 @@ test('ROOM_RULES：5 条编号规则，含 [PASS] 与 [CARE] 说明', () => {
   assert.ok(ROOM_RULES.includes('一律用简体中文说话'));
 });
 
-test('人格卡：说话方式/相处段落不含日文假名（称呼「えななん」除外），避免模型日中混排', () => {
+test('人格卡：说话方式/相处段落不含日文假名，避免模型日中混排', () => {
   for (const id of IDS) {
     const head = CARDS[id].systemPrefix.split('## 台词示例')[0];
     const kana = head.match(/[\u3040-\u30ff]+/g) || [];
-    const leftovers = kana.filter((k) => k !== 'えななん');
-    assert.deepEqual(leftovers, [], `${id} 仍有日文假名：${leftovers.join('、')}`);
+    assert.deepEqual(kana, [], `${id} 仍有日文假名：${kana.join('、')}`);
   }
 });
 

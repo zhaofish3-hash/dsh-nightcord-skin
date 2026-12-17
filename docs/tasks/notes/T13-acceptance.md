@@ -1,5 +1,7 @@
 # T13 真机验收记录（2026-12-17 待回填）
 
+> 分步操作方案见 `docs/tasks/notes/T13-acceptance-plan.md`（按钮/第 3 轮/停止/坏记录/开关/错误降级/409/桌宠 逐项步骤 + 预期 + 证据 + 排查）。
+
 > 测试版本：`dsh-skin-nightcord-at-25@1.1.0`（`plugin/client.js` 2,001,546 字符，sha256 `e0ee2b5b0f4d`）
 > 环境：DSH `0.3.0-rc.2` 桌面端 / Windows / profile `C:/Users/Lenovo/.dsh/profiles/desktop`
 > 安装方式：`pwsh -File tools/t13_install.ps1`（junction 指向 `D:/remove/dsh-nightcord-skin/plugin`）；还原：`pwsh -File tools/t13_uninstall.ps1`

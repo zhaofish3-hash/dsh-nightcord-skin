@@ -43,3 +43,17 @@
 
 - 已运行 `pwsh -File tools/pet_remove_standalone.ps1`：profile `package.json` 备份为 `package.json.bak-nightcord-pet-remove`，移除 `dependencies.@local/white-miku-pet` 与 `node_modules/@local/white-miku-pet` 链接；`bundles` 与 `dsh-skin-nightcord-at-25` 链接未受影响（`@local/white-miku-webgl-probe` 是探针插件，未动）。
 - `docs/tasks/notes/T13-acceptance.md` 模板头部版本行更新为当前 `client.js` 字符数与 sha256；验收结果仍待真机回填。
+
+---
+
+## 5. 真机复测结果（2026-12-17 22:10–22:12，t5–t7）
+
+用户重开 DSH 后实测 3 轮（记录 `session-e820e7a6-…json`）：
+- **日中混排**：t5/t6/t7 共 24 条台词，无整句日语、无日文自称/口癖（仅保留「～♪」「～」语气符号）→ 修复有效。
+- **逗号收尾**：无一条以逗号收尾；`outputTokens` 最高 156（< 320），不再顶满截断。
+- **t7 暴露新问题**：用户问「雪现在也在奏的家里面吗？」→ 绘名答「雪？那是谁啊，我可没听说奏家里还有别人。」→ **绘名不知道「雪」是真冬的网名**。
+  - 根因：4 张卡各自只写了自己的网名；会话 transcript 里角色一律用显示名（朝比奈真冬），模型没有任何地方能把「雪」和真冬对上；绘名的卡里只出现过 K（台词示例）和 Amia（斗嘴），没有「雪」。
+  - 修复（P2b）：`cards.js` 新增 `MEMBER_HANDLES` / `MEMBER_HANDLES_HEADER`，`systemPrefix(id)` 在房间规则后追加「## 成员网名（彼此都知道，听到网名要认得出是谁，不要说不认识）」（K / 雪 / 绘奈南 / Amia），4 人共享、逐字节稳定；同步 README §3.6 契约、feasibility §4、单测（每个前缀都含 4 个网名）。
+- **「えななん」音译**：中文语境统一替换为「绘奈南」（规则第 4 条、4 张卡的昵称/网名）；「台词示例」里的日文原句保留（逐字引用原卡）；单测改为断言卡内「说话方式/相处」段零假名。
+
+P2b 门禁：host **93/93**、其余同 §2；zip 重打包：4,641.1 KB / 59 条目，SHA256 `5aa98e6075b8b2bb95faa9a736f90746a561c87ebece86517613286e2da9d4ba`。

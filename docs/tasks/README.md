@@ -259,7 +259,8 @@ export const CHARACTERS     // [{ id, name, aliases: string[] }] 顺序固定 �
 export const CARDS          // { kanade: { systemPrefix }, mafuyu: {...}, ena: {...}, mizuki: {...} }
 export const ROOM_RULES     // string（5 条规则，含 [CARE] 说明）
 export const STYLE_POOL     // string[8]
-export function systemPrefix(characterId)   // CARDS[id].systemPrefix + "\n\n" + ROOM_RULES（逐字节稳定）
+export const MEMBER_HANDLES // string（成员网名对照：K / 雪 / 绘奈南 / Amia）
+export function systemPrefix(characterId)   // CARDS[id].systemPrefix + "\n\n" + ROOM_RULES + "\n\n" + MEMBER_HANDLES_HEADER + "\n" + MEMBER_HANDLES（逐字节稳定）
 
 // plugin/src/host/prompt.js  (T03)
 export function buildMessages({ characterId, style, userText, historyLines, turnLines, round })
