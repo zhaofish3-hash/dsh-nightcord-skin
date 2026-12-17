@@ -1,6 +1,6 @@
 # T13 真机验收 · 分步操作方案（2026-12-17 晚）
 
-> 适用版本：`dsh-skin-nightcord-at-25@1.1.0`（宿主含 P2/P2b 改动：简体中文口径、`绘奈南` 音译、成员网名对照、`MAX_TOKENS 320`）
+> 适用版本：`dsh-skin-nightcord-at-25@1.1.0`（宿主含 P2/P2b 改动：简体中文口径、`enana` 音译、成员网名对照、`MAX_TOKENS 320`）
 > 用法：从上往下按顺序做，每项做完把「结果 / 证据」填进 `docs/tasks/notes/T13-acceptance.md` 对应段落。
 > 截图统一存 `D:/remove/dsh-nightcord-skin/shots/t13/`（文件名见各项）；桌面端截图用 `Win+Shift+S`，Web GUI 可用 `python tools/gui_shot.py shots/t13/xx.png`。
 
