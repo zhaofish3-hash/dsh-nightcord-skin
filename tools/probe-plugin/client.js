@@ -290,6 +290,9 @@ window.__ModuleLoader__.load({
           if (o.createAgent !== false) {
             try { out.client.agent = (await apiT('v12-agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o.agentBody || {}) }, 12000)).data; } catch (error) { out.client.agent = { error: String(error) }; }
           }
+          if (o.agentLlm === true) {
+            try { out.client.agentLlm = (await apiT('v12-agent-llm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }, 25000)).data; } catch (error) { out.client.agentLlm = { error: String(error) }; }
+          }
           try { await apiT('v12-result', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(out) }, 8000); } catch (error) { /* ignore */ }
           return out;
         };
@@ -369,7 +372,7 @@ window.__ModuleLoader__.load({
         /* 启动后自动跑一次 v1.2 探针，结果 POST 到宿主 ~/.dsh/nightcord-at-25/v12-probe.json */
         setTimeout(() => {
           try {
-            Promise.resolve(v12()).then((r) => { window.__NC_PROBE__ && (window.__NC_PROBE__.v12Last = r); pushLog('v12:done', { ok: !!(r && r.host) }); }).catch(() => {});
+            Promise.resolve(v12({ agentLlm: true })).then((r) => { window.__NC_PROBE__ && (window.__NC_PROBE__.v12Last = r); pushLog('v12:done', { ok: !!(r && r.host) }); }).catch(() => {});
           } catch (error) { /* ignore */ }
         }, 2500);
 

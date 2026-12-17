@@ -238,6 +238,14 @@ export function apply(ctx) {
   });
 
   reg({
+    kind: 'exact', path: ROUTE + '/v12-agent-llm',
+    handler: async (req, res) => {
+      const out = await probeAgentLlm(ctx);
+      json(res, 200, out);
+    },
+  });
+
+  reg({
     kind: 'exact', path: ROUTE + '/v12-result',
     handler: async (req, res) => {
       const method = String(req.method || 'GET').toUpperCase();
@@ -344,6 +352,112 @@ function sseResponse(request, hub) {
 }
 
 /* ---------------- model probes ---------------- */
+
+/**
+ * 复现「白Miku 式」agent 请求（agents.create + preset mount + followup），
+ * 通过包裹 llm.prepareCall 返回的 stream 捕获失败时的完整 cause 链。
+ */
+async function probeAgentLlm(ctx) {
+  const out = { ok: false, causes: [] };
+  const agents = safeGet(ctx, 'agents');
+  if (!agents || typeof agents.create !== 'function') {
+    out.error = 'agents unavailable';
+    return out;
+  }
+  const llm = safeGet(ctx, 'llm');
+  let restore = null;
+  const causes = [];
+  try {
+    if (llm && typeof llm.prepareCall === 'function') {
+      const orig = llm.prepareCall;
+      llm.prepareCall = async function patchedPrepareCall(...args) {
+        const prep = await orig.apply(this, args);
+        if (prep && typeof prep.stream === 'function') {
+          const origStream = prep.stream;
+          prep.stream = function patchedStream(opts) {
+            const inner = origStream.call(this, opts);
+            return (async function* () {
+              try {
+                for await (const chunk of inner) yield chunk;
+              } catch (e) {
+                const chain = [];
+                let cur = e;
+                for (let i = 0; i < 6 && cur; i += 1) {
+                  chain.push({
+                    name: cur.name,
+                    message: String(cur.message || '').slice(0, 300),
+                    code: cur.code,
+                    stack: String(cur.stack || '').split('\n').slice(0, 5).join(' | ').slice(0, 700),
+                  });
+                  cur = cur.cause;
+                }
+                causes.push(chain);
+                throw e;
+              }
+            })();
+          };
+        }
+        return prep;
+      };
+      restore = () => { llm.prepareCall = orig; };
+    }
+  } catch (e) {
+    out.wrapError = String(e && e.message || e);
+  }
+  const sid = 'nc-probe-llm-' + Date.now();
+  const dshHome = process.env.DSH_HOME || path.join(os.homedir(), '.dsh');
+  const cwd = path.join(dshHome, 'nightcord-at-25', 'miku');
+  let handle = null;
+  try {
+    const route = resolveRoute(ctx) || {};
+    const presets = safeGet(ctx, 'agentPresets');
+    handle = await agents.create({
+      sessionId: sid,
+      agentOptions: { provider: route.provider, model: route.model, reasoningEffort: route.reasoningEffort },
+      meta: { cwd, agentPreset: 'standard' },
+      setup: async (agentCtx) => {
+        try {
+          if (presets && typeof presets.mount === 'function') await presets.mount(agentCtx, 'standard');
+        } catch (e) { out.mountError = String(e && e.message || e); }
+      },
+    });
+    out.created = true;
+    const agent = handle.agent;
+    const t0 = Date.now();
+    try {
+      const turn = (async () => {
+        await agent.followup({ content: [{ type: 'text', text: '你好' }], source: { kind: 'nc-probe' } });
+        await agent.whenIdle();
+      })();
+      const raced = await Promise.race([
+        turn.then(() => 'done', (e) => 'threw: ' + String(e && e.message || e)),
+        new Promise((r) => setTimeout(() => r('timeout'), 15000)),
+      ]);
+      out.turn = raced;
+    } catch (e) {
+      out.turnError = String(e && (e.stack || e.message) || e);
+    }
+    out.ms = Date.now() - t0;
+    out.causes = causes.slice(0, 2);
+    out.ok = true;
+  } catch (e) {
+    out.error = String(e && (e.stack || e.message) || e).slice(0, 1200);
+  } finally {
+    try { if (restore) restore(); } catch { /* ignore */ }
+    try {
+      if (handle && typeof handle.dispose === 'function') { await handle.dispose(); out.disposed = true; }
+    } catch (e) { out.disposeError = String(e && e.message || e); }
+    // 清理探针会话目录（按 sessionId 在 sessions/*/ 下找）
+    try {
+      const sessionsRoot = path.join(dshHome, 'sessions');
+      for (const bucket of fs.readdirSync(sessionsRoot)) {
+        const dir = path.join(sessionsRoot, bucket, sid);
+        if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+      }
+    } catch { /* ignore */ }
+  }
+  return out;
+}
 
 function safeGet(ctx, name) {
   try { return typeof ctx.get === 'function' ? ctx.get(name) : ctx[name]; } catch { return undefined; }
