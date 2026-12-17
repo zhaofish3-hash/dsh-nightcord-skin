@@ -364,21 +364,28 @@ async function probeAgentLlm(ctx) {
     out.error = 'agents unavailable';
     return out;
   }
-  const llm = safeGet(ctx, 'llm');
+  const llm = ctx.llm || safeGet(ctx, 'llm');
   let restore = null;
   const causes = [];
+  const calls = { prepareCall: 0, stream: 0, deltas: 0 };
+  out.calls = calls;
+  out.llmPresent = !!llm;
+  out.llmKeys = llm ? Object.keys(llm).slice(0, 20) : null;
   try {
     if (llm && typeof llm.prepareCall === 'function') {
       const orig = llm.prepareCall;
       llm.prepareCall = async function patchedPrepareCall(...args) {
+        calls.prepareCall += 1;
         const prep = await orig.apply(this, args);
         if (prep && typeof prep.stream === 'function') {
           const origStream = prep.stream;
           prep.stream = function patchedStream(opts) {
+            calls.stream += 1;
+            out.lastOptsKeys = opts && typeof opts === 'object' ? Object.keys(opts).slice(0, 30) : null;
             const inner = origStream.call(this, opts);
             return (async function* () {
               try {
-                for await (const chunk of inner) yield chunk;
+                for await (const chunk of inner) { if (chunk && chunk.type === 'text-delta') calls.deltas += 1; yield chunk; }
               } catch (e) {
                 const chain = [];
                 let cur = e;
@@ -439,6 +446,20 @@ async function probeAgentLlm(ctx) {
     }
     out.ms = Date.now() - t0;
     out.causes = causes.slice(0, 2);
+    // 会话事件摘要（帮助判断 turn 是否真的调了模型）
+    try {
+      const sess = agent.session;
+      if (sess) {
+        out.sessionKeys = Object.keys(sess).slice(0, 30);
+        if (typeof sess.deriveMessages === 'function') {
+          const msgs = sess.deriveMessages();
+          out.messageSummary = Array.isArray(msgs) ? msgs.map((m) => ({ role: m && m.role, types: Array.isArray(m && m.content) ? m.content.map((b) => b && b.type) : typeof (m && m.content) })).slice(0, 12) : null;
+        }
+        if (Array.isArray(sess.events)) {
+          out.eventTypes = sess.events.slice(-20).map((e) => e && e.type);
+        }
+      }
+    } catch (e) { out.sessionSummaryError = String(e && e.message || e); }
     out.ok = true;
   } catch (e) {
     out.error = String(e && (e.stack || e.message) || e).slice(0, 1200);
