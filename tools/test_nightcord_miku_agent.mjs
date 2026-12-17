@@ -433,8 +433,10 @@ test('启动即创建：sessionId 固定、agentOptions 来自默认模型、set
   assert.equal(sec.order, 0);
   assert.equal(sec.interpolate, false);
   assert.equal(sec.text, MIKU_PERSONA);
-  assert.ok(sec.text.includes('白初音'));
-  assert.ok(sec.text.length >= 250 && sec.text.length <= 400, `人设字数 ${sec.text.length} 应在 250–400`);
+  assert.ok(sec.text.includes('初音未来'));
+  assert.ok(sec.text.includes('白Miku'));
+  assert.ok(sec.text.includes('ずっと隣にいる。'), '台词示例应逐字引用原角色卡');
+  assert.ok(sec.text.length >= 600 && sec.text.length <= 1100, `人设字数 ${sec.text.length} 应在 600–1100`);
 
   const st = h.api.status();
   assert.equal(st.ready, true);

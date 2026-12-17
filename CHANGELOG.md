@@ -10,6 +10,8 @@
 
 ### 修复
 
+- **白Miku 人设按原角色卡重写**：`MIKU_PERSONA` 改写自 `25ji_角色卡_05_25时初音未来.md`（约 909 字）：初音未来（空无一人的世界 ver. / 白Miku）、安静寡言的观察者与引导者、说话短轻多「……」、与真冬/奏/绘名/瑞希的关系、扮演边界（不演成活泼偶像、不剧透他人隐私、不轻率安慰），台词示例逐字引用原卡（只示意语气）。
+
 - **旧白Miku 会话无法恢复（`stored session ... failed validation: session event at seq 8 message must have role "user"`）**：旧版本 followup 缺 `role` 写进持久化日志，resume 校验拒绝。新增自愈：`resume` 失败且属于校验/损坏类错误时，把旧会话目录改名为 `<sessionId>.broken-<时间戳>` 隔离（保留数据不删除）后按新会话重建；已清理本机那份只含失败回合的旧会话目录。
 
 - **白Miku 启动报 `session "miku-nightcord-at-25" already exists`**：持久化会话已存在时 `agents.create` 抛 AlreadyExists，原逻辑回退 `agents.resume` 失败后把 create 的错误盖掉；且可能被宿主/UI 抢先恢复导致并发竞争。现在：create 失败后稍等并查 `agents.get` 复用实时 agent（必要时补注入人设）、`resume` 失败重试一次、最终错误同时带 `create:` 与 `resume:` 两段原因。
