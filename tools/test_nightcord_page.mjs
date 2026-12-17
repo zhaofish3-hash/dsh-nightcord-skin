@@ -343,7 +343,7 @@ test('care 行后出现 .nc-care 且同一 turn 只出现一次；showCare 不�
   });
   env.page.render(record);
   assert.equal(env.$$('.nc-care').length, 1);
-  assert.ok(env.$('.nc-care').textContent.includes('如果你现在很难受'));
+  assert.ok(env.$('.nc-care').textContent.includes('如果你现在真的很难受'));
 
   // 再次 showCare 同一 turn 不追加
   const added = env.page.showCare('t1');
@@ -480,4 +480,30 @@ test('源码约束：无 import/export、无 fetch、无 setInterval、innerHTML
   for (const use of innerHtmlUses) {
     assert.ok(/innerHTML\s*=\s*(''|""|``)$/.test(use.trim()), `非空 innerHTML 赋值：${use}`);
   }
+});
+
+test('T10 文案：STRINGS 键齐全、无占位残留、无具体电话号码', () => {
+  const env = createEnv();
+  const table = env.NC.STRINGS;
+  const required = [
+    'channelTitle', 'channelSub', 'placeholder', 'placeholderBusy', 'send', 'stop', 'back',
+    'clear', 'clearConfirm', 'busyClear', 'empty', 'typing', 'care',
+    'errTimeout', 'errAuth', 'errQuota', 'errNetwork', 'errNoModel', 'errGeneric',
+    'quiet', 'retryHint',
+  ];
+  for (const key of required) {
+    assert.equal(typeof table[key], 'string', `缺少 STRINGS.${key}`);
+    assert.ok(table[key].length > 0, `STRINGS.${key} 为空`);
+  }
+  // page.js 里 str('key') 引用的键都必须存在
+  const refs = [...SOURCE.matchAll(/str\('([A-Za-z0-9_]+)'/g)].map((m) => m[1]);
+  for (const key of new Set(refs)) {
+    assert.ok(key in table, `page.js 引用了不存在的 STRINGS.${key}`);
+  }
+  for (const [key, value] of Object.entries(table)) {
+    assert.ok(!/TODO|占位|placeholder text/i.test(value), `STRINGS.${key} 含占位残留：${value}`);
+    assert.ok(!/\d{5,}/.test(value), `STRINGS.${key} 不应含具体电话号码：${value}`);
+  }
+  assert.ok(table.care.includes('你不是一个人'));
+  assert.equal(table.typing.includes('{name}'), true);
 });

@@ -28,9 +28,9 @@
 | [T05](T05-host-routes-entry.md) | 宿主入口 `index.js` + 路由 `routes.js` + 模型调用 | M2 | T00, T04 | 0.5 d | ✅ 2026-12-17 |
 | [T06](T06-client-trigger.md) | 客户端触发 watcher（订阅式进入/退出/开关） | M3 | T00 | 0.4 d | ✅ 2026-12-17 |
 | [T07](T07-client-page.md) | 夜聊页面组件 `page.js`（动态列表/输入/IME/状态） | M1 | — | 0.8 d | ✅ 2026-12-17 |
-| [T08](T08-client-store-transport.md) | 客户端数据层 `store-client.js`（SSE/轮询/暂存/清空） | M3 | T05, T06 | 0.4 d | ⬜ 待开始 |
+| [T08](T08-client-store-transport.md) | 客户端数据层 `store-client.js`（SSE/轮询/暂存/清空） | M3 | T05, T06 | 0.4 d | ✅ 2026-12-17 |
 | [T09](T09-page-style-assets.md) | 页面样式与资产（CSS 隔离/头像/字体/≤300 KB） | M1 | T07 | 0.5 d | ✅ 2026-12-17 |
-| [T10](T10-settings-locale.md) | 插件设置 `nightcordChat` 与 locale 文案 | M3 | T06 | 0.25 d | ⬜ 待开始 |
+| [T10](T10-settings-locale.md) | 插件设置 `nightcordChat` 与 locale 文案 | M3 | T06 | 0.25 d | ✅ 2026-12-17 |
 | [T11](T11-build-pipeline.md) | 构建脚本改造（多文件拼接/资产内联/体积校验） | M1 | — | 0.4 d | ✅ 2026-12-17 |
 | [T12](T12-tests-unit.md) | 自动化测试（宿主 + 客户端逻辑 + 回归） | M2/M3 | T01–T05 | 0.6 d | ⬜ 待开始 |
 | [T13](T13-live-acceptance.md) | 真机验收与降级验证 | M3 | T00, T05–T11 | 0.5 d | ⬜ 待开始 |

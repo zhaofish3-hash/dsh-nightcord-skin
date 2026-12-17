@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Nightcord at 25:00 skin",
-    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on. The three title-bar dots toggle the scheme in one click. Use it instead of the skin center, and do not enable another theme plugin such as Bloom at the same time, or colors and backgrounds may mix. The plugin stands down while another skin is active.",
+    "title": "Nightcord at 25:00 skin & chat room",
+    "description": "Recolors the DSH interface with the Nightcord at 25:00 fan palette: a dark 1 a.m. room and the same room with the lights on; the three title-bar dots toggle the scheme in one click (139 tokens, use instead of the skin center; the plugin stands down while another skin is active). 1.1.0 adds the Nightcord chat room: it opens automatically only in sessions with the chat preset, where four characters (Kanade, Mafuyu, Ena, Mizuki) reply to your message in strict turn-by-turn order — this calls the model currently configured in DSH. Chat records are stored locally under <DSH_HOME>/nightcord-at-25/ and can be cleared from the sidebar; set config: { nightcordChat: false } on the nightcord-at-25 row in cordis.patch.yml to disable the feature entirely (the skin keeps working).",
     "detail": "docs/DETAIL.md"
   }
 }

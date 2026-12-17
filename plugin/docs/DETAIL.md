@@ -26,6 +26,16 @@
 - **兼容补齐**：把 `#root` 与 `body` 背景置透明、跟随宿主 `--shiki-background`、
   给 `[data-slot='sidebar']` 补 `data-dsh-surface` 章 —— 这几条皮肤中心会自动做，插件不经过它，得自己来。
 
+## 夜聊室（1.1.0 新增，默认开启）
+
+在 `chat` 预设的会话里，插件会把主面板切到「夜聊室」：四位角色（宵崎奏 / 朝比奈真冬 / 东云绘名 / 晓山瑞希）
+围绕你发的一句话严格串行生成台词（每轮随机顺序、每人每轮最多一句、单句不超过 40 字），全部经 `ctx.llm.stream`
+调用你在 DSH 里配置的当前模型（`purpose: 'nightcord-chat'`，会消耗模型额度）。记录只存本机
+`<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`，可在侧栏两步确认清空；侧栏「返回普通对话」回到原生会话页。
+
+关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行下加 `config: { nightcordChat: false }`，
+关闭后不注册路由、不注册面板、不发请求，皮肤行为与 1.0.2 完全一致。
+
 ## 安装
 
 1. 把整个目录放到 profile 的 `node_modules`：

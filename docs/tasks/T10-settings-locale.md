@@ -1,6 +1,6 @@
 # T10 · 插件设置 `nightcordChat` 与 locale 文案
 
-> 状态：⬜ 待开始 ｜ 阶段：M3 ｜ 依赖：T06（客户端开关门控）、T07（`NC.STRINGS`） ｜ 预估：0.25 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M3 ｜ 依赖：T06（客户端开关门控）、T07（`NC.STRINGS`） ｜ 预估：0.25 d
 > 产出：`plugin/locale/zh.json`、`plugin/locale/en.json`、`plugin/src/client/page.js` 的 `NC.STRINGS` 定稿、开关端到端验证、`docs/tasks/notes/T10-settings.md`（关闭方式与文案清单）
 
 ## 背景
