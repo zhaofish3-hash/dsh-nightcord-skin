@@ -1,6 +1,6 @@
 # T09 · 页面样式与资产 `page.css` + `assets/`
 
-> 状态：⬜ 待开始 ｜ 阶段：M1 ｜ 依赖：T07（DOM 结构与类名） ｜ 预估：0.5 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M1 ｜ 依赖：T07（DOM 结构与类名） ｜ 预估：0.5 d
 > 产出：`plugin/src/client/page.css`、`plugin/src/client/assets/`（4 头像 + 频道图标 + `README.md` 来源说明）、`tools/preview_nightcord.html` 的样式接入
 
 ## 背景
@@ -63,3 +63,37 @@
 - 不改宿主 `--dsw-*` token；不在 `.nc-root` 外写任何选择器；不覆盖宿主全局样式。
 - 不使用官方立绘/官方 Logo 新素材（头像沿用克隆稿属 R8 待替换项，必须登记）。
 - 不引远程字体/图片；不新增依赖（用仓库已有 Python/Node 能力即可）。
+
+## 体积账与对比度（2026-12-17 实测）
+
+**体积（未压缩源码字节，构建脚本 `python tools/build_plugin.py` 输出）**
+
+| 项 | 字节 |
+|---|---|
+| `page.css`（含 4 个 woff2 字体子集 base64 约 98 KB） | 107,790 |
+| `assets JSON`（4 头像 PNG + 频道 SVG 内联 data URL） | 53,090 |
+| `trigger.js` | 14,493 |
+| `page.js` | 20,743 |
+| **合计** | **196,116 / 307,200（余量 111,084）** |
+
+- 头像：`avatar-kanade.png` 8,360 B（`AV.m_k`）、`avatar-mafuyu.png` 9,428 B（`AV.m_yuki`）、`avatar-ena.png` 11,218 B（`AV.m_enana`）、`avatar-mizuki.png` 9,933 B（`AV.m_amia`），均 76×76 PNG，单张 ≤20 KB；`channel.svg` 707 B 自绘。来源登记见 `plugin/src/client/assets/README.md`（本机自用口径，R8 公开发布前替换）。
+- 字体：克隆稿的 Noto Sans JP 400/700、Nunito Sans 400/700 四个 woff2 子集已内嵌进 `page.css` 的 `@font-face`，`--nc-font` 末尾保留 `'Microsoft YaHei', 'PingFang SC', sans-serif` 兜底中文。
+
+**对比度（WCAG 2.x 相对亮度，脚本计算）**
+
+| 组合 | 比值 | 结论 |
+|---|---|---|
+| 正文 `#ffffff` / 聊天区 `#443f5c` | 9.95:1 | PASS |
+| 次要文字 `#c9c4d6` / 聊天区 `#443f5c` | 5.85:1 | PASS |
+| 次要文字 `#c9c4d6` / 面板 `#322c4a` | 7.74:1 | PASS |
+| 正文 `#ffffff` / 用户气泡 `#5d5779` | 6.76:1 | PASS |
+| 占位符 `#a8a3b8` / 输入框 `#2f2a44` | 5.60:1 | PASS |
+| 横幅 `#ffe4e4` / `#4a2430` | 11.01:1 | PASS |
+| 停止按钮 `#ffffff` / `#5b5478` | 7.04:1 | PASS |
+| 发送按钮 `#17131f` / `#b9a7ff` | 8.73:1 | PASS |
+| 正文 `#ffffff` / 侧栏 `#262138` | 15.47:1 | PASS |
+| 次要文字 `#c9c4d6` / 侧栏 `#262138` | 9.10:1 | PASS |
+| 正文 `#ffffff` / 求助块 `#322c4a` | 13.17:1 | PASS |
+| 焦点描边 `#b9a7ff` / 面板 `#322c4a` | 6.29:1 | PASS |
+
+**隔离检查**：`grep -n "dsw-" page.css` 为空；无行首 `body/html/:root/*` 选择器；无 `@import`、无 `http(s)://`、无 `url(assets/`；`page.js` 用到的 36 个 `nc-*` 类名在 `page.css` 均有规则。
