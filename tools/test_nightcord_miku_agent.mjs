@@ -26,6 +26,17 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const TEMP_DIRS = [];
+test.after(() => {
+  for (const dir of TEMP_DIRS.splice(0)) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
+  }
+});
+
 async function waitFor(predicate, ms = 1500) {
   const start = Date.now();
   while (Date.now() - start < ms) {
@@ -277,16 +288,21 @@ function makeHarness(options = {}) {
     },
   };
 
+  const tempDir = options.memoryPath ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-agent-'));
+  if (tempDir) TEMP_DIRS.push(tempDir);
+  const memoryFile = options.memoryPath || path.join(tempDir, 'memory.md');
+
   const api = createMikuAgent({
     ctx,
     hub,
     settings: options.settings || {},
+    getSettings: options.getSettings,
     cordisConfig: options.cordisConfig || {},
     warn: (m, e) => calls.warnings.push(e ? `${m}: ${e.message || e}` : m),
     timeoutMs: options.timeoutMs,
     serviceWaitMs: options.serviceWaitMs === undefined ? 100 : options.serviceWaitMs,
     presetId: options.presetId,
-    memoryPath: options.memoryPath,
+    memoryPath: memoryFile,
     sessionId: sid,
   });
 
@@ -297,6 +313,7 @@ function makeHarness(options = {}) {
     ctx,
     messages,
     listeners,
+    memoryFile,
     get agent() { return liveAgent; },
     get maxActive() { return maxActive; },
     get active() { return active; },
@@ -716,4 +733,136 @@ test('dispose()：调用 handle.dispose()、移除事件监听、status.ready=fa
   const res = await h.api.say({ sessionId: 'sess-disposed', text: '在吗' });
   assert.equal(res.ok, false);
   assert.equal(res.error, 'miku_unavailable');
+});
+
+/* ---------------- 自动记忆 / silent / reset（v1.2 P6） ---------------- */
+
+test('自动记忆：默认开启，私聊与公开成功回复都追加一行到 memory.md（各截断 200 字）', async () => {
+  const h = makeHarness({ reply: '晚上好呀～', delay: 1 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  assert.equal(fs.existsSync(h.memoryFile), false);
+
+  await h.api.say({ sessionId: 'sess-mem', text: '在吗' });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  const first = fs.readFileSync(h.memoryFile, 'utf8');
+  assert.match(first, /^- \[\d{4}-\d{2}-\d{2} \d{2}:\d{2}\] 用户：在吗 \/ 白Miku：晚上好呀～\n$/);
+
+  const longText = '长'.repeat(300);
+  await h.api.sayAndWait({ sessionId: 'sess-mem', text: longText, kind: 'public' });
+  const lines = fs.readFileSync(h.memoryFile, 'utf8').trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].includes(`用户：${'长'.repeat(199)}… / 白Miku：晚上好呀～`));
+  // 文件总量不超过 8000 字
+  assert.ok(fs.readFileSync(h.memoryFile, 'utf8').trim().length <= 8000);
+  await h.api.dispose();
+});
+
+test('自动记忆开关：mikuAutoMemory:false 不写；getSettings 动态返回 false 也不写', async () => {
+  {
+    const h = makeHarness({ settings: { mikuAutoMemory: false }, reply: '嗯', delay: 1 });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    await h.api.say({ sessionId: 'sess-off', text: '在吗' });
+    assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+    assert.equal(await waitFor(() => h.api.status().busy === false), true);
+    assert.equal(fs.existsSync(h.memoryFile), false);
+    await h.api.dispose();
+  }
+  {
+    let live = { mikuAutoMemory: true };
+    const h = makeHarness({ getSettings: () => live, reply: '嗯', delay: 1 });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    await h.api.say({ sessionId: 'sess-live', text: '第一句' });
+    assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+    assert.equal(await waitFor(() => h.api.status().busy === false), true);
+    assert.equal(fs.readFileSync(h.memoryFile, 'utf8').includes('第一句'), true);
+
+    live = { mikuAutoMemory: false };
+    await h.api.say({ sessionId: 'sess-live', text: '第二句' });
+    assert.equal(await waitFor(() => h.calls.hubSay.length >= 2), true);
+    assert.equal(await waitFor(() => h.api.status().busy === false), true);
+    const text = fs.readFileSync(h.memoryFile, 'utf8');
+    assert.equal(text.includes('第一句'), true);
+    assert.equal(text.includes('第二句'), false);
+    await h.api.dispose();
+  }
+});
+
+test('自动记忆：runTurn 失败（model_error / followup 抛错）不写记忆', async () => {
+  {
+    const h = makeHarness({ behavior: 'empty' });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    await h.api.say({ sessionId: 'sess-fail-mem', text: '在吗' });
+    assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+    assert.equal(await waitFor(() => h.api.status().busy === false), true);
+    assert.equal(fs.existsSync(h.memoryFile), false);
+    await h.api.dispose();
+  }
+  {
+    const h = makeHarness({ followupError: new Error('boom') });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    await h.api.say({ sessionId: 'sess-fail-mem2', text: '在吗' });
+    assert.equal(await waitFor(() => h.calls.hubSay.length >= 1), true);
+    assert.equal(await waitFor(() => h.api.status().busy === false), true);
+    assert.equal(fs.existsSync(h.memoryFile), false);
+    await h.api.dispose();
+  }
+});
+
+test('silent:true：sayAndWait 返回文本但不推 hub.say、不写记忆；失败也不推 system 提示', async () => {
+  {
+    const h = makeHarness({ reply: '# 总结\n\n- 要点', delay: 1 });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    const res = await h.api.sayAndWait({ sessionId: 'sess-silent', text: '总结任务', kind: 'private', silent: true });
+    assert.deepEqual(res, { text: '# 总结\n\n- 要点', error: null });
+    assert.equal(h.calls.hubSay.length, 0);
+    assert.equal(fs.existsSync(h.memoryFile), false);
+    await h.api.dispose();
+  }
+  {
+    const h = makeHarness({ behavior: 'empty' });
+    assert.equal(await waitFor(() => h.api.status().ready), true);
+    const res = await h.api.sayAndWait({ sessionId: 'sess-silent-err', text: '总结任务', silent: true });
+    assert.equal(res.text, null);
+    assert.equal(res.error, 'model_error');
+    assert.equal(h.calls.hubSay.length, 0);
+    await h.api.dispose();
+  }
+});
+
+test('reset()：dispose 旧 handle 并以同一 sessionId 重建，保留 memory.md，status 恢复 ready', async () => {
+  const h = makeHarness({ reply: '嗯', delay: 1 });
+  assert.equal(await waitFor(() => h.api.status().ready), true);
+  await h.api.say({ sessionId: 'sess-reset', text: '记住这句' });
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  assert.equal(fs.readFileSync(h.memoryFile, 'utf8').includes('记住这句'), true);
+
+  const res = await h.api.reset();
+  assert.deepEqual(res, { ok: true });
+  assert.equal(h.calls.dispose, 1);
+  assert.equal(h.calls.create.length, 2);
+  assert.equal(h.calls.create[1].sessionId, MIKU_AGENT_SESSION_ID);
+  assert.equal(h.api.status().ready, true);
+  assert.equal(h.api.status().presetMounted, true);
+  assert.equal(fs.readFileSync(h.memoryFile, 'utf8').includes('记住这句'), true);
+
+  // 重置后仍可正常对话
+  await h.api.say({ sessionId: 'sess-reset', text: '还在吗' });
+  assert.equal(await waitFor(() => h.calls.hubSay.length >= 2), true);
+  assert.equal(await waitFor(() => h.api.status().busy === false), true);
+  await h.api.dispose();
+});
+
+test('reset()：重建失败返回 {ok:false,error,message}，不抛异常；dispose 后 reset 返回 miku_unavailable', async () => {
+  const h = makeHarness({ createFailures: 2, resumeError: new Error('resume failed') });
+  assert.equal(await waitFor(() => h.api.status().lastError !== null), true);
+  // 第 1 次 create 失败是启动；reset 里第 2 次 create 也失败（createFailures=2）
+  const res = await h.api.reset();
+  assert.equal(res.ok, false);
+  assert.equal(typeof res.error, 'string');
+  assert.equal(typeof res.message, 'string');
+  await h.api.dispose();
+  const after = await h.api.reset();
+  assert.equal(after.ok, false);
+  assert.equal(after.error, 'miku_unavailable');
 });

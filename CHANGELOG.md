@@ -8,6 +8,12 @@
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
 
+### 阶段六（已落地）
+
+- **本地记忆**：`~/.dsh/nightcord-at-25/miku/memory.md`（≤8000 字裁剪）；每轮对话成功后按 `settings.mikuAutoMemory` 自动追加「用户/白Miku」摘要行（`silent` 的总结任务不写记忆）；`GET /nightcord-at-25/miku/memory`。
+- **知识库总结**：`miku-summary.js` 收集公开夜聊内容 → 优先让白Miku 生成 Markdown 总结（失败本地模板兜底）→ 经 `ctx.get('knowledge')` 写入固定库「Nightcord 夜聊总结」（`settings.mikuKnowledgeBase` 可改；不存在自动 `createBase`，`addTextDocument({baseId,title,content})`）；触发三处：`POST /nightcord-at-25/miku/summarize`、私聊气泡说「总结一下这次聊天」等意图、右键菜单「总结本次聊天到知识库」。
+- **右键菜单快捷动作接实**：清空白Miku会话（`POST /miku/reset` 重建 agent 会话、保留记忆）、总结进知识库、模型设置（`prompt` → `POST /settings { mikuModel }`）。
+
 ### 阶段五（已落地）
 
 - **点名白Miku → 先插话、四人回应**：`mentionsMiku()` 别名检测（白miku / 白ミク / 白初音 / 初音未来 / 初音 / miku / ミク / hatsune）；命中时 Round 1 前调 `mikuAgent.sayAndWait(kind:'public')` → `turn.mikuLines` 落盘 + 本轮 transcript 前置 `白Miku：…` + 夜聊页消息流即时显示 → 四人照常 Round 1/2/3；失败/超时静默跳过不阻塞四人。

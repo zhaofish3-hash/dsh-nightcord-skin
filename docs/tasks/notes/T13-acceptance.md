@@ -2,7 +2,7 @@
 
 > 分步操作方案见 `docs/tasks/notes/T13-acceptance-plan.md`（按钮/第 3 轮/停止/坏记录/开关/错误降级/409/桌宠 逐项步骤 + 预期 + 证据 + 排查）。
 
-> 测试版本：`dsh-skin-nightcord-at-25@1.1.0`（`plugin/client.js` 2,069,355 字符，sha256 `d5df7b3e227f`）
+> 测试版本：`dsh-skin-nightcord-at-25@1.1.0`（`plugin/client.js` 2,073,195 字符，sha256 `3029771b33dd`）
 > 环境：DSH `0.3.0-rc.2` 桌面端 / Windows / profile `C:/Users/Lenovo/.dsh/profiles/desktop`
 > 安装方式：`pwsh -File tools/t13_install.ps1`（junction 指向 `D:/remove/dsh-nightcord-skin/plugin`）；还原：`pwsh -File tools/t13_uninstall.ps1`
 > 回填方式：每项写「通过 / 不通过 + 证据（现象、Console 输出、Network 状态、截图路径）」；失败的把 Console 报错原文贴回。

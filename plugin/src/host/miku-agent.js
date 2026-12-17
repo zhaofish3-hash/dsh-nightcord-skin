@@ -14,10 +14,13 @@
  *
  * 所有失败只降级：推 `miku-say` 系统提示（system:true，不伪造台词）+ `miku-state` thinking:false。
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import * as store from './store.js';
 import { resolveModel } from './routes.js';
+import {
+  memoryPath as mikuMemoryPath,
+  readMemory,
+  appendMemory,
+} from './miku-memory.js';
 
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 
@@ -140,17 +143,15 @@ export function resolveMikuRoute(ctx, settings, cordisConfig) {
   return parseMikuModel(override, fallback);
 }
 
-/** 读取本地记忆文件（不存在/读失败/为空 → ''；截断到 MIKU_MEMORY_MAX_CHARS） */
-export function readMikuMemory(memoryPath) {
-  try {
-    const file = memoryPath || path.join(store.dataDir(), 'miku', 'memory.md');
-    const raw = fs.readFileSync(file, 'utf8');
-    const text = String(raw || '').trim();
-    if (!text) return '';
-    return text.length > MIKU_MEMORY_MAX_CHARS ? text.slice(0, MIKU_MEMORY_MAX_CHARS) : text;
-  } catch {
-    return '';
-  }
+/**
+ * 读取本地记忆文件用于人设注入（不存在/读失败/为空 → ''；截断到 MIKU_MEMORY_MAX_CHARS）。
+ * 复用 miku-memory.js 的 readMemory / memoryPath，保证与自动记忆写入路径一致。
+ */
+export function readMikuMemory(memoryPathArg) {
+  const file = memoryPathArg || mikuMemoryPath();
+  const text = readMemory(file);
+  if (!text) return '';
+  return text.length > MIKU_MEMORY_MAX_CHARS ? text.slice(0, MIKU_MEMORY_MAX_CHARS) : text;
 }
 
 /** 组装完整系统人设文本：白Miku 人设 + 可选本地记忆 */
@@ -227,6 +228,7 @@ export function createMikuAgent(opts = {}) {
     ? Number(opts.serviceWaitMs)
     : SERVICE_WAIT_MS;
   const memoryPath = typeof opts.memoryPath === 'string' && opts.memoryPath ? opts.memoryPath : null;
+  const getSettings = typeof opts.getSettings === 'function' ? opts.getSettings : () => settings;
 
   let disposed = false;
   let ready = false;
@@ -651,10 +653,37 @@ export function createMikuAgent(opts = {}) {
   }
 
   /**
-   * 执行一轮对话；返回 { text: string|null, error: string|null }，永不抛出。
-   * 成功时已推 hub.say(kind)，失败时已推 system 提示；thinking 态始终回到 false。
+   * 自动记忆：settings.mikuAutoMemory !== false 时，把本轮「用户 → 白Miku」追加到 memory.md。
+   * 失败只 warn，不影响回复；silent 任务（如总结）不写记忆。
    */
-  async function runTurn({ sessionId: sid, text, kind, context }) {
+  function maybeAutoMemory(userText, reply) {
+    try {
+      let live = settings;
+      try {
+        const value = getSettings();
+        if (value && typeof value === 'object') live = value;
+      } catch {
+        live = settings;
+      }
+      if (live && live.mikuAutoMemory === false) return;
+      const result = appendMemory(
+        { userText, reply },
+        { file: memoryPath || mikuMemoryPath() },
+      );
+      if (result && result.ok === false) {
+        warn(`白Miku 自动记忆写入失败：${result.error || 'unknown'}`);
+      }
+    } catch (err) {
+      warn('白Miku 自动记忆写入失败', err);
+    }
+  }
+
+  /**
+   * 执行一轮对话；返回 { text: string|null, error: string|null }，永不抛出。
+   * 成功时已推 hub.say(kind)（silent 时跳过），失败时已推 system 提示；thinking 态始终回到 false。
+   */
+  async function runTurn({ sessionId: sid, text, kind, context, silent }) {
+    const isSilent = silent === true;
     busy = true;
     try {
       hub.state(sid, true);
@@ -667,7 +696,7 @@ export function createMikuAgent(opts = {}) {
       if (!h || !agent) {
         const code = lastError ? errorCode(lastError) : 'unavailable';
         lastError = lastError || 'miku_unavailable';
-        pushSystem(sid, code, kind);
+        if (!isSilent) pushSystem(sid, code, kind);
         return { text: null, error: code };
       }
       capturedReply = '';
@@ -684,7 +713,7 @@ export function createMikuAgent(opts = {}) {
         const code = errorCode(err);
         lastError = errorText(err);
         warn(`白Miku followup 失败：${lastError}`, err);
-        pushSystem(sid, code, kind);
+        if (!isSilent) pushSystem(sid, code, kind);
         return { text: null, error: code };
       }
 
@@ -699,7 +728,7 @@ export function createMikuAgent(opts = {}) {
         const code = errorCode(err);
         lastError = errorText(err);
         warn(`白Miku 本轮失败：${lastError}`, err);
-        pushSystem(sid, code, kind);
+        if (!isSilent) pushSystem(sid, code, kind);
         return { text: null, error: code };
       }
       if (disposed) return { text: null, error: 'miku_unavailable' };
@@ -717,7 +746,7 @@ export function createMikuAgent(opts = {}) {
         } catch {
           // ignore
         }
-        if (!disposed) pushSystem(sid, 'timeout', kind);
+        if (!disposed && !isSilent) pushSystem(sid, 'timeout', kind);
         return { text: null, error: 'timeout' };
       }
 
@@ -725,23 +754,26 @@ export function createMikuAgent(opts = {}) {
       if (!reply) reply = readReplyFromSession(agent, baseline);
       if (reply) {
         lastError = null;
-        try {
-          hub.say(sid, { text: reply, kind, at: new Date().toISOString() });
-        } catch {
-          // ignore
+        if (!isSilent) {
+          try {
+            hub.say(sid, { text: reply, kind, at: new Date().toISOString() });
+          } catch {
+            // ignore
+          }
+          maybeAutoMemory(text, reply);
         }
         return { text: reply, error: null };
       }
       const code = lastAttemptFailed ? 'model_error' : 'no_reply';
       lastError = code;
       warn(`白Miku 未拿到回复文本（${code}）`);
-      pushSystem(sid, code, kind);
+      if (!isSilent) pushSystem(sid, code, kind);
       return { text: null, error: code };
     } catch (err) {
       if (!disposed) {
         lastError = errorText(err);
         warn(`白Miku 回合异常：${lastError}`, err);
-        pushSystem(sid, errorCode(err), kind);
+        if (!isSilent) pushSystem(sid, errorCode(err), kind);
       }
       return { text: null, error: disposed ? 'miku_unavailable' : errorCode(err) };
     } finally {
@@ -760,10 +792,11 @@ export function createMikuAgent(opts = {}) {
     const { sessionId: sid, text } = input || {};
     const kind = input && input.kind === 'public' ? 'public' : 'private';
     const context = input && input.context && typeof input.context === 'object' ? input.context : null;
+    const silent = !!(input && input.silent === true);
     if (disposed) return { error: { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' } };
     if (typeof sid !== 'string' || !sid) return { error: { ok: false, error: 'bad_request', message: 'sessionId 非法' } };
     if (typeof text !== 'string' || !text.trim()) return { error: { ok: false, error: 'bad_request', message: 'text 不能为空' } };
-    return { sid, text, kind, context };
+    return { sid, text, kind, context, silent };
   }
 
   /**
@@ -774,7 +807,7 @@ export function createMikuAgent(opts = {}) {
   async function say(input) {
     const checked = validateSayInput(input);
     if (checked.error) return checked.error;
-    const { sid, text, kind, context } = checked;
+    const { sid, text, kind, context, silent } = checked;
     if (!agent || !handle) {
       const h = await start();
       if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
@@ -786,7 +819,7 @@ export function createMikuAgent(opts = {}) {
         };
       }
     }
-    const task = () => runTurn({ sessionId: sid, text, kind, context });
+    const task = () => runTurn({ sessionId: sid, text, kind, context, silent });
     const run = chain.then(task, task);
     chain = run.catch(() => {});
     return { ok: true, queued: true };
@@ -803,7 +836,7 @@ export function createMikuAgent(opts = {}) {
     if (checked.error) {
       return { text: null, error: checked.error.error, message: checked.error.message };
     }
-    const { sid, text, kind, context } = checked;
+    const { sid, text, kind, context, silent } = checked;
     if (!agent || !handle) {
       const h = await start();
       if (disposed) return { text: null, error: 'miku_unavailable', message: '白Miku 已关闭' };
@@ -815,7 +848,7 @@ export function createMikuAgent(opts = {}) {
         };
       }
     }
-    const task = () => runTurn({ sessionId: sid, text, kind, context });
+    const task = () => runTurn({ sessionId: sid, text, kind, context, silent });
     const run = chain.then(task, task);
     chain = run.catch(() => {});
     let outcome = null;
@@ -839,6 +872,45 @@ export function createMikuAgent(opts = {}) {
       busy: !!busy,
       lastError: lastError || null,
     };
+  }
+
+  /**
+   * 清空白Miku 会话：dispose 当前 handle（清 ready 状态），再以同一 sessionId 重新 create。
+   * 本地记忆 memory.md 不受影响。返回 { ok:true } 或 { ok:false, error, message }，不抛异常。
+   */
+  async function reset() {
+    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+    if (startPromise) {
+      try {
+        await startPromise;
+      } catch {
+        // ignore
+      }
+    }
+    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+    const h = handle;
+    handle = null;
+    agent = null;
+    ready = false;
+    presetMounted = false;
+    mountedPreset = null;
+    lastError = null;
+    capturedReply = '';
+    attemptText.clear();
+    if (h && typeof h.dispose === 'function') {
+      try {
+        await h.dispose();
+      } catch (err) {
+        warn('白Miku 会话释放失败', err);
+      }
+    }
+    const started = await start();
+    if (disposed) return { ok: false, error: 'miku_unavailable', message: '白Miku 已关闭' };
+    if (!started || !agent) {
+      const message = lastError ? `白Miku 重新创建失败：${lastError}` : '白Miku 重新创建失败';
+      return { ok: false, error: lastError ? errorCode(lastError) : 'miku_unavailable', message };
+    }
+    return { ok: true };
   }
 
   function dispose() {
@@ -891,6 +963,7 @@ export function createMikuAgent(opts = {}) {
     say,
     sayAndWait,
     status,
+    reset,
     dispose,
     start,
     sessionId,

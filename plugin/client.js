@@ -41015,16 +41015,36 @@ function ncMenuReadDiag() {
   }
 }
 
-function ncMenuSettingsUrl() {
+function ncMenuRouteUrl(subPath) {
   try {
     if (typeof document === 'undefined' || !document || typeof document.baseURI !== 'string' || !document.baseURI) {
       return null;
     }
     if (typeof URL !== 'function') return null;
-    return new URL(NC_MENU_ROUTE + '/settings', document.baseURI).toString();
+    return new URL(NC_MENU_ROUTE + '/' + String(subPath || ''), document.baseURI).toString();
   } catch (e) {
     return null;
   }
+}
+
+function ncMenuSettingsUrl() {
+  return ncMenuRouteUrl('settings');
+}
+
+function ncMenuPrompt(message, defaultValue) {
+  try {
+    if (typeof window !== 'undefined' && window && typeof window.prompt === 'function') {
+      return window.prompt(message, defaultValue);
+    }
+  } catch (e) {
+    return null;
+  }
+  try {
+    if (typeof prompt === 'function') return prompt(message, defaultValue);
+  } catch (e) {
+    return null;
+  }
+  return null;
 }
 
 /* ---------------- 桌宠外观即时应用 ---------------- */
@@ -41194,6 +41214,38 @@ function mountMikuMenu(ctx, require) {
           return json;
         });
       });
+  }
+
+  function postMikuAction(subPath, body) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('当前环境不支持 fetch'));
+    const url = ncMenuRouteUrl(subPath);
+    if (!url) return Promise.reject(new Error('无法解析接口地址'));
+    return Promise.resolve()
+      .then(function () {
+        return fetch(url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body || {}),
+        });
+      })
+      .then(function (res) {
+        return Promise.resolve(res && typeof res.json === 'function' ? res.json() : null).then(function (json) {
+          return { res: res, json: json || {} };
+        });
+      });
+  }
+
+  function ncMenuSessionId() {
+    try {
+      if (typeof NC !== 'undefined' && NC && NC.client && NC.client.state) {
+        const sid = NC.client.state.sessionId;
+        if (typeof sid === 'string' && sid) return sid;
+      }
+    } catch (e) {
+      // ignore
+    }
+    return null;
   }
 
   /* ---- 菜单 DOM ---- */
@@ -41410,8 +41462,75 @@ function mountMikuMenu(ctx, require) {
       return;
     }
 
+    if (id === 'miku:clearSession') {
+      setStatus('正在清空白Miku 会话…', false);
+      postMikuAction('miku/reset', {})
+        .then(function (out) {
+          if (disposed) return;
+          const res = out.res;
+          const json = out.json || {};
+          if (res && res.ok && json.ok !== false) {
+            setStatus('已清空白Miku会话', true);
+            return;
+          }
+          const reason = json.message || json.error || ('HTTP ' + (res ? res.status : '?'));
+          setStatus('清空失败：' + reason, true);
+        })
+        .catch(function (error) {
+          if (disposed) return;
+          setStatus('清空失败：' + (error && error.message ? error.message : '未知错误'), true);
+        });
+      return;
+    }
+
+    if (id === 'miku:summarize') {
+      const sid = ncMenuSessionId();
+      if (!sid) {
+        setStatus('请先进入夜聊室再总结', true);
+        return;
+      }
+      setStatus('正在总结本次聊天…', false);
+      postMikuAction('miku/summarize', { sessionId: sid })
+        .then(function (out) {
+          if (disposed) return;
+          const res = out.res;
+          const json = out.json || {};
+          if (res && res.ok && json.ok) {
+            setStatus('已写入知识库「' + (json.base || '') + '」', true);
+            return;
+          }
+          const reason = json.error || json.message || ('HTTP ' + (res ? res.status : '?'));
+          setStatus('总结失败：' + reason, true);
+        })
+        .catch(function (error) {
+          if (disposed) return;
+          setStatus('总结失败：' + (error && error.message ? error.message : '未知错误'), true);
+        });
+      return;
+    }
+
+    if (id === 'miku:model') {
+      const current = settingsState.mikuModel ? String(settingsState.mikuModel) : '';
+      const value = ncMenuPrompt('白Miku 模型（provider:model，留空=跟随默认）', current);
+      if (value === null || value === undefined) return;
+      const trimmed = String(value).trim();
+      statusText = '保存中…';
+      if (menuEl) renderMenu();
+      saveSettings({ mikuModel: trimmed })
+        .then(function (json) {
+          if (disposed) return;
+          settingsState = Object.assign({}, NC_MENU_DEFAULTS, json.effective);
+          setStatus('模型已保存（下次生效/需重载）', true);
+        })
+        .catch(function (error) {
+          if (disposed) return;
+          setStatus('保存失败：' + (error && error.message ? error.message : '未知错误'), true);
+        });
+      return;
+    }
+
     if (id.indexOf('miku:') === 0) {
-      setStatus('待 P4/P6 接入', true);
+      setStatus('未知的白Miku 操作', true);
       return;
     }
 

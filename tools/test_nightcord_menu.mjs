@@ -157,3 +157,340 @@ test('菜单四组构建：插件开关 / 成员在线 / 白Miku 快捷动作 / 
   assert.equal(custom[2].items[2].label, '模型：deepseek-chat');
   assert.deepEqual(custom[1].items.map((i) => i.checked), [true, true, true, true]);
 });
+
+/* ---------------- 挂载与白Miku 快捷动作（v1.2 P6） ---------------- */
+
+function makeFakeMenuEnv({ fetchHandler, sessionId = 'sess-1', promptValue = null } = {}) {
+  const requests = [];
+  const promptCalls = [];
+  const docListeners = new Map();
+
+  function makeEl(tag) {
+    const listeners = new Map();
+    const attrs = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      parentElement: null,
+      children: [],
+      style: {},
+      textContent: '',
+      offsetWidth: 0,
+      offsetHeight: 0,
+      setAttribute(name, value) { attrs.set(name, String(value)); },
+      getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
+      removeAttribute(name) { attrs.delete(name); },
+      hasAttribute(name) { return attrs.has(name); },
+      appendChild(child) {
+        if (child.parentElement) child.parentElement.removeChild(child);
+        child.parentElement = el;
+        el.children.push(child);
+        return child;
+      },
+      removeChild(child) {
+        const idx = el.children.indexOf(child);
+        if (idx >= 0) el.children.splice(idx, 1);
+        child.parentElement = null;
+        return child;
+      },
+      remove() {
+        if (el.parentElement) el.parentElement.removeChild(el);
+      },
+      contains(node) {
+        if (node === el) return true;
+        for (const c of el.children) {
+          if (c === node) return true;
+          if (typeof c.contains === 'function' && c.contains(node)) return true;
+        }
+        return false;
+      },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        const list = listeners.get(type);
+        if (!list) return;
+        const idx = list.indexOf(fn);
+        if (idx >= 0) list.splice(idx, 1);
+      },
+      click() {
+        for (const fn of (listeners.get('click') || []).slice()) fn({});
+      },
+      getBoundingClientRect() { return { width: 240, height: 420 }; },
+    };
+    Object.defineProperty(el, 'firstChild', {
+      get() { return el.children.length > 0 ? el.children[0] : null; },
+    });
+    return el;
+  }
+
+  const body = makeEl('body');
+  const petContainer = makeEl('div');
+  petContainer.setAttribute('data-white-miku-pet', 'true');
+  body.appendChild(petContainer);
+
+  function matchesAttr(el, sel) {
+    const m = /^\[([A-Za-z0-9_-]+)="([^"]*)"\]$/.exec(sel);
+    if (!m) return false;
+    return el.getAttribute(m[1]) === m[2];
+  }
+
+  const doc = {
+    baseURI: 'https://host/app/',
+    body,
+    createElement(tag) { return makeEl(tag); },
+    addEventListener(type, fn, capture) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push({ fn, capture: !!capture });
+    },
+    removeEventListener(type, fn) {
+      const list = docListeners.get(type);
+      if (!list) return;
+      const idx = list.findIndex((x) => x.fn === fn);
+      if (idx >= 0) list.splice(idx, 1);
+    },
+    _fire(type, evt) {
+      for (const l of (docListeners.get(type) || []).slice()) l.fn(evt);
+    },
+    querySelectorAll(sel) {
+      const out = [];
+      const visit = (node) => {
+        for (const c of node.children) {
+          if (matchesAttr(c, sel)) out.push(c);
+          visit(c);
+        }
+      };
+      visit(body);
+      return out;
+    },
+    querySelector(sel) {
+      const all = doc.querySelectorAll(sel);
+      return all.length > 0 ? all[0] : null;
+    },
+  };
+
+  const win = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    __whiteMikuPet: { hitTest: () => true },
+    prompt(msg, def) {
+      promptCalls.push([msg, def]);
+      return promptValue;
+    },
+    location: { reload() {} },
+  };
+
+  const defaults = {
+    nightcordChat: true,
+    whiteMikuPet: true,
+    backupOnClear: true,
+    mikuAutoMemory: true,
+    mikuModel: '',
+    mikuKnowledgeBase: 'Nightcord 夜聊总结',
+    petScale: 1,
+    petOpacity: 1,
+  };
+
+  const fetchMock = (input, init = {}) => {
+    const method = String(init.method || 'GET').toUpperCase();
+    const url = String(input);
+    const req = {
+      url,
+      method,
+      body: init.body ? JSON.parse(init.body) : null,
+      headers: init.headers || {},
+    };
+    requests.push(req);
+    let custom;
+    if (fetchHandler) custom = fetchHandler(req);
+    if (custom !== undefined) return Promise.resolve(custom);
+    if (url.endsWith('/nightcord-at-25/settings') && method === 'GET') {
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ settings: {}, effective: { ...defaults } }) });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  };
+
+  const sandbox = {
+    NC: {
+      CHARACTERS,
+      client: { state: { sessionId } },
+    },
+    document: doc,
+    window: win,
+    fetch: fetchMock,
+    URL,
+    console: { warn: () => {}, log: () => {}, error: () => {} },
+    setTimeout,
+    clearTimeout,
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(SOURCE, sandbox, { filename: SRC });
+  return {
+    menu: sandbox.NC.menu,
+    sandbox,
+    doc,
+    win,
+    requests,
+    promptCalls,
+    defaults,
+    setSessionId: (sid) => { sandbox.NC.client.state.sessionId = sid; },
+    openMenu: () => doc._fire('contextmenu', { clientX: 120, clientY: 120, preventDefault() {}, target: petContainer }),
+    findButton: (id) => {
+      let found = null;
+      const visit = (node) => {
+        if (found) return;
+        if (node.getAttribute && node.getAttribute('data-nc-menu-item') === id) {
+          found = node;
+          return;
+        }
+        for (const c of node.children) visit(c);
+      };
+      visit(doc.body);
+      return found;
+    },
+    statusText: () => {
+      const el = doc.querySelector('[data-nc-menu-status="true"]');
+      return el ? el.textContent : '';
+    },
+  };
+}
+
+async function flushMenu() {
+  for (let i = 0; i < 6; i += 1) await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 6; i += 1) await Promise.resolve();
+}
+
+test('挂载后右键菜单：清空白Miku会话 → POST /miku/reset 并显示状态行（成功 / 失败）', async () => {
+  {
+    const env = makeFakeMenuEnv();
+    const dispose = env.menu.mount({}, (id) => id);
+    await flushMenu();
+    env.openMenu();
+    await flushMenu();
+    const btn = env.findButton('miku:clearSession');
+    assert.ok(btn, '应渲染「清空白Miku 会话」菜单项');
+    assert.equal(btn.textContent, '清空白Miku 会话');
+    btn.click();
+    await flushMenu();
+    const posts = env.requests.filter((r) => r.url.endsWith('/nightcord-at-25/miku/reset'));
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].method, 'POST');
+    assert.deepEqual(posts[0].body, {});
+    assert.equal(env.statusText(), '已清空白Miku会话');
+    dispose();
+  }
+  {
+    const env = makeFakeMenuEnv({
+      fetchHandler: (req) => {
+        if (req.url.endsWith('/miku/reset')) {
+          return { ok: false, status: 503, json: async () => ({ error: 'miku_unavailable', message: '白Miku 未接入' }) };
+        }
+        return undefined;
+      },
+    });
+    const dispose = env.menu.mount({}, (id) => id);
+    await flushMenu();
+    env.openMenu();
+    await flushMenu();
+    env.findButton('miku:clearSession').click();
+    await flushMenu();
+    assert.equal(env.statusText(), '清空失败：白Miku 未接入');
+    dispose();
+  }
+});
+
+test('右键菜单：总结本次聊天 → POST /miku/summarize（带 sessionId）并显示成功/失败状态；无会话提示先进入夜聊室', async () => {
+  {
+    let summaryResponse = { ok: true, base: 'Nightcord 夜聊总结', title: '夜聊总结 2026-12-18 02:00' };
+    const env = makeFakeMenuEnv({
+      fetchHandler: (req) => {
+        if (req.url.endsWith('/miku/summarize')) {
+          return { ok: summaryResponse.ok !== false, status: summaryResponse.ok === false ? 503 : 200, json: async () => summaryResponse };
+        }
+        return undefined;
+      },
+    });
+    const dispose = env.menu.mount({}, (id) => id);
+    await flushMenu();
+    env.openMenu();
+    await flushMenu();
+    const btn = env.findButton('miku:summarize');
+    assert.equal(btn.textContent, '总结本次聊天写入知识库');
+    btn.click();
+    await flushMenu();
+    const posts = env.requests.filter((r) => r.url.endsWith('/nightcord-at-25/miku/summarize'));
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].method, 'POST');
+    assert.deepEqual(posts[0].body, { sessionId: 'sess-1' });
+    assert.equal(env.statusText(), '已写入知识库「Nightcord 夜聊总结」');
+
+    // 失败：状态行显示 总结失败：<error>
+    summaryResponse = { ok: false, error: 'empty', message: '本次夜聊还没有可总结的内容' };
+    env.findButton('miku:summarize').click();
+    await flushMenu();
+    assert.equal(env.statusText(), '总结失败：empty');
+    dispose();
+  }
+  {
+    const env = makeFakeMenuEnv({ sessionId: null });
+    const dispose = env.menu.mount({}, (id) => id);
+    await flushMenu();
+    env.openMenu();
+    await flushMenu();
+    env.findButton('miku:summarize').click();
+    await flushMenu();
+    assert.equal(env.requests.some((r) => r.url.endsWith('/miku/summarize')), false);
+    assert.equal(env.statusText(), '请先进入夜聊室再总结');
+    dispose();
+  }
+});
+
+test('右键菜单：模型 → window.prompt 输入 provider:model → POST /settings { mikuModel }；取消不发请求', async () => {
+  {
+    const env = makeFakeMenuEnv({
+      promptValue: ' deepseek-account:deepseek-flash ',
+      fetchHandler: (req) => {
+        if (req.url.endsWith('/nightcord-at-25/settings') && req.method === 'POST') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              settings: req.body,
+              effective: { ...env.defaults, mikuModel: req.body.mikuModel },
+            }),
+          };
+        }
+        return undefined;
+      },
+    });
+    const dispose = env.menu.mount({}, (id) => id);
+    await flushMenu();
+    env.openMenu();
+    await flushMenu();
+    const btn = env.findButton('miku:model');
+    assert.equal(btn.textContent, '模型：跟随默认');
+    btn.click();
+    await flushMenu();
+    assert.equal(env.promptCalls.length, 1);
+    assert.equal(env.promptCalls[0][0], '白Miku 模型（provider:model，留空=跟随默认）');
+    assert.equal(env.promptCalls[0][1], '');
+    const posts = env.requests.filter((r) => r.url.endsWith('/nightcord-at-25/settings') && r.method === 'POST');
+    assert.equal(posts.length, 1);
+    assert.deepEqual(posts[0].body, { mikuModel: 'deepseek-account:deepseek-flash' });
+    assert.equal(env.statusText(), '模型已保存（下次生效/需重载）');
+    dispose();
+  }
+  {
+    const env = makeFakeMenuEnv({ promptValue: null });
+    const dispose = env.menu.mount({}, (id) => id);
+    await flushMenu();
+    env.openMenu();
+    await flushMenu();
+    env.findButton('miku:model').click();
+    await flushMenu();
+    assert.equal(env.promptCalls.length, 1);
+    assert.equal(env.requests.some((r) => r.url.endsWith('/nightcord-at-25/settings') && r.method === 'POST'), false);
+    dispose();
+  }
+});

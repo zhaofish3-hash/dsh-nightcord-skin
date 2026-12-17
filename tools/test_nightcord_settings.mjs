@@ -181,3 +181,29 @@ test('effectiveConfig：优先级 settings > cordis > 默认值，且只返回�
     );
   });
 });
+
+test('mikuKnowledgeBase（v1.2 P6）：默认「Nightcord 夜聊总结」，可写字符串，非字符串 → bad_settings', () => {
+  withTempHome(() => {
+    assert.equal(DEFAULTS.mikuKnowledgeBase, 'Nightcord 夜聊总结');
+    assert.equal(effectiveConfig({}, {}).mikuKnowledgeBase, 'Nightcord 夜聊总结');
+    assert.equal(effectiveConfig(undefined, undefined).mikuKnowledgeBase, 'Nightcord 夜聊总结');
+
+    const merged = patchSettings({ mikuKnowledgeBase: '自定义总结库' });
+    assert.equal(merged.mikuKnowledgeBase, '自定义总结库');
+    assert.equal(readSettings().mikuKnowledgeBase, '自定义总结库');
+    assert.equal(effectiveConfig({}).mikuKnowledgeBase, '自定义总结库');
+
+    assert.equal(
+      effectiveConfig({ mikuKnowledgeBase: 'cordis 库' }, { mikuKnowledgeBase: 'settings 库' }).mikuKnowledgeBase,
+      'settings 库',
+    );
+    assert.equal(effectiveConfig({ mikuKnowledgeBase: 'cordis 库' }, {}).mikuKnowledgeBase, 'cordis 库');
+
+    // 空串类型合法（总结时回退默认库名）
+    assert.deepEqual(patchSettings({ mikuKnowledgeBase: '' }), { mikuKnowledgeBase: '' });
+
+    assertBadSettings(() => patchSettings({ mikuKnowledgeBase: 123 }), '数字');
+    assertBadSettings(() => patchSettings({ mikuKnowledgeBase: null }), 'null');
+    assertBadSettings(() => patchSettings({ mikuKnowledgeBase: ['a'] }), '数组');
+  });
+});

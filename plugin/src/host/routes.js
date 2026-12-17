@@ -14,7 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSettings, patchSettings, effectiveConfig } from './settings.js';
-import { createMikuHub, validateMikuSay, collectPublicHistoryLines, MIKU_HISTORY_LIMIT } from './miku.js';
+import { createMikuHub, validateMikuSay, collectPublicHistoryLines, isSummaryIntent, MIKU_HISTORY_LIMIT } from './miku.js';
+import { readMemory } from './miku-memory.js';
 
 const ROUTE_PREFIX = '/nightcord-at-25';
 /** 桌宠模型资源路由（与 plugin/src/pet/PetView.js 的 ROUTE 对应） */
@@ -725,6 +726,39 @@ export function registerRoutes(ctx, deps) {
         return json(res, 400, errorBody(checked.error, checked.message));
       }
       const mikuAgent = deps && deps.mikuAgent;
+      const mikuSummary = deps && deps.mikuSummary;
+      // 总结意图（v1.2 P6）：不走普通对话，直接异步总结并推 system 气泡提示结果
+      if (mikuSummary && typeof mikuSummary.summarize === 'function' && isSummaryIntent(checked.text)) {
+        const pushSummaryBubble = (text) => {
+          try {
+            mikuHub.say(checked.sessionId, {
+              kind: 'private',
+              system: true,
+              text,
+              at: new Date().toISOString(),
+            });
+          } catch {
+            // ignore
+          }
+        };
+        void Promise.resolve()
+          .then(() => mikuSummary.summarize({ sessionId: checked.sessionId }))
+          .then(
+            (result) => {
+              if (result && result.ok) {
+                pushSummaryBubble(`已把本次夜聊总结写入知识库「${result.base}」：${result.title}`);
+              } else {
+                const reason = (result && (result.error || result.message)) || '未知错误';
+                pushSummaryBubble(`总结没写成：${reason}`);
+              }
+            },
+            (err) => {
+              const reason = err && typeof err.message === 'string' && err.message ? err.message : '未知错误';
+              pushSummaryBubble(`总结没写成：${reason}`);
+            },
+          );
+        return json(res, 202, { ok: true, action: 'summarize', queued: true });
+      }
       if (!mikuAgent || typeof mikuAgent.say !== 'function') {
         return json(res, 501, errorBody('not_implemented', '白Miku agent 未接入'));
       }
@@ -772,6 +806,83 @@ export function registerRoutes(ctx, deps) {
         return json(res, 200, mikuAgent.status());
       }
       return json(res, 200, { ready: false });
+    }),
+  });
+
+  /* 5e. GET /miku/memory —— 本地记忆全文（读不到返回空串；仅 nightcordEnabled 时注册） */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/miku/memory`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'GET' && methodOf(req) !== 'HEAD') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 GET'));
+      }
+      const text = readMemory();
+      return json(res, 200, { ok: true, text, chars: text.length });
+    }),
+  });
+
+  /* 5f. POST /miku/summarize —— 总结本次夜聊并写入知识库（未注入 mikuSummary → 501；知识库不可用 → 503） */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/miku/summarize`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'POST') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 POST'));
+      }
+      const body = await readJson(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json(res, 400, errorBody('bad_request', '请求体必须是 JSON 对象'));
+      }
+      if (!store.validateSessionId(body.sessionId)) {
+        return json(res, 400, errorBody('bad_session', 'sessionId 非法'));
+      }
+      const mikuSummary = deps && deps.mikuSummary;
+      if (!mikuSummary || typeof mikuSummary.summarize !== 'function') {
+        return json(res, 501, errorBody('not_implemented', '白Miku 总结功能未接入'));
+      }
+      let result = null;
+      try {
+        result = await mikuSummary.summarize({ sessionId: body.sessionId });
+      } catch (err) {
+        const message = err && typeof err.message === 'string' && err.message ? err.message : '白Miku 总结失败';
+        return json(res, 503, errorBody('summary_unavailable', message));
+      }
+      if (result && result.ok) {
+        return json(res, 200, { ok: true, base: result.base, title: result.title });
+      }
+      const code = (result && result.error) || 'summary_failed';
+      const payload = { ok: false, error: code };
+      if (result && typeof result.message === 'string' && result.message) payload.message = result.message;
+      if (code === 'knowledge_unavailable' || code === 'knowledge_error' || code === 'miku_unavailable') {
+        return json(res, 503, payload);
+      }
+      return json(res, 200, payload);
+    }),
+  });
+
+  /* 5g. POST /miku/reset —— 清空白Miku 会话（dispose 旧 handle 并以同一 sessionId 重建；保留 memory.md） */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/miku/reset`,
+    handler: wrap(async (req, res) => {
+      if (methodOf(req) !== 'POST') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 POST'));
+      }
+      const mikuAgent = deps && deps.mikuAgent;
+      if (!mikuAgent || typeof mikuAgent.reset !== 'function') {
+        return json(res, 503, errorBody('miku_unavailable', '白Miku 未接入'));
+      }
+      try {
+        const result = await mikuAgent.reset();
+        if (result && result.ok === false) {
+          return json(res, 503, errorBody('miku_unavailable', result.message || result.error || '白Miku 重置失败'));
+        }
+      } catch (err) {
+        const message = err && typeof err.message === 'string' && err.message ? err.message : '白Miku 重置失败';
+        return json(res, 503, errorBody('miku_unavailable', message));
+      }
+      return json(res, 200, { ok: true });
     }),
   });
 

@@ -14,6 +14,7 @@ import { createOrchestrator } from './src/host/orchestrator.js';
 import { createHub, registerRoutes, createCallModel } from './src/host/routes.js';
 import { createMikuHub } from './src/host/miku.js';
 import { createMikuAgent } from './src/host/miku-agent.js';
+import { createMikuSummary } from './src/host/miku-summary.js';
 
 const PLUGIN_ID = 'dsh-skin-nightcord-at-25';
 
@@ -28,6 +29,7 @@ export function apply(ctx, config = {}) {
   let hub = null;
   let mikuHub = null;
   let mikuAgent = null;
+  let mikuSummary = null;
   let orchestrator = null;
   let disposeRoutes = null;
   let disposed = false;
@@ -59,6 +61,11 @@ export function apply(ctx, config = {}) {
       console.warn(`[${PLUGIN_ID}] 释放白Miku 会话失败`, err);
     }
     try {
+      if (mikuSummary && typeof mikuSummary.dispose === 'function') mikuSummary.dispose();
+    } catch {
+      // ignore
+    }
+    try {
       if (mikuHub && typeof mikuHub.closeAll === 'function') mikuHub.closeAll();
     } catch {
       // ignore
@@ -87,18 +94,39 @@ export function apply(ctx, config = {}) {
 
     hub = createHub();
     mikuHub = createMikuHub();
+    const readLiveSettings = () => {
+      try {
+        return effectiveConfig(cfg, readSettings());
+      } catch {
+        return effective;
+      }
+    };
     if (nightcordEnabled) {
       try {
         mikuAgent = createMikuAgent({
           ctx,
           hub: mikuHub,
           settings: effective,
+          getSettings: readLiveSettings,
           cordisConfig: cfg,
           warn: (message, error) => console.warn(`[${PLUGIN_ID}] ${message}`, error || ''),
         });
       } catch (err) {
         console.warn(`[${PLUGIN_ID}] 白Miku agent 初始化失败（气泡降级为不可用）`, err);
         mikuAgent = null;
+      }
+      try {
+        mikuSummary = createMikuSummary({
+          ctx,
+          mikuAgent,
+          store,
+          settings: effective,
+          getSettings: readLiveSettings,
+          warn: (message, error) => console.warn(`[${PLUGIN_ID}] ${message}`, error || ''),
+        });
+      } catch (err) {
+        console.warn(`[${PLUGIN_ID}] 白Miku 总结初始化失败（总结降级为不可用）`, err);
+        mikuSummary = null;
       }
       const callModel = createCallModel(ctx, { config: { ...cfg, ...effective } });
       orchestrator = createOrchestrator({
@@ -123,6 +151,7 @@ export function apply(ctx, config = {}) {
       hub,
       mikuHub,
       mikuAgent,
+      mikuSummary,
     });
 
     if (typeof ctx.effect === 'function') {

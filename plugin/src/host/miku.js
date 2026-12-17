@@ -17,6 +17,29 @@ export const MIKU_MAX_TEXT = 2000;
 /** 私聊上下文里携带的夜聊室公开台词条数上限 */
 export const MIKU_HISTORY_LIMIT = 12;
 
+/** 总结意图：动词 + 对象（或短句「总结一下 / 总结吧」等） */
+const SUMMARY_VERB_RE = /总结|汇总|整理/;
+const SUMMARY_OBJECT_RE = /聊天|夜聊|对话|记录|今天|这次|本次|知识库|会话|内容/;
+const SUMMARY_SHORT_RE = /(?:总结|汇总|整理)(?:一下|下|吧|呗)*[。.!！~～\s]*$/;
+
+/**
+ * 判断私聊文本是否是「总结本次夜聊」意图（v1.2 P6）。
+ * 规则：文本 ≤ 60 字且含「总结/汇总/整理」，并且
+ *   ① 含「聊天/夜聊/对话/记录/今天/这次/本次/知识库/会话/内容」之一；或
+ *   ② 是短句（≤ 12 字）以「总结一下 / 总结下 / 总结吧 / 总结」等收尾。
+ * 超过 60 字的长文本（例如粘贴的聊天记录）不当作指令。
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function isSummaryIntent(text) {
+  if (typeof text !== 'string') return false;
+  const t = text.trim();
+  if (!t || t.length > 60) return false;
+  if (!SUMMARY_VERB_RE.test(t)) return false;
+  if (SUMMARY_OBJECT_RE.test(t)) return true;
+  return t.length <= 12 && SUMMARY_SHORT_RE.test(t);
+}
+
 /**
  * 白Miku 别名表（P5 群聊点名触发）。匹配时整体转小写，中文语境不要求词边界。
  * 说明：`白miku` / `白ミク` 等较长别名已被 `miku` / `ミク` 覆盖，保留是为了表达完整意图。

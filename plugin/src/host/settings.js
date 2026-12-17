@@ -22,6 +22,7 @@ export const DEFAULTS = Object.freeze({
   backupOnClear: true,
   mikuAutoMemory: true,
   mikuModel: '',
+  mikuKnowledgeBase: 'Nightcord 夜聊总结',
   petScale: 1,
   petOpacity: 1,
 });
@@ -33,6 +34,7 @@ const SCHEMA = Object.freeze({
   backupOnClear: { type: 'boolean' },
   mikuAutoMemory: { type: 'boolean' },
   mikuModel: { type: 'string' },
+  mikuKnowledgeBase: { type: 'string' },
   petScale: { type: 'number', min: 0.6, max: 1.6 },
   petOpacity: { type: 'number', min: 0.2, max: 1 },
 });

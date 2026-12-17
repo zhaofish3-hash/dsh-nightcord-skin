@@ -1,0 +1,396 @@
+/**
+ * Nightcord 夜聊室 · 白Miku 知识库总结（v1.2 P6）
+ *
+ * 流程：
+ *  1. store.loadRecord(sessionId) 收集本次夜聊公开内容（user.text / turn.mikuLines / rounds 成功行）；
+ *  2. 优先让白Miku（mikuAgent.sayAndWait，silent:true 不推普通气泡）写成 Markdown 总结；
+ *     失败 / 为空 / 未接入 agent 时用本地模板兜底（标题 + 时间 + 参与成员 + 用户发言 + 成员台词摘录）；
+ *  3. 写入 dsh-knowledge 宿主服务（ctx.get('knowledge') 或 ctx.inject(['knowledge']) 捕获）：
+ *     - `await knowledge.whenReady?.()`
+ *     - `knowledge.listBases()` 同步返回 BaseSummary[]（每项含 id / name）
+ *     - 找不到 name === settings.mikuKnowledgeBase（默认「Nightcord 夜聊总结」）时
+ *       `await knowledge.createBase({ name })` → KnowledgeBase { id, name, ... }
+ *     - `await knowledge.addTextDocument({ baseId, title, content })` → KnowledgeDocument
+ *     （签名依据：dsh-knowledge 0.5.3 lib/types/knowledge/index.d.ts 与 lib/knowledge/index.js）
+ *  4. 任何一步失败都返回 { ok:false, error, message } 并 warn，不抛异常。
+ */
+const DEFAULT_BASE_NAME = 'Nightcord 夜聊总结';
+const SERVICE_WAIT_MS = 1500;
+
+const SPEAKER_NAMES = Object.freeze({
+  kanade: '宵崎奏',
+  mafuyu: '朝比奈真冬',
+  ena: '东云绘名',
+  mizuki: '晓山瑞希',
+  miku: '白Miku',
+});
+
+function defaultWarn(message, error) {
+  try {
+    if (error) console.warn(`[dsh-skin-nightcord-at-25] ${message}`, error);
+    else console.warn(`[dsh-skin-nightcord-at-25] ${message}`);
+  } catch {
+    // ignore
+  }
+}
+
+function safeGet(obj, name) {
+  if (!obj) return undefined;
+  try {
+    if (typeof obj.get === 'function') {
+      const value = obj.get(name);
+      if (value !== undefined) return value;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    return obj[name];
+  } catch {
+    return undefined;
+  }
+}
+
+function errorText(err) {
+  if (err === null || err === undefined) return 'unknown';
+  if (typeof err === 'string') return err;
+  if (typeof err.message === 'string' && err.message) return err.message;
+  if (typeof err.code === 'string' && err.code) return err.code;
+  return 'unknown';
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+/** 本地时间 YYYY-MM-DD HH:mm */
+export function formatSummaryTime(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  const safe = Number.isNaN(d.getTime()) ? new Date() : d;
+  return `${safe.getFullYear()}-${pad2(safe.getMonth() + 1)}-${pad2(safe.getDate())} ${pad2(safe.getHours())}:${pad2(safe.getMinutes())}`;
+}
+
+/** 总结文档标题：夜聊总结 YYYY-MM-DD HH:mm */
+export function formatSummaryTitle(date = new Date()) {
+  return `夜聊总结 ${formatSummaryTime(date)}`;
+}
+
+/**
+ * 收集本次夜聊的公开内容（按时间顺序：每轮 user.text → mikuLines → rounds 成功行）。
+ * 排除 pass===true 与 error!=null 的失败行。
+ * @param {any} record
+ * @returns {Array<{ speaker: string, name: string, text: string }>}
+ */
+export function collectSummaryEntries(record) {
+  const out = [];
+  const turns = record && Array.isArray(record.turns) ? record.turns : [];
+  for (const turn of turns) {
+    if (!turn || typeof turn !== 'object') continue;
+    const userRaw = typeof turn.user === 'string'
+      ? turn.user
+      : (turn.user && typeof turn.user.text === 'string' ? turn.user.text : '');
+    const userText = userRaw.trim();
+    if (userText) out.push({ speaker: 'user', name: '用户', text: userText });
+    if (Array.isArray(turn.mikuLines)) {
+      for (const line of turn.mikuLines) {
+        if (!line || typeof line.text !== 'string') continue;
+        const text = line.text.trim();
+        if (!text) continue;
+        const speaker = typeof line.speaker === 'string' && line.speaker ? line.speaker : 'miku';
+        out.push({ speaker, name: SPEAKER_NAMES[speaker] || '白Miku', text });
+      }
+    }
+    if (!Array.isArray(turn.rounds)) continue;
+    for (const round of turn.rounds) {
+      if (!round || !Array.isArray(round.lines)) continue;
+      for (const line of round.lines) {
+        if (!line || line.pass === true || line.error != null) continue;
+        if (typeof line.text !== 'string') continue;
+        const text = line.text.trim();
+        if (!text) continue;
+        const speaker = typeof line.speaker === 'string' && line.speaker ? line.speaker : '';
+        out.push({ speaker, name: SPEAKER_NAMES[speaker] || speaker || '成员', text });
+      }
+    }
+  }
+  return out;
+}
+
+/** 把收集到的条目拼成给白Miku 的逐行 transcript */
+export function formatSummaryTranscript(entries) {
+  return (Array.isArray(entries) ? entries : [])
+    .map((e) => `${e && e.name ? e.name : '成员'}：${e && e.text ? e.text : ''}`)
+    .join('\n');
+}
+
+/** 给白Miku 的总结任务提示词 */
+export function buildSummaryPrompt(transcript) {
+  return [
+    '请把下面这次夜聊整理成一篇简洁的总结文档（Markdown，包含标题、时间、参与成员、聊了什么/要点，不要编造）：',
+    '',
+    String(transcript || ''),
+  ].join('\n');
+}
+
+function truncate(value, max) {
+  const text = String(value == null ? '' : value).replace(/[\r\n]+/g, ' ').trim();
+  if (text.length <= max) return text;
+  if (max <= 1) return text.slice(0, max);
+  return `${text.slice(0, max - 1)}…`;
+}
+
+/**
+ * 本地兜底总结（不依赖模型）：标题 + 时间 + 参与成员 + 用户发言列表 + 每位成员台词摘录。
+ * @param {{ title: string, dateText: string, entries: Array<{ speaker: string, name: string, text: string }> }} input
+ * @returns {string}
+ */
+export function buildFallbackSummary({ title, dateText, entries } = {}) {
+  const list = Array.isArray(entries) ? entries : [];
+  const members = [];
+  for (const e of list) {
+    const name = e && e.name ? e.name : '';
+    if (!name || name === '用户' || e.speaker === 'user') continue;
+    if (members.indexOf(name) < 0) members.push(name);
+  }
+  const userLines = list.filter((e) => e && (e.speaker === 'user' || e.name === '用户'));
+  const lines = [];
+  lines.push(`# ${title || '夜聊总结'}`);
+  lines.push('');
+  lines.push(`- 时间：${dateText || ''}`);
+  lines.push(`- 参与成员：${members.length > 0 ? members.join('、') : '暂无'}`);
+  lines.push('');
+  lines.push('## 用户说了什么');
+  if (userLines.length === 0) {
+    lines.push('- （这次没有用户发言）');
+  } else {
+    for (const e of userLines) lines.push(`- ${truncate(e.text, 200)}`);
+  }
+  lines.push('');
+  lines.push('## 成员发言摘录');
+  if (members.length === 0) {
+    lines.push('- （暂无成员发言）');
+  } else {
+    for (const name of members) {
+      const said = list.filter((e) => e && e.name === name);
+      const excerpt = said.slice(0, 5).map((e) => truncate(e.text, 120));
+      lines.push(`- ${name}：${excerpt.join(' / ')}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+function normalizeModelSummary(text, title) {
+  const body = String(text == null ? '' : text).replace(/\r\n/g, '\n').trim();
+  if (!body) return '';
+  if (!/^#{1,3}\s+\S/m.test(body)) return `# ${title}\n\n${body}`;
+  return body;
+}
+
+/**
+ * 创建总结控制器。
+ * @param {{
+ *   ctx?: any,
+ *   mikuAgent?: any,
+ *   store: any,
+ *   settings?: any,
+ *   getSettings?: () => any,
+ *   warn?: (message: string, error?: any) => void,
+ *   serviceWaitMs?: number,
+ * }} opts
+ */
+export function createMikuSummary(opts = {}) {
+  const ctx = opts.ctx;
+  const mikuAgent = opts.mikuAgent || null;
+  const store = opts.store;
+  const settings = opts.settings && typeof opts.settings === 'object' ? opts.settings : {};
+  const getSettings = typeof opts.getSettings === 'function' ? opts.getSettings : () => settings;
+  const warn = typeof opts.warn === 'function' ? opts.warn : defaultWarn;
+  const serviceWaitMs = Number.isFinite(Number(opts.serviceWaitMs)) && Number(opts.serviceWaitMs) >= 0
+    ? Number(opts.serviceWaitMs)
+    : SERVICE_WAIT_MS;
+
+  let disposed = false;
+  let knowledge = null;
+  let resolveKnowledge = null;
+  const knowledgeReady = new Promise((resolve) => {
+    resolveKnowledge = resolve;
+  });
+  const serviceDisposers = [];
+  let chain = Promise.resolve();
+
+  function deliverKnowledge(svc) {
+    if (disposed || knowledge || !svc || typeof svc !== 'object') return;
+    knowledge = svc;
+    if (resolveKnowledge) resolveKnowledge(svc);
+  }
+
+  // 立即尝试取；取不到再 ctx.inject(['knowledge']) 等待异步到达
+  try {
+    const immediate = safeGet(ctx, 'knowledge');
+    if (immediate) deliverKnowledge(immediate);
+  } catch {
+    // ignore
+  }
+  if (!knowledge && ctx && typeof ctx.inject === 'function') {
+    try {
+      const ret = ctx.inject(['knowledge'], (scope) => {
+        deliverKnowledge(safeGet(scope, 'knowledge'));
+        return () => {};
+      });
+      if (typeof ret === 'function') serviceDisposers.push(ret);
+    } catch (err) {
+      warn('注入 knowledge 服务失败', err);
+    }
+  }
+
+  async function resolveKnowledgeService() {
+    if (disposed) return null;
+    if (knowledge) return knowledge;
+    try {
+      const direct = safeGet(ctx, 'knowledge');
+      if (direct) {
+        deliverKnowledge(direct);
+        return knowledge;
+      }
+    } catch {
+      // ignore
+    }
+    if (serviceWaitMs <= 0) return null;
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (svc) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(svc || knowledge || null);
+      };
+      const timer = setTimeout(() => finish(knowledge || null), serviceWaitMs);
+      knowledgeReady.then((svc) => finish(svc), () => finish(null));
+    });
+  }
+
+  function resolveBaseName() {
+    let live = settings;
+    try {
+      const value = getSettings();
+      if (value && typeof value === 'object') live = value;
+    } catch {
+      live = settings;
+    }
+    const raw = live && typeof live.mikuKnowledgeBase === 'string' ? live.mikuKnowledgeBase.trim() : '';
+    return raw || DEFAULT_BASE_NAME;
+  }
+
+  async function doSummarize(input) {
+    const sessionId = input && typeof input === 'object' ? input.sessionId : undefined;
+    if (!store || typeof store.validateSessionId !== 'function' || !store.validateSessionId(sessionId)) {
+      return { ok: false, error: 'bad_session', message: 'sessionId 非法' };
+    }
+    let loaded = null;
+    try {
+      loaded = store.loadRecord(sessionId);
+    } catch (err) {
+      const message = errorText(err);
+      warn(`读取夜聊记录失败：${message}`, err);
+      return { ok: false, error: 'store_error', message };
+    }
+    const entries = collectSummaryEntries(loaded && loaded.record);
+    if (entries.length === 0) {
+      return { ok: false, error: 'empty', message: '本次夜聊还没有可总结的内容' };
+    }
+
+    const now = new Date();
+    const title = formatSummaryTitle(now);
+    const dateText = formatSummaryTime(now);
+    const transcript = formatSummaryTranscript(entries);
+
+    let body = '';
+    if (mikuAgent && typeof mikuAgent.sayAndWait === 'function') {
+      try {
+        const result = await mikuAgent.sayAndWait({
+          sessionId,
+          text: buildSummaryPrompt(transcript),
+          kind: 'private',
+          silent: true,
+          context: { userText: '总结本次夜聊' },
+        });
+        if (result && typeof result.text === 'string' && result.text.trim()) {
+          body = normalizeModelSummary(result.text, title);
+        } else if (result && result.error) {
+          warn(`白Miku 生成总结失败（${result.error}），改用本地兜底总结`);
+        }
+      } catch (err) {
+        warn('白Miku 生成总结异常，改用本地兜底总结', err);
+      }
+    }
+    if (!body) body = buildFallbackSummary({ title, dateText, entries });
+
+    const svc = await resolveKnowledgeService();
+    if (!svc) {
+      return { ok: false, error: 'knowledge_unavailable', message: '知识库服务不可用' };
+    }
+    try {
+      if (typeof svc.whenReady === 'function') await svc.whenReady();
+    } catch (err) {
+      const message = errorText(err);
+      warn(`知识库服务未就绪：${message}`, err);
+      return { ok: false, error: 'knowledge_unavailable', message };
+    }
+
+    try {
+      const baseName = resolveBaseName();
+      if (typeof svc.listBases !== 'function') throw new Error('知识库服务缺少 listBases');
+      const bases = await Promise.resolve(svc.listBases());
+      const list = Array.isArray(bases) ? bases : [];
+      let baseId = '';
+      for (const base of list) {
+        if (base && base.name === baseName && typeof base.id === 'string' && base.id) {
+          baseId = base.id;
+          break;
+        }
+      }
+      if (!baseId) {
+        if (typeof svc.createBase !== 'function') throw new Error('知识库服务缺少 createBase');
+        const created = await svc.createBase({ name: baseName });
+        if (!created || typeof created.id !== 'string' || !created.id) {
+          throw new Error('createBase 未返回知识库 id');
+        }
+        baseId = created.id;
+      }
+      if (typeof svc.addTextDocument !== 'function') throw new Error('知识库服务缺少 addTextDocument');
+      await svc.addTextDocument({ baseId, title, content: body });
+      return { ok: true, base: baseName, title, chars: body.length };
+    } catch (err) {
+      const message = errorText(err);
+      warn(`写入知识库失败：${message}`, err);
+      return { ok: false, error: 'knowledge_error', message };
+    }
+  }
+
+  /**
+   * 总结一次夜聊并写入知识库；串行执行，永不抛异常。
+   * @param {{ sessionId: string }} input
+   * @returns {Promise<{ ok: true, base: string, title: string, chars: number } | { ok: false, error: string, message?: string }>}
+   */
+  function summarize(input) {
+    const task = () => doSummarize(input);
+    const run = chain.then(task, task);
+    chain = run.catch(() => {});
+    return run.catch((err) => ({ ok: false, error: 'knowledge_error', message: errorText(err) }));
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const d of serviceDisposers.splice(0)) {
+      try {
+        d();
+      } catch {
+        // ignore
+      }
+    }
+    if (resolveKnowledge) resolveKnowledge(null);
+  }
+
+  return { summarize, dispose };
+}
