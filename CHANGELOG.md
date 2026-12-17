@@ -19,9 +19,9 @@
 - 设置项 `nightcordChat`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }` 即可关闭，
   关闭夜聊路由/面板/请求，皮肤行为与 1.0.2 一致（桌宠由 `whiteMikuPet` 单独控制）。
 - 页面：侧栏 4 人 + 消息流 + 输入框（IME 安全、Shift+Enter 换行、两步确认清空）+ 正在输入 + 错误横幅 + 求助块 + `#nc-pet-slot`；
-  内嵌 4 个头像与频道图标（发送/停止按钮为纯 CSS 图标；不内嵌字体，统一系统字体栈），新增体积 127,636 B（预算 300 KB）。
+  内嵌 4 个头像与频道图标（发送/停止按钮为纯 CSS 图标；不内嵌字体，统一系统字体栈），新增体积 127,326 B（预算 300 KB）。
   `NIGHTCORD_CSS` 由 trigger 在启用时注入 `<style data-plugin-css="nightcord-at-25/page.css">`（修复此前只内联进 `client.js` 却未注入 DOM 导致真机无样式的问题）。
-  原生会话页头部注册「进入夜聊室」按钮（`conversation.session.header.actions` 列表槽位，仅 chat 预设会话且不在夜聊页时显示），点击清除 `exited` 标记并 `selectPanel('nightcord')`；与「返回普通对话」形成往返。
+  原生会话页显示「进入夜聊室」悬浮按钮（DOM 注入 `[data-nightcord-entry]`，兼容空白会话与已有会话；仅 chat 预设会话且不在夜聊页时显示），点击清除 `exited` 标记并 `selectPanel('nightcord')`；与「返回普通对话」形成往返。
 - **白初音 Live2D 桌宠（并入本插件）**：原独立插件 `@local/white-miku-pet` 的源码、模型（`plugin/lib/assets/model/`，4.7 MB）与打包产物（`plugin/src/pet/pet-bundle.js`，1.76 MB，含 Cubism Core + PixiJS + live2d-display）并入 `dsh-skin-nightcord-at-25`；
   全局常驻所有会话/面板，进入夜聊页自动吸附到 `#nc-pet-slot`（槽位扩大为 300×386；窗口 <720px 缩到 0.7、<480px 隐藏），离开恢复全局位置。
   支持拖拽与两套位置记忆（全局 `white-miku-pet:pos` / 夜聊页 `white-miku-pet:pos:nightcord`）、跟随宿主明暗主题（`ctx.theme` / `theme/change`）、z-index 9999、透明处点击穿透（alpha 命中测试，不拦截夜聊页输入/按钮）。
@@ -56,7 +56,7 @@
 
 - `build_plugin.py --strict` / `--check`、`check_skin.py`、`test_skin.py`（41）、`test_plugin_runtime.mjs`（6）、
   `test_nightcord_host.mjs`（90）、`test_nightcord_client.mjs`（54，含桌宠调度器 9）、`verify_pet_bundle.mjs`（23 项）全绿；
-  夜聊前端 127,636 B / 307,200 B，桌宠 bundle 1,806,432 B / 2,097,152 B；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
+  夜聊前端 127,326 B / 307,200 B，桌宠 bundle 1,806,432 B / 2,097,152 B；`pack_plugin.py` 产出 `dist/nightcord-at-25-plugin-v1.1.0.zip`。
 - 真机验收（T13 / T00 §B 探针清单）待本机 DSH 实跑回填。
 
 ## 1.0.2 — 2026-12-15（DSH 0.3 线适配）

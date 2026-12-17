@@ -21,23 +21,23 @@
 ## 2. 版本与文件清单
 
 - `plugin/package.json`：`version` 1.1.0；`description` 涵盖夜聊室；`keywords` 增补 `chat`、`nightcord-at-25`；`engines.dsh` 保持 `>=0.3.0-rc.2 <0.4.0-0`；`scripts.prepublishOnly` = 宿主 + 客户端 + 运行时三套 node 测试。
-- `plugin/client.js` 已由 `python tools/build_plugin.py --strict` 重建，`PLUGIN_VERSION = "1.1.0"`，sha256 `1f90312d17b8…`（2,001,203 字符；含前端会话页面重做 `81fb617`、频道图标重绘 `8af8aca`、并入的桌宠 vendored bundle `pet-bundle.js`、CSS 注入与「进入夜聊室」按钮）。
+- `plugin/client.js` 已由 `python tools/build_plugin.py --strict` 重建，`PLUGIN_VERSION = "1.1.0"`，sha256 `c6c297f6df9b…`（2,000,891 字符；含前端会话页面重做 `81fb617`、频道图标重绘 `8af8aca`、并入的桌宠 vendored bundle `pet-bundle.js`、CSS 注入与「进入夜聊室」按钮）。
 - 文档更新：`CHANGELOG.md`（顶部 `## 1.1.0 — 2026-12-17（Nightcord 夜聊室）`）、`README.md`、`README.zh.md`、`plugin/README.md`、`plugin/docs/DETAIL.md`、`plugin/locale/{zh,en}.json`。三处口径一致：开关 `nightcordChat` 默认开、记录路径 `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`、延迟区间 10–30 s、版本 1.1.0、R12 偏差、R8 声明。
-- 发行包：`dist/nightcord-at-25-plugin-v1.1.0.zip`（4,639.4 KB，59 条目，SHA256 `49e4263c6cc6aae1b858b5c2f65edf933c9f9512474d9667095cb54047853e9c`）；`npm pack --dry-run` 确认 59 个文件（package size 4.8 MB，unpacked 9.3 MB）含 `src/host/*`、`src/client/*`、`src/pet/*`、`lib/assets/model/*`、`locale/*`、`docs/*`、`index.js`、`client.js`。
+- 发行包：`dist/nightcord-at-25-plugin-v1.1.0.zip`（4,639.6 KB，59 条目，SHA256 `5639ac21448db674a7cdf45ef286ee10d6893ceb62395845b76fa948a4f93f26`）；`npm pack --dry-run` 确认 59 个文件（package size 4.8 MB，unpacked 9.3 MB）含 `src/host/*`、`src/client/*`、`src/pet/*`、`lib/assets/model/*`、`locale/*`、`docs/*`、`index.js`、`client.js`。
 
 ## 3. 门禁命令输出摘要
 
 | 命令 | 结果 |
 |---|---|
-| `python tools/build_plugin.py --strict` | OK，夜聊前端 127,636 B / 307,200 B（余量 179,564 B）；桌宠 bundle 1,806,432 B / 2,097,152 B |
-| `python tools/build_plugin.py --check` | `[OK] client.js 最新（2001203 字符，sha256=1f90312d17b8）` |
+| `python tools/build_plugin.py --strict` | OK，夜聊前端 127,326 B / 307,200 B（余量 179,874 B）；桌宠 bundle 1,806,432 B / 2,097,152 B |
+| `python tools/build_plugin.py --check` | `[OK] client.js 最新（2000891 字符，sha256=c6c297f6df9b）` |
 | `python tools/check_skin.py --skin skin` | `[PASS] 契约校验通过` |
 | `python tools/test_skin.py` | 41 通过 / 0 失败 |
 | `node --test tools/test_plugin_runtime.mjs` | 6 / 6 |
 | `node --test tools/test_nightcord_host.mjs` | 90 / 90 |
 | `node --test tools/test_nightcord_client.mjs` | 54 / 54（含桌宠调度器 9） |
 | `node tools/verify_pet_bundle.mjs` | 23 项全过 |
-| `python tools/pack_plugin.py` | 打包 → `dist/nightcord-at-25-plugin-v1.1.0.zip`，4,639.4 KB，59 条目 |
+| `python tools/pack_plugin.py` | 打包 → `dist/nightcord-at-25-plugin-v1.1.0.zip`，4,639.6 KB，59 条目 |
 | `python tools/pack_plugin.py --check` | `[OK] … 与 plugin/ 一致（59 条目）` |
 | `cd plugin && npm pack --dry-run` | 59 files，4.8 MB（unpacked 9.3 MB；未实际发布） |
 

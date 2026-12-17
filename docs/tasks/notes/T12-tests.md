@@ -38,7 +38,7 @@
 ## 3. 回归命令（全绿）
 
 ```bash
-python tools/build_plugin.py --strict     # OK（夜聊 127,636 B / 307,200 B；桌宠 bundle 1,806,432 B / 2,097,152 B）
+python tools/build_plugin.py --strict     # OK（夜聊 127,326 B / 307,200 B；桌宠 bundle 1,806,432 B / 2,097,152 B）
 python tools/build_plugin.py --check      # [OK] client.js 最新
 python tools/check_skin.py --skin skin    # [PASS] 契约校验通过
 python tools/test_skin.py                 # 41 通过 / 0 失败

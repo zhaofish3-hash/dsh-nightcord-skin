@@ -161,7 +161,7 @@ function ncStart(scope, require, isDisposed) {
   let offSessions = null;
   let offPanel = null;
   let disposeSlot = null;
-  let disposeEntry = null;
+  let entryBtn = null;
   let disposeCss = () => {};
   let attached = false;
   let attachedSessionId = null;
@@ -310,6 +310,7 @@ function ncStart(scope, require, isDisposed) {
       }
     }
     syncClient();
+    updateEntryButton();
   };
 
   const schedule = () => {
@@ -454,77 +455,57 @@ function ncStart(scope, require, isDisposed) {
   };
   NC.enterNightcordRoom = enterNightcordRoom;
 
-  /* 原生会话页头部「进入夜聊室」按钮（仅在 chat 预设会话且当前不在夜聊页时显示） */
-  function NightcordEntryButton() {
-    const [visible, setVisible] = React.useState(() => currentPreset() === 'chat' && getActivePanel() !== 'nightcord');
-    React.useEffect(() => {
-      const update = () => {
-        try {
-          setVisible(currentPreset() === 'chat' && getActivePanel() !== 'nightcord');
-        } catch (error) {
-          setVisible(false);
-        }
-      };
-      update();
-      let offS = () => {};
-      let offP = () => {};
-      try {
-        if (typeof sessionList.subscribe === 'function') {
-          const r = sessionList.subscribe(update);
-          if (typeof r === 'function') offS = r;
-        }
-      } catch (error) { /* ignore */ }
-      try {
-        if (typeof panelInfo.subscribe === 'function') {
-          const r = panelInfo.subscribe(update);
-          if (typeof r === 'function') offP = r;
-        }
-      } catch (error) { /* ignore */ }
-      return () => {
-        try { offS(); } catch (error) { /* ignore */ }
-        try { offP(); } catch (error) { /* ignore */ }
-      };
-    }, []);
-    if (!visible) return null;
-    return React.createElement('button', {
-      type: 'button',
-      'data-nightcord-entry': 'true',
-      onClick: () => { enterNightcordRoom(); },
-      style: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        padding: '4px 10px',
-        marginRight: '6px',
-        borderRadius: '8px',
-        border: '1px solid rgba(128, 128, 128, 0.45)',
-        background: 'transparent',
-        color: 'inherit',
-        font: 'inherit',
-        fontSize: '12px',
-        lineHeight: '1.5',
-        cursor: 'pointer',
-        whiteSpace: 'nowrap',
-      },
-    }, '进入夜聊室');
-  }
-
-  /* 注册到原生会话头部 actions 列表槽位（拿不到该槽位时静默跳过） */
-  try {
-    if (typeof slots.inject === 'function' && typeof slots.register === 'function') {
-      const ret = slots.inject('conversation.session.header.actions', () => {
-        try {
-          return slots.register({ name: 'conversation.session.header.actions', id: 'nightcord-entry', order: 10 }, NightcordEntryButton);
-        } catch (error) {
-          ncWarn('注册夜聊室入口按钮失败', error);
-          return () => {};
-        }
-      });
-      if (typeof ret === 'function') disposeEntry = ret;
+  /* 原生会话页「进入夜聊室」悬浮按钮（DOM 注入，兼容空白会话/已有会话两种头部形态）
+   * 显示条件：有当前会话 + chat 预设 + 当前不在夜聊页；点击清除 exited 标记并进入夜聊页。 */
+  const ensureEntryButton = () => {
+    if (entryBtn) return entryBtn;
+    try {
+      if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return null;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-nightcord-entry', 'true');
+      btn.textContent = '进入夜聊室';
+      btn.style.cssText = [
+        'position:fixed', 'top:84px', 'right:24px', 'z-index:60',
+        'display:inline-flex', 'align-items:center', 'gap:6px',
+        'padding:6px 14px', 'border-radius:999px',
+        'border:1px solid rgba(185,167,255,0.55)',
+        'background:rgba(50,44,74,0.92)', 'color:#ffffff',
+        'font:inherit', 'font-size:13px', 'line-height:1.5',
+        'cursor:pointer', 'box-shadow:0 4px 14px rgba(0,0,0,0.25)',
+        'white-space:nowrap',
+      ].join(';');
+      btn.addEventListener('click', () => { enterNightcordRoom(); });
+      document.body.appendChild(btn);
+      entryBtn = btn;
+      return btn;
+    } catch (error) {
+      return null;
     }
-  } catch (error) {
-    ncWarn('注册夜聊室入口按钮失败', error);
-  }
+  };
+
+  const updateEntryButton = () => {
+    try {
+      let visible = false;
+      try {
+        visible = !!currentSessionId() && currentPreset() === 'chat' && getActivePanel() !== 'nightcord';
+      } catch (error) {
+        visible = false;
+      }
+      if (!visible) {
+        if (entryBtn) entryBtn.style.display = 'none';
+        return;
+      }
+      const btn = ensureEntryButton();
+      if (!btn) return;
+      btn.style.display = 'inline-flex';
+      if (typeof document !== 'undefined' && document.body && btn.parentElement !== document.body) {
+        document.body.appendChild(btn);
+      }
+    } catch (error) {
+      // 入口按钮失败不影响夜聊主流程
+    }
+  };
 
   /* 夜聊页样式注入（NIGHTCORD_CSS，构建期内联） */
   disposeCss = injectNightcordCss();
@@ -557,11 +538,14 @@ function ncStart(scope, require, isDisposed) {
       }
     }
     try {
-      if (typeof disposeEntry === 'function') disposeEntry();
+      if (entryBtn) {
+        if (entryBtn.parentElement) entryBtn.remove();
+        else if (typeof document !== 'undefined' && document.body && typeof document.body.removeChild === 'function') document.body.removeChild(entryBtn);
+      }
     } catch (error) {
       // ignore
     }
-    disposeEntry = null;
+    entryBtn = null;
     try {
       if (typeof disposeSlot === 'function') disposeSlot();
     } catch (error) {

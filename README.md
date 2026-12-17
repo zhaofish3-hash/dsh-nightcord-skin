@@ -98,8 +98,8 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
   help block (no specific hotline numbers).
 - **Turning it off**: add `config: { nightcordChat: false }` to the `nightcord-at-25` row in `cordis.patch.yml`; with the switch off no
   route or panel is registered, no request is sent, and the skin behaves exactly like 1.0.2. The "back to conversation" button in
-  the chat room returns to the native session page at any time; once there, chat-preset sessions show an "Enter chat room" button in
-  the session header to re-enter.
+  the chat room returns to the native session page at any time; once there, chat-preset sessions show a floating "Enter chat room" button
+  (top-right) to re-enter.
 - **Pet slot**: the page keeps a stable `#nc-pet-slot` mount point and a `petLines` record field (always empty in this release)
   for the upcoming Hatsune Miku pet project.
 - **Asset notice (R8)**: 1.1.0 is for local use only; the four avatars are cropped from official assets embedded in `discord-clone.html`

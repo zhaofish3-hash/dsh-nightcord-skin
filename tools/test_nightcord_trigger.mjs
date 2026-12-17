@@ -77,19 +77,45 @@ function makeEnv(options = {}) {
     },
   };
   const headChildren = [];
+  const bodyChildren = [];
+  const makeEl = (tag) => ({
+    tag,
+    attrs: {},
+    textContent: '',
+    type: '',
+    style: {},
+    parentElement: null,
+    listeners: new Map(),
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+      this.listeners.get(type).add(fn);
+    },
+    click() {
+      for (const fn of this.listeners.get('click') || []) fn({ preventDefault() {} });
+    },
+    remove() {
+      const list = this.parentElement === doc.body ? bodyChildren : headChildren;
+      const i = list.indexOf(this);
+      if (i >= 0) list.splice(i, 1);
+      this.parentElement = null;
+    },
+  });
   const doc = {
     baseURI: 'dsh-app://app/',
-    head: { appendChild: (el) => { headChildren.push(el); return el; } },
-    createElement: (tag) => ({
-      tag,
-      attrs: {},
-      textContent: '',
-      setAttribute(k, v) { this.attrs[k] = String(v); },
-      remove() {
-        const i = headChildren.indexOf(this);
-        if (i >= 0) headChildren.splice(i, 1);
+    head: {
+      appendChild: (el) => { headChildren.push(el); el.parentElement = doc.head; return el; },
+    },
+    body: {
+      appendChild: (el) => {
+        if (el.parentElement) el.remove();
+        bodyChildren.push(el);
+        el.parentElement = doc.body;
+        return el;
       },
-    }),
+      removeChild: (el) => el.remove(),
+    },
+    createElement: (tag) => makeEl(tag),
   };
 
   const warnings = [];
@@ -134,6 +160,7 @@ function makeEnv(options = {}) {
     panelListeners,
     sessionListeners,
     headChildren,
+    bodyChildren,
     react,
     requireFn,
     setSession(row) {
@@ -419,7 +446,7 @@ test('卸载清理：退订、注销面板、detach、幂等', async () => {
   await flush();
   await flush();
 
-  assert.equal(env.registered.size, 2, '主面板 + 头部入口按钮');
+  assert.equal(env.registered.size, 1, '仅主面板');
   assert.equal(env.panelListeners.size, 1);
   assert.equal(env.sessionListeners.size, 1);
   assert.equal(detachCalls.length, 0, '面板仍激活时不 detach');
@@ -455,7 +482,7 @@ test('夜聊页样式注入：NIGHTCORD_CSS 写入 <style data-plugin-css="night
   assert.equal(env.headChildren.length, 0);
 });
 
-test('原生会话头部注册「进入夜聊室」按钮：主动退出后可再进入', async () => {
+test('原生会话页「进入夜聊室」悬浮按钮：主动退出后可见、点击可再进入、非 chat 隐藏', async () => {
   const env = makeEnv();
   env.sessionsState.byId = { s1: chatRow('s1') };
   const dispose = env.mount();
@@ -463,29 +490,32 @@ test('原生会话头部注册「进入夜聊室」按钮：主动退出后可�
   await flush();
   assert.deepEqual(env.selectCalls, ['nightcord']);
 
+  // 进入夜聊页后：按钮隐藏（或尚未创建）
+  const hiddenBtn = env.bodyChildren.find((el) => el.attrs['data-nightcord-entry'] === 'true');
+  assert.ok(!hiddenBtn || hiddenBtn.style.display === 'none');
+
   // 退出到原生会话页
   env.NC.exitToConversation();
   assert.equal(env.ui.activePanelId, null);
   assert.equal(env.selectCalls[env.selectCalls.length - 1], null);
 
-  // 头部按钮组件：chat 会话且不在夜聊页 → 渲染按钮
-  const entry = env.registered.get('conversation.session.header.actions:nightcord-entry');
-  assert.ok(entry, '应注册到 conversation.session.header.actions 列表槽位');
-  assert.equal(entry.options.id, 'nightcord-entry');
-  const vnode = entry.component();
-  assert.equal(vnode.tag, 'button');
-  assert.equal(vnode.props['data-nightcord-entry'], 'true');
-  assert.equal(vnode.children[0], '进入夜聊室');
+  const btn = env.bodyChildren.find((el) => el.attrs['data-nightcord-entry'] === 'true');
+  assert.ok(btn, '原生会话页应显示「进入夜聊室」按钮');
+  assert.equal(btn.tag, 'button');
+  assert.equal(btn.textContent, '进入夜聊室');
+  assert.equal(btn.style.display, 'inline-flex');
 
   // 点击后重新进入夜聊页（清除 exited）
-  vnode.props.onClick();
+  btn.click();
   assert.equal(env.ui.activePanelId, 'nightcord');
   assert.equal(env.selectCalls[env.selectCalls.length - 1], 'nightcord');
+  assert.equal(btn.style.display, 'none');
 
-  // 非 chat 会话：按钮不渲染
+  // 非 chat 会话：按钮隐藏
   env.setSession(standardRow('s2'));
-  const entry2 = env.registered.get('conversation.session.header.actions:nightcord-entry');
-  const vnode2 = entry2.component();
-  assert.equal(vnode2, null);
+  assert.equal(btn.style.display, 'none');
+
+  // 卸载后按钮从 body 移除
   dispose();
+  assert.equal(env.bodyChildren.length, 0);
 });
