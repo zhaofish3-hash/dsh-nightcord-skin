@@ -141,7 +141,7 @@ function mountToggle(ctx) {
 }
 
 /* ---------- 装配：任何一步失败都回滚已成功的资源 ---------- */
-function mount(ctx) {
+function mount(ctx, require) {
   const disposers = [];
   try {
     disposers.push(mountTokens(ctx));
@@ -152,6 +152,14 @@ function mount(ctx) {
       try { disposers[i](); } catch (cleanupError) { console.warn(`[${PLUGIN_ID}] 回滚失败`, cleanupError); }
     }
     throw error;
+  }
+
+  /* 夜聊室（1.1.0）：皮肤挂好之后再尝试挂载；任何失败只告警，不影响皮肤。 */
+  try {
+    const disposeNc = typeof mountNightcord === 'function' ? mountNightcord(ctx, require) : null;
+    if (typeof disposeNc === 'function') disposers.push(disposeNc);
+  } catch (error) {
+    console.warn(`[${PLUGIN_ID}] nightcord 未启用`, error);
   }
 
   let disposed = false;
@@ -167,7 +175,7 @@ function mount(ctx) {
 /* ---------- 入口 ---------- */
 window.__ModuleLoader__.load({
   id: PLUGIN_ID,
-  factory() {
+  factory(require) {
     return {
       inject: ['theme'],
       apply(ctx) {
@@ -192,7 +200,7 @@ window.__ModuleLoader__.load({
           warned = false;
           if (!unmount) {
             try {
-              unmount = mount(ctx);
+              unmount = mount(ctx, require);
             } catch (error) {
               /* mount 已自行回滚；保留 unmount=null，下一次相关 DOM 变化可重试。 */
               console.warn(`[${PLUGIN_ID}] 挂载失败，已回滚`, error);

@@ -1,6 +1,6 @@
 # T06 · 客户端触发 watcher（订阅式进入/退出/开关）
 
-> 状态：⬜ 待开始 ｜ 阶段：M3 ｜ 依赖：T00（S1 结论） ｜ 预估：0.4 d
+> 状态：✅ 完成（2026-12-17） ｜ 阶段：M3 ｜ 依赖：T00（S1 结论） ｜ 预估：0.4 d
 > 产出：`plugin/src/client/trigger.js`、`plugin/src/runtime.js`（最小接线）、`tools/test_nightcord_trigger.mjs`
 
 ## 背景
