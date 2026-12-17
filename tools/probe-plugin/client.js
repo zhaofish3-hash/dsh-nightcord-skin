@@ -201,7 +201,81 @@ window.__ModuleLoader__.load({
           };
         };
 
-        const P = { env, dump, enter, exit, testConfig, testSse, llm, bench8, log };
+        /* ---------- v1.2 探针：remote.account.getProfile / agents.create ---------- */
+        let remoteScope = null;
+        try {
+          if (typeof ctx.inject === 'function') {
+            ctx.inject(['remote'], (scope) => { remoteScope = scope; });
+          }
+        } catch (error) { pushLog('inject:remote:error', String(error?.message || error)); }
+
+        const apiT = async (path, init, timeoutMs) => {
+          const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* ignore */ } }, timeoutMs || 8000) : null;
+          try {
+            const res = await fetch(url(path), Object.assign({ credentials: 'same-origin' }, init || {}, ctrl ? { signal: ctrl.signal } : {}));
+            const text = await res.text();
+            let data;
+            try { data = JSON.parse(text); } catch { data = text; }
+            return { status: res.status, ok: res.ok, data };
+          } catch (error) {
+            return { status: 0, ok: false, data: { error: String(error && (error.message || error)) } };
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        };
+
+        const v12 = async (opts) => {
+          const o = opts || {};
+          const out = { at: new Date().toISOString(), host: null, client: {} };
+          try { out.host = (await apiT('v12', undefined, 8000)).data; } catch (error) { out.host = { error: String(error) }; }
+          try {
+            const remote = (remoteScope && remoteScope.remote) || (typeof ctx.get === 'function' ? ctx.get('remote') : undefined) || ctx.remote;
+            const acct = remote && remote.account;
+            out.client.remotePresent = !!remote;
+            out.client.accountPresent = !!acct;
+            if (acct) {
+              out.client.accountKeys = Object.keys(acct);
+              const meta = {
+                version: '0.3.0-rc.2',
+                locale: (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : 'zh-CN',
+                utcOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+              };
+              out.client.meta = meta;
+              if (typeof acct.getProfile === 'function') {
+                try { out.client.getProfile = await acct.getProfile(meta); } catch (error) { out.client.getProfileError = String(error && (error.stack || error.message) || error); }
+              }
+              if (typeof acct.watch === 'function') {
+                try {
+                  const ctrl = new AbortController();
+                  const stream = acct.watch(ctrl.signal);
+                  out.client.watchType = Object.prototype.toString.call(stream) + ' / ' + typeof stream;
+                  if (stream && typeof stream[Symbol.asyncIterator] === 'function') {
+                    const it = stream[Symbol.asyncIterator]();
+                    const first = await Promise.race([
+                      it.next(),
+                      new Promise((r) => setTimeout(() => r({ timeout: true }), 1500)),
+                    ]);
+                    out.client.watchFirst = first && first.timeout ? { timeout: true } : { done: first.done, value: first.value };
+                  } else if (stream && typeof stream.then === 'function') {
+                    out.client.watchFirst = await Promise.race([
+                      stream,
+                      new Promise((r) => setTimeout(() => r({ timeout: true }), 1500)),
+                    ]);
+                  }
+                  try { ctrl.abort(); } catch { /* ignore */ }
+                } catch (error) { out.client.watchError = String(error && (error.stack || error.message) || error); }
+              }
+            }
+          } catch (error) { out.client.accountError = String(error && (error.stack || error.message) || error); }
+          if (o.createAgent !== false) {
+            try { out.client.agent = (await apiT('v12-agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o.agentBody || {}) }, 12000)).data; } catch (error) { out.client.agent = { error: String(error) }; }
+          }
+          try { await apiT('v12-result', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(out) }, 8000); } catch (error) { /* ignore */ }
+          return out;
+        };
+
+        const P = { env, dump, enter, exit, testConfig, testSse, llm, bench8, log, v12 };
 
         /* ---------- 订阅：记录时序 ---------- */
         const offs = [];
@@ -252,6 +326,7 @@ window.__ModuleLoader__.load({
             ['llm low（压 reasoning）', () => P.llm({ mode: 'low' })],
             ['llm default', () => P.llm({ mode: 'default' })],
             ['bench8 low', () => P.bench8({ mode: 'low', count: 8 })],
+            ['v1.2 探针（agents/tools/CUA/account）', () => P.v12()],
           ];
           return h('div', { className: 'nc-probe-root', style: { height: '100%', overflow: 'auto', padding: 20, background: '#16161d', color: '#e6e6ee', fontFamily: 'Consolas, monospace' } },
             h('h2', { style: { margin: '0 0 6px' } }, 'NC Probe（T00 真机探针）'),
@@ -271,6 +346,13 @@ window.__ModuleLoader__.load({
 
         window.__NC_PROBE__ = Object.assign({ last: null, ctx, panelId: PANEL_ID }, P);
         pushLog('ready', { panelId: PANEL_ID });
+
+        /* 启动后自动跑一次 v1.2 探针，结果 POST 到宿主 ~/.dsh/nightcord-at-25/v12-probe.json */
+        setTimeout(() => {
+          try {
+            Promise.resolve(v12()).then((r) => { window.__NC_PROBE__ && (window.__NC_PROBE__.v12Last = r); pushLog('v12:done', { ok: !!(r && r.host) }); }).catch(() => {});
+          } catch (error) { /* ignore */ }
+        }, 2500);
 
         return () => {
           try { if (typeof disposeSlot === 'function') disposeSlot(); } catch { /* ignore */ }

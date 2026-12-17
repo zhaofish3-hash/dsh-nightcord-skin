@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 /* nc-probe 宿主半（T00 真机探针，开发用，不进发布物）。
  * 只做四件事：注册探针路由、SSE 转发、模型调用探针、延迟基准。
  * 所有路由默认鉴权（required），不设 anonymous。 */
@@ -12,6 +16,14 @@ export const inject = ['webServer', 'llm'];
 export function apply(ctx) {
   const disposers = [];
   const hub = createHub();
+  const injected = { agents: null, tools: null, computerUse: null, cua: null, knowledge: null, subagent: null };
+  for (const name of Object.keys(injected)) {
+    try {
+      if (typeof ctx.inject === 'function') {
+        ctx.inject([name], (scope) => { injected[name] = scope[name] || true; });
+      }
+    } catch { /* ignore */ }
+  }
 
   const reg = (route) => {
     try {
@@ -69,6 +81,137 @@ export function apply(ctx) {
       const body = await readJson(req);
       const result = await probeBench(ctx, body || {});
       json(res, 200, result);
+    },
+  });
+
+  /* ---------- v1.2 探针：白Miku agent / 工具 / CUA / 知识库 可用性 ---------- */
+
+  const resultFile = () => {
+    const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh');
+    return path.join(home, 'nightcord-at-25', 'v12-probe.json');
+  };
+
+  reg({
+    kind: 'exact', path: ROUTE + '/v12',
+    handler: async (req, res) => {
+      const names = [
+        'agents', 'agentLoop', 'agent-loop', 'agentDefaultModel', 'tools', 'toolRegistry', 'tool-registry',
+        'computerUse', 'computer-use', 'cua', 'subagent', 'knowledge', 'sessionData', 'sessions',
+        'sessionStore', 'storage', 'settings', 'userApproval', 'approval', 'permissionPresets',
+        'skills', 'skill', 'mcpManager', 'persona', 'personas', 'llm', 'webServer',
+      ];
+      const services = {};
+      for (const name of names) {
+        let v;
+        try { v = typeof ctx.get === 'function' ? ctx.get(name) : undefined; } catch (e) { v = undefined; }
+        if (v === undefined || v === null) { services[name] = { present: false }; continue; }
+        const info = { present: true, type: typeof v };
+        if (typeof v === 'object' || typeof v === 'function') {
+          try { info.keys = Object.keys(v).slice(0, 40); } catch { info.keys = null; }
+          const fns = [];
+          for (const k of info.keys || []) {
+            try { if (typeof v[k] === 'function') fns.push(k); } catch { /* ignore */ }
+          }
+          info.functions = fns.slice(0, 40);
+        }
+        services[name] = info;
+      }
+      let ctxKeys = null;
+      try { ctxKeys = Object.keys(ctx).slice(0, 80); } catch { ctxKeys = null; }
+      const injectedInfo = {};
+      for (const [k, v] of Object.entries(injected)) {
+        injectedInfo[k] = v ? { ok: true, keys: v && typeof v === 'object' ? Object.keys(v).slice(0, 40) : null } : { ok: false };
+      }
+      json(res, 200, {
+        plugin: 'nc-probe', v12: true, node: process.version, pid: process.pid,
+        model: resolveRoute(ctx),
+        ctxGetType: typeof ctx.get,
+        ctxKeys,
+        services,
+        injected: injectedInfo,
+      });
+    },
+  });
+
+  reg({
+    kind: 'exact', path: ROUTE + '/v12-agent',
+    handler: async (req, res) => {
+      const body = (await readJson(req)) || {};
+      const agents = safeGet(ctx, 'agents');
+      const out = { ok: false, agentsPresent: !!agents };
+      if (!agents || typeof agents.create !== 'function') {
+        out.error = 'agents.create 不可用';
+        return json(res, 200, out);
+      }
+      const route = resolveRoute(ctx) || {};
+      const provider = body.provider || route.provider;
+      const model = body.model || route.model;
+      const sessionId = body.sessionId || ('nc-probe-miku-' + Date.now());
+      let listBefore = null;
+      let listAfter = null;
+      try {
+        if (typeof agents.list === 'function') {
+          const l = await Promise.resolve(agents.list());
+          listBefore = Array.isArray(l) ? l.length : (l && typeof l === 'object' ? Object.keys(l).length : null);
+        }
+      } catch { /* ignore */ }
+      let handle = null;
+      try {
+        handle = await agents.create({
+          sessionId,
+          agentOptions: { provider, model },
+        });
+        out.created = true;
+        out.sessionId = sessionId;
+        out.handleKeys = handle && typeof handle === 'object' ? Object.keys(handle).slice(0, 40) : null;
+        const agent = handle && handle.agent;
+        out.agentKeys = agent && typeof agent === 'object' ? Object.keys(agent).slice(0, 40) : null;
+        out.agentFns = agent ? ['followup', 'steer', 'inject', 'cancel', 'whenIdle'].filter((k) => typeof agent[k] === 'function') : [];
+        out.agentModel = agent && agent.model && typeof agent.model.current === 'function'
+          ? (() => { try { return agent.model.current(); } catch { return null; } })()
+          : null;
+        try {
+          if (typeof agents.list === 'function') {
+            const l = await Promise.resolve(agents.list());
+            listAfter = Array.isArray(l) ? l.length : (l && typeof l === 'object' ? Object.keys(l).length : null);
+          }
+        } catch { /* ignore */ }
+        out.listBefore = listBefore;
+        out.listAfter = listAfter;
+        out.ok = true;
+      } catch (error) {
+        out.error = String(error && (error.stack || error.message) || error);
+      } finally {
+        if (handle && typeof handle.dispose === 'function') {
+          try { await handle.dispose(); out.disposed = true; } catch (error) { out.disposeError = String(error && (error.message || error)); }
+        }
+      }
+      json(res, 200, out);
+    },
+  });
+
+  reg({
+    kind: 'exact', path: ROUTE + '/v12-result',
+    handler: async (req, res) => {
+      const method = String(req.method || 'GET').toUpperCase();
+      if (method === 'POST') {
+        const body = await readJson(req);
+        try {
+          fs.mkdirSync(path.dirname(resultFile()), { recursive: true });
+          fs.writeFileSync(resultFile(), JSON.stringify(body || {}, null, 2), 'utf8');
+          json(res, 200, { ok: true, file: resultFile() });
+        } catch (error) {
+          json(res, 500, { ok: false, error: String(error && error.message || error) });
+        }
+        return;
+      }
+      try {
+        const raw = fs.readFileSync(resultFile(), 'utf8');
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(raw);
+      } catch {
+        json(res, 404, { ok: false, error: 'no result yet' });
+      }
     },
   });
 

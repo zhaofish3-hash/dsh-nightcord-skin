@@ -46,3 +46,14 @@ pwsh -File tools/probe_uninstall.ps1
 - 插件页没有 `nc-probe`：确认已重启 DSH、`~/.dsh/profiles/desktop/node_modules/nc-probe` junction 存在、`package.json` 的 `dsh.profile.bundles` 含 `nc-probe`。
 - Console 没有 `__NC_PROBE__`：插件未激活（看插件页该行报错，或 DevTools Console 的加载错误）。
 - `enter()` 抛 `layout.selectPanel: main panel "nightcord-probe" is not registered`：面板注册失败，看 Console 里 `[nc-probe] slot:error`。
+
+## v1.2 探针（白Miku agent / 工具 / CUA / 账号资料）
+
+DSH 启动后约 2.5 s 自动执行一次，结果 POST 到宿主文件 `~/.dsh/nightcord-at-25/v12-probe.json`（也可 `GET /nc-probe/v12-result` 读回）。
+
+| 命令 | 作用 |
+|---|---|
+| `await __NC_PROBE__.v12()` | 跑全套探针并重新写结果文件：宿主服务可用性（`agents` / `agentLoop` / `tools` / `computerUse` / `cua` / `knowledge` / `subagent` … 的 `ctx.get` 形态与 `ctx.inject` 是否回调）、默认模型路由、尝试 `agents.create`（`nc-probe-miku-<ts>`，只建后立即 `dispose()`，不上屏不调用模型）并报告 handle/agent 形状、客户端 `remote.account.getProfile(meta)` 真实返回与 `watch()` 形态 |
+| `await __NC_PROBE__.v12({ createAgent: false })` | 同上但跳过 `agents.create`（只读探测） |
+
+宿主路由：`GET /nc-probe/v12`（服务可用性）、`POST /nc-probe/v12-agent`（agents.create + dispose 探测）、`GET|POST /nc-probe/v12-result`（结果文件读写）。
