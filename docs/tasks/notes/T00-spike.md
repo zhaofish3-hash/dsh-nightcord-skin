@@ -228,23 +228,31 @@ for await (const chunk of ctx.llm.stream(opts)) {
 
 ---
 
-## §B 真机验证清单（待用户执行并回填）
+## §B 真机验证清单（用探针 `nc-probe` 执行并回填）
 
-> 执行前：确认本机 DSH 为 0.3.0-rc.2、当前工作区插件已装入桌面 profile 并启用（T13 有安装说明）。每项把结果（数值/文字/截图路径）填在「回填」后面即可。
+**准备（一次性）**
+1. 在仓库根执行：`pwsh -File tools/probe_install.ps1`（备份 `~/.dsh/profiles/desktop/package.json` 为 `package.json.bak-nightcord-probe`，追加 `nc-probe` 依赖 / bundles 条目 / `node_modules/nc-probe` junction；不动现有皮肤插件链接）。
+2. **完全退出并重开 DSH**（或菜单里的「重启应用与 Host」）；设置 → 插件 确认 `nc-probe` 在列表且已启用。
+3. 在 DSH 主窗口按 **F12** 打开独立 DevTools 窗口 → 切到 **Console**。下面所有 `__NC_PROBE__.*` 命令都在这个 Console 里执行（探针源码见 `tools/probe-plugin/`，说明见其 README）。
+4. 测完执行 `pwsh -File tools/probe_uninstall.ps1` 还原，再重开 DSH。
 
-- [ ] **B1 环境**：DSH 版本、插件版本、打开 DevTools console 是否可用。
-      回填：
-- [ ] **B2 触发时序（R1）**：新建会话选"聊天模式"、**先不发消息**时，在 console 查 `ctx.sessions` 不可直接用的话，临时在 `trigger.js` 加一行 `console.log` 输出 `currentSessionId()` / `currentPreset()` / `row.retainedBy` / `row.projectionValues`；记录刚创建时与发首条消息后各一次。
-      回填：
-- [ ] **B3 空白会话复用**：连续新建两个 chat 会话（都不发消息）记录两次 sessionId；各发一条后再记录；关闭重开一个 chat 会话看是否复用。
-      回填：
-- [ ] **B4 面板**：chat 会话是否自动进入夜聊页；`ctx.layout.selectPanel('nightcord')` 是否生效；切到 standard 是否回原生页；刷新后是否恢复；console 有无报错。
-      回填：
-- [ ] **B5 路由与 SSE**：页面 console 执行 `await fetch(new URL('nightcord-at-25/config', document.baseURI)).then(r => r.json())` 应得 `{"enabled":true}`；再读 `/events?sessionId=test` 流，确认 `event: hello` 立即到达、`ping` 约每 15 s 一条、期间页面不卡。
-      回填：
-- [ ] **B6 模型调用**：发一条消息，记录 provider / model / reasoningEffort、chunk 序列样例、usage 数值（input/output/cacheRead/…）、首 token 延迟与总耗时（ms）。
-      回填：
-- [ ] **B7 reasoning 对比**：压低 reasoning（efforts[0]）与默认各发一条，记录耗时差；确认 `finish.reason.kind === 'stop'`（40 字未被 maxTokens 160 截断）。
-      回填：
-- [ ] **B8 延迟表**：完整一轮（2 轮 8 次调用）每次耗时，判断总时长是否落在 10–30 s。
-      回填：
+- [ ] **B1 环境**：执行 `await __NC_PROBE__.env()`。
+      回填（userAgent / version / has / dump 摘要）：
+- [ ] **B2 触发时序（R1）**：新建会话选"聊天模式"、**先不发消息** → 执行 `__NC_PROBE__.dump()`；发一句"你好"后再 `__NC_PROBE__.dump()`；同时看 Console 里 `[nc-probe] sessions` 日志（preset 首次出现的时间点）。
+      回填（两次 dump 的 currentSessionId / currentPreset / retainedBy.mainView / projectionValues.agentPreset + 日志片段）：
+- [ ] **B3 空白会话复用**：连续新建两个 chat 会话（都不发消息），各 `dump()` 一次；各发一条后再 dump；关掉重开其中一个再 dump。
+      回填（各次 currentSessionId）：
+- [ ] **B4 面板**：`__NC_PROBE__.enter()` → 是否出现深色探针页（标题 NC Probe + 一排按钮）；`__NC_PROBE__.exit()` → 是否回到会话页；切到 standard 会话看 `__NC_PROBE__.dump().activePanelId`；按 F5 / 菜单「刷新页面」后看状态。
+      回填（结果 + Console 有无 `[nc-probe] slot:error` 等报错）：
+- [ ] **B5 路由与 SSE**：`await __NC_PROBE__.testConfig()` 应返回 `{ok:true,status:200,data:{enabled:true}}`；`await __NC_PROBE__.testSse({ ping: true })`（约 15 s 返回，`marks` 含 status / headersAtMs / helloMs / lineMs / pingMs，`events` 为到达顺序）。
+      回填（marks 与 events 顺序）：
+- [ ] **B6 模型调用**：`await __NC_PROBE__.llm({ mode: 'low' })`。
+      回填（provider / model / reasoningEffort / efforts / defaultEffort / ttftMs / totalMs / finish / text / textLength / usage / chunkTypes / errors）：
+- [ ] **B7 reasoning 对比**：`await __NC_PROBE__.llm({ mode: 'default' })` 再跑一次。
+      回填（同 B6 字段，对比 totalMs 与 finish.kind 是否 `stop`、textLength 是否 ≤40）：
+- [ ] **B8 延迟表**：`await __NC_PROBE__.bench8({ mode: 'low', count: 8 })`。
+      回填（totalMs 与 rows 每次 ttftMs / totalMs / finishKind / usage）：
+
+## 回填汇总（用户填写）
+
+（把 B1–B8 的原始输出或摘要贴在这里即可）

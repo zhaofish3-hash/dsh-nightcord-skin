@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "NC Probe (Nightcord probe)",
+    "description": "Dev-only live probe for Nightcord 1.1.0: panel registration, session/preset timing, desktop SSE forwarding and model calls. Uninstall after testing."
+  }
+}

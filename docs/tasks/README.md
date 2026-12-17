@@ -12,6 +12,7 @@
 - **桌宠**：保持 D1——本期只留 `#nc-pet-slot` 稳定挂载点与 `petLines` 字段；白ミク桌宠后续将嵌入本插件，嵌入契约与前端渲染由后续单独会话定，本期不写契约、不做嵌入。
 - **测试文件**：各实现任务把用例写进自己的 `tools/test_nightcord_<模块>.mjs`（见 §3.2），互不改同一文件；T12 再汇总为 `tools/test_nightcord_host.mjs` 与 `tools/test_nightcord_client.mjs` 并接入门禁命令。
 - **人格卡母本**：`C:/Users/Lenovo/WorkBuddy/2026-12-16-22-25-07/25ji_角色卡_01..05.md`（已确认在位；01–04 提炼，05 白ミク不进本插件）。
+- **T00 真机探针**：`tools/probe-plugin/`（包名 `nc-probe`，开发用、不进发布物）+ `tools/probe_install.ps1` / `tools/probe_uninstall.ps1`；用法见 `tools/probe-plugin/README.md` 与 `notes/T00-spike.md` §B。
 
 ---
 
@@ -19,9 +20,9 @@
 
 | ID | 任务 | 阶段 | 依赖 | 预估 | 状态 |
 |---|---|---|---|---|---|
-| [T00](T00-m0-spike.md) | M0 技术验证 spike（触发/面板/SSE/模型/延迟） | M0 | — | 1 d | ⬜ 待开始 |
-| [T01](T01-host-store.md) | 宿主存储模块 `store.js` | M2 | — | 0.4 d | ⬜ 待开始 |
-| [T02](T02-character-cards.md) | 4 张精简人格卡 + 房间规则 + 说法池 `cards.js` | M2 | — | 0.5 d | ⬜ 待开始 |
+| [T00](T00-m0-spike.md) | M0 技术验证 spike（触发/面板/SSE/模型/延迟） | M0 | — | 1 d | 🟡 源码核对完成，真机清单待用户（见 `notes/T00-spike.md` §B） |
+| [T01](T01-host-store.md) | 宿主存储模块 `store.js` | M2 | — | 0.4 d | ✅ 2026-12-17 |
+| [T02](T02-character-cards.md) | 4 张精简人格卡 + 房间规则 + 说法池 `cards.js` | M2 | — | 0.5 d | ✅ 2026-12-17 |
 | [T03](T03-prompt-parse.md) | prompt 组装 + 输出解析/截断 `prompt.js` | M2 | T02 | 0.4 d | ⬜ 待开始 |
 | [T04](T04-orchestrator.md) | 严格串行编排器 `orchestrator.js` | M2 | T01, T03 | 0.6 d | ⬜ 待开始 |
 | [T05](T05-host-routes-entry.md) | 宿主入口 `index.js` + 路由 `routes.js` + 模型调用 | M2 | T00, T04 | 0.5 d | ⬜ 待开始 |
@@ -30,7 +31,7 @@
 | [T08](T08-client-store-transport.md) | 客户端数据层 `store-client.js`（SSE/轮询/暂存/清空） | M3 | T05, T06 | 0.4 d | ⬜ 待开始 |
 | [T09](T09-page-style-assets.md) | 页面样式与资产（CSS 隔离/头像/字体/≤300 KB） | M1 | T07 | 0.5 d | ⬜ 待开始 |
 | [T10](T10-settings-locale.md) | 插件设置 `nightcordChat` 与 locale 文案 | M3 | T06 | 0.25 d | ⬜ 待开始 |
-| [T11](T11-build-pipeline.md) | 构建脚本改造（多文件拼接/资产内联/体积校验） | M1 | — | 0.4 d | ⬜ 待开始 |
+| [T11](T11-build-pipeline.md) | 构建脚本改造（多文件拼接/资产内联/体积校验） | M1 | — | 0.4 d | ✅ 2026-12-17 |
 | [T12](T12-tests-unit.md) | 自动化测试（宿主 + 客户端逻辑 + 回归） | M2/M3 | T01–T05 | 0.6 d | ⬜ 待开始 |
 | [T13](T13-live-acceptance.md) | 真机验收与降级验证 | M3 | T00, T05–T11 | 0.5 d | ⬜ 待开始 |
 | [T14](T14-release-1.1.0.md) | 文档与发布 1.1.0 | M4 | T12, T13 | 0.5 d | ⬜ 待开始 |
