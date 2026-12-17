@@ -56,4 +56,4 @@
   - 修复（P2b）：`cards.js` 新增 `MEMBER_HANDLES` / `MEMBER_HANDLES_HEADER`，`systemPrefix(id)` 在房间规则后追加「## 成员网名（彼此都知道，听到网名要认得出是谁，不要说不认识）」（K / 雪 / enana / Amia），4 人共享、逐字节稳定；同步 README §3.6 契约、feasibility §4、单测（每个前缀都含 4 个网名）。
 - **「えななん」→「enana」**：中文语境统一写作 `enana`（规则第 4 条、4 张卡的昵称/网名；拉丁写法一眼能看出是绘名 ena）；「台词示例」里的日文原句保留（逐字引用原卡）；单测改为断言卡内「说话方式/相处」段零假名。
 
-P2b 门禁：host **93/93**、其余同 §2；zip 重打包：4,641.1 KB / 59 条目，SHA256 `5aa98e6075b8b2bb95faa9a736f90746a561c87ebece86517613286e2da9d4ba`。
+P2b 门禁：host **93/93**、其余同 §2；zip 重打包：4,641.1 KB / 59 条目，SHA256 `ecc0a0ca8acbfebb8e4079c5dd857d33598237ee0abf4f156abbe6d4b83f7b86`。
