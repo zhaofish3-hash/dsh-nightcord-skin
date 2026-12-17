@@ -1,265 +1,164 @@
-# Git Push 指南
+# Git Push 指南（v1.2.0 当前口径）
 
-> 适用仓库：`dsh-nightcord-skin`（DSH 皮肤《25时·Nightcord见》）
-> 文档状态：随仓库维护 · 最后更新 2026-12-02
-
-本文说明：如何把本仓库推到远端（GitHub / Gitee 等）、推哪些内容、哪些东西**不推**，
-以及两个版本（v0.4.0 分发版 / v0.5.0 本地自用版）的分工。
+> 仓库：`D:/remove/dsh-nightcord-skin` · 远端 `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`
+> 最后更新：2026-12-18 · 适用版本：`1.2.0`（白初音独立 Agent + 夜聊室增强，开发在 `feat/1.1.0-nightcord` 分支）
 
 ---
 
-## 0. 先看结论（TL;DR）
+## 0. 当前仓库状态（推之前先看）
 
-| 项 | 结论 |
+| 项 | 现状 |
 |---|---|
-| 当前远程 | `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`（公开） |
-| 远端内容 | 只有 `main` 一条线性历史，起点是**脱敏快照**；本地开发史不在远端 |
-| 分支布局 | `main` = **v0.4.0 公开版**（13 文件，纯 CSS）；`v0.5.0` = 自用版（15 文件，含 hooks + 自签 provenance） |
-| 本地分支 | `main`（完整开发史，**不推**）/ `public`（对外快照，最新一条已在远端） |
-| 标签 | 本地 `p0-v0.1.0` / `p2-v0.2.0` / `p4-v0.4.0` / `p9-v0.5.0` —— **不推**（指向的旧提交里带真实截图） |
-| 分发包 | `dist/nightcord-at-25-v0.4.0.zip`（13 文件，纯 CSS，无 hooks，含 LICENSE/NOTICE） |
-| 本地自用 | `dist/nightcord-at-25-v0.5.0.zip`（15 文件，含受信 hooks.mjs） |
-| **不推的东西** | `dist/`、`shots/`（整目录，截图含真实会话标题与工作区名）、`refs/`、`docs/research-prompts.md` |
-| 推之前必跑 | `python tools/release.py check`（31 项完整性巡检） |
+| 当前分支 | `feat/1.1.0-nightcord`（HEAD = 最新提交） |
+| 远端 `origin/main` | `c51c593 docs: 记录插件已发布到 npm` |
+| 本分支与 `origin/main` 关系 | **严格领先 63 个提交**（merge-base = `origin/main` 尖端）→ 可直接 fast-forward 推 `main`，也可先推特性分支开 PR |
+| 远端特性分支 | 尚无 `origin/feat/1.1.0-nightcord` |
+| 本地其他分支 | `main`（落后 `origin/main` 6 个提交，勿直接推）、`dev`（`7f97fbe` v1.0.1）、`release/1.0.2-0.3-compat` |
+| 提交作者 | 已配置 `zhaofish3-hash <252742527+zhaofish3-hash@users.noreply.github.com>` |
+| 凭据 | Windows 凭据管理器里的 `git:https://zhaofish3-hash@github.com`（HTTPS） |
+| 版本号 | `plugin/package.json` 仍是 `1.1.0`；CHANGELOG 顶部为 `## 1.2.0-dev（进行中）`——**发布前先按 `docs/npm-publish.md` §1 升到 1.2.0** |
+
+> 旧版 `docs/git-push.md` 里「只推 public 快照、本地 main 不推」是 v0.4/v0.5 纯皮肤时代的口径；现在 `origin/main` 已包含插件包（`plugin/`），仓库就是完整源码库。`tools/publish_public.ps1`（脱敏快照脚本）只在需要把工作区快照追加到 `origin/main` 时用，日常开发直接推分支即可。
 
 ---
 
-## 1. 推之前：为什么先跑巡检
-
-本仓库有一条硬约束：**`skin/skin.css` 是生成物**，由 `tools/gen_skin_css.py` 从
-`docs/token-map.json` 生成，**禁止手改**。而 `skin/hooks.mjs` 与
-`skin/dsh-market.provenance.json` 是成对的——改了 hooks 或 manifest 却没重签
-provenance，宿主要判 tampered 并拒绝执行 hooks。
-
-所以推送前的检查不是形式：
+## 1. 推之前必跑（全绿再推）
 
 ```bash
-cd <repo>
+cd D:/remove/dsh-nightcord-skin
 
-# 1) 完整性巡检（31 项：静态契约 / 清单 / manifest / 资产 / 预览 / 凭据 /
-#    部署一致 / 文档数字 / git 干净）
-python tools/release.py check
-
-# 2) 若改过 skin.json / hooks.mjs / patches.css —— 必须重签 provenance
-python tools/sign_provenance.py
-
-# 3) 再跑一次巡检确认全绿
-python tools/release.py check
+python tools/build_plugin.py --strict          # 重建 plugin/client.js（改了 client 源必须跑）
+python tools/build_plugin.py --check           # 必须 [OK] client.js 最新
+python tools/check_skin.py --skin skin         # [PASS] 契约校验通过
+python tools/test_skin.py                      # 41 通过 / 0 失败
+node --test tools/test_plugin_runtime.mjs      # 6 / 6
+node --test tools/test_nightcord_host.mjs      # 189 / 189
+node --test tools/test_nightcord_client.mjs    # 90 / 90
+node tools/verify_pet_bundle.mjs               # 桌宠 bundle 校验通过
+python tools/pack_plugin.py                    # 打包 dist/nightcord-at-25-plugin-v<version>.zip（记下 SHA256）
 ```
 
-`check` 失败时**先修再推**，不要绕过。
+> **CRLF 坑**：`build_plugin.py --check` 按字节比对 `client.js`。用 Python 写源码时务必 `open(..., 'w', encoding='utf-8', newline='\n')` 保持 LF，否则会报「client.js 与源不一致」。
+> **版本号**：`PLUGIN_VERSION` 由 `build_plugin.py` 从 `plugin/package.json` 注入 `client.js`；升版本后必须重跑 `build_plugin.py`（不带 `--check`）再提交。
 
 ---
 
-## 2. 远程与身份
-
-### 2.1 远端现状
-
-公开仓库已建好并已推送首条脱敏快照：
-
-- 地址：`https://github.com/zhaofish3-hash/dsh-nightcord-skin`
-- 可见性：Public
-- 远端 `main`：一条线性历史，起点是「脱敏快照」提交，不含本地开发史与旧截图
-
-### 2.2 remote 已配置
+## 2. 提交与检查（工作区）
 
 ```bash
-git remote -v
-# origin  https://github.com/zhaofish3-hash/dsh-nightcord-skin.git (fetch)
-# origin  https://github.com/zhaofish3-hash/dsh-nightcord-skin.git (push)
+git status                         # 确认只有预期改动；dist/ shots/ refs/ node_modules 被 .gitignore 忽略
+git diff --stat
+git add -A
+git commit -m "release(plugin): v1.2.0 ..."
 ```
 
-换机器时补一次：`git remote add origin https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`，
-凭据走 Windows 凭据管理器里已有的 `git:https://zhaofish3-hash@github.com`。
-
-### 2.3 提交作者
-
-本地仓库配置仍是占位值（`Python Learner / python.learner@example.com`），
-但**公开快照的提交作者显式写死为** `zhaofish3-hash <252742527+zhaofish3-hash@users.noreply.github.com>`，
-由 `tools/publish_public.ps1` 注入，不依赖本地 `git config`。
+**永远不进仓库**（`.gitignore` 已拦，仍建议肉眼确认）：
+- `dist/`（打包产物）、`shots/`（含真实会话标题的截图）、`refs/`（内部分析）、`docs/research-prompts.md`、`tools/_*.py`、`plugin/node_modules`（桌宠重打包时的 junction，用完要删）、`~/.dsh/` 下的任何运行数据。
 
 ---
 
-## 3. 推送
+## 3. 推送（二选一）
 
-### 3.1 为什么本地 main 不推
-
-本地 `main` 有完整开发史，早期提交里存的是**带真实会话标题的验收截图**和本机绝对路径。
-这些内容进了远端就撤不回来（fork、缓存、Event API 都会留副本），所以远端只收**当前工作区的脱敏快照**。
-
-### 3.2 发布一条新快照
-
-```powershell
-cd <repo>
-
-# 1) 先看清楚要发布什么（被忽略的 dist/ shots/ refs/ 不会进快照）
-git status
-
-# 2) 巡检
-python tools/release.py check
-
-# 3) 预演：只建提交不推
-pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明" -DryRun
-
-# 4) 正式推
-pwsh -File tools/publish_public.ps1 -Message "docs: 更新说明"
-```
-
-脚本做的事：`git add -A` → 取当前索引成树 → 以 `public` 为父建提交 →
-推 `public:refs/heads/main` → 更新本地 `public` 分支。
-另外它会**拦下** `shots/`、`dist/`、`refs/`、`docs/research-prompts.md` —— 出现即报错退出。
-
-### 3.3 标签与历史
+### 方式 A（推荐）：先推特性分支，再合并 main
 
 ```bash
-# 不要推：这些标签指向的旧提交里带真实截图
-# git push origin --tags
+git push -u origin feat/1.1.0-nightcord
+# 到 GitHub 开 PR（base: main ← compare: feat/1.1.0-nightcord），检查 Files changed 后 Merge
 ```
 
-远端只保留线性快照历史。要用某个阶段的代码，从本地标签 checkout，
-或本地跑 `python tools/release.py pack --ref p4-v0.4.0-sanitized` 重新出包。
-
-> **0.4.1 起（旧 ref 卫生）**：`release.py pack --ref` 会断言包内 `preview/*.jpg`
-> 与当前工作区的脱敏基线逐字节一致；不一致直接拒绝打包（旧标签 `p4-v0.4.0` 的
-> 预览图带真实会话标题，从它打不出来包了）。标签保留只为本地复现，**永远不推**。
-
----
-
-## 4. 两个版本的分工（重要）
-
-| | **v0.4.0（分发版）** | **v0.5.0（本地自用版）** |
-|---|---|---|
-| 标签 | `p4-v0.4.0-sanitized`（= `p4-v0.4.0` 树 + 脱敏预览） | `p9-v0.5.0`（= commit `a855c30`） |
-| 文件数 | **13** | **15** |
-| 组成 | skin.json / skin.css / patches.css / README×2 / assets×2 / preview×4 | 上述 + `hooks.mjs` + `dsh-market.provenance.json` |
-| 主题切换 | 跟随宿主外观设置（无按钮） | **三色点一键切换暗/亮** |
-| JS | 无（纯 CSS） | 一份受信 `hooks.mjs` |
-| provenance | 无 | 自签（见下方风险） |
-| 适合 | **对外分发 / 分享给他人** | **本机自用** |
-| 包 | `dist/nightcord-at-25-v0.4.0.zip` | `dist/nightcord-at-25-v0.5.0.zip` |
-
-### 为什么 v0.4.0 更适合对外分发
-
-v0.5.0 的 `skin/dsh-market.provenance.json` 是**本项目自签**的可执行身份锁——
-它绕过的是宿主对「用户目录皮肤执行 hooks」的信任门禁（没有它，宿主返回
-HTTP 403 `hooks-require-review`）。
-
-- **本机自用**：自签没问题，NOTICE 里已如实登记「自签、非市场来源」。
-- **对外分发**：一份「未经官方市场审查却自称可执行」的凭证随包走，容易让人误以为
-  它经过了官方审查。要分发给别人，应走官方创意工坊/市场流程，由**市场方**铸造
-  provenance，而不是分发自签版本。
-
-所以：**对外发布用 v0.4.0；本机留着 v0.5.0**。
-
-### 重新打包 v0.4.0（从 git 复现）
+合并后同步本地：
 
 ```bash
-cd <repo>
-
-# 从标签打包（不改动工作区、不改动当前已安装版本）
-python tools/release.py pack --ref p4-v0.4.0-sanitized
-
-# 校验：字节可复现（重打两次 SHA256 相同）
-python tools/release.py pack --ref p4-v0.4.0-sanitized
+git checkout main
+git fetch origin
+git pull --ff-only origin main
 ```
 
-产物固定时间戳 → 同样的 tree 永远打出同样的字节。
+### 方式 B：直接推 main（fast-forward）
 
----
-
-## 5. 分发包与安装
-
-### 5.1 DSH 的皮肤安装形态
-
-DSH 的社区皮肤**不是插件、不是安装包**，就是一个普通目录：
-
-```
-%USERPROFILE%\.dsh\skins\<skin-id>\
-```
-
-把 `nightcord-at-25-v0.4.0.zip` 解压，把里面的 `nightcord-at-25/` 整个目录放进
-`~/.dsh/skins/` 即可。**无需重启 DSH**，重开卡片或刷新页面即被 skin-center 收录。
-
-### 5.2 用本项目的工具安装
+因为 `feat/1.1.0-nightcord` 是 `origin/main` 的直接后代，可一条命令 fast-forward：
 
 ```bash
-# 安装（自动备份旧版 → 原子落位）
-python tools/release.py install --zip dist/nightcord-at-25-v0.4.0.zip
-
-# 安装后校验：逐字节 + catalog 收录 + active 指向
-DSH_GUI_URL=http://127.0.0.1:<port> python tools/release.py verify
+git push origin HEAD:main
+# 或先快进本地 main 再推：
+git checkout main && git merge --ff-only feat/1.1.0-nightcord && git push origin main
 ```
 
-> `DSH_GUI_URL` 的端口每次 DSH 启动都会变。**不要硬编码**，用探测脚本拿：
-> ```powershell
-> $ports = Get-NetTCPConnection -LocalAddress 127.0.0.1 -State Listen |
->          Select-Object -ExpandProperty LocalPort -Unique
-> foreach ($p in $ports) {
->   try { $r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$p/api/skin-center/v2/active" -TimeoutSec 2
->         if ($r.StatusCode -eq 200) { "FOUND http://127.0.0.1:$p" } } catch {}
-> }
-> ```
+### 打标签（发布 npm 版本后）
 
----
-
-## 6. 推送前自检清单
-
-```
-□ python tools/release.py check           → 31/31 PASS
-□ git status                              → 知道这次要发布哪些文件
-□ 确认 shots/ dist/ refs/ research-prompts 不在索引里（publish_public.ps1 会兜底拦）
-□ 新预览图里没有真实会话标题 / 工作区名 / 用户名（肉眼过一遍 4 张）
-□ 若改过 hooks/manifest/patches：已跑 sign_provenance.py
-□ pwsh -File tools/publish_public.ps1 -Message "..." -DryRun  → 看文件数对不对
-```
-
-
----
-
-## 7. 常见问题
-
-**Q：推上去的仓库里有 `skin/hooks.mjs` 和 `skin/dsh-market.provenance.json`，有问题吗？**
-仓库是**源码库**，包含全部工作成果是正常的，对外分发才需要用 v0.4.0 包。
-但请注意：仓库里的 provenance 是自签的，NOTICE 已如实登记。
-
-**Q：能只推 v0.4.0 的历史吗？**
-不建议改写历史。`p4-v0.4.0` 标签已经指到那个提交，别人可以从标签 checkout 出纯 CSS 版本：
 ```bash
-git checkout p4-v0.4.0
+git tag -a plugin-v1.2.0 -m "plugin v1.2.0：白初音独立 Agent + 夜聊室增强"
+git push origin plugin-v1.2.0
 ```
 
-**Q：push 被拒绝（non-fast-forward）？**
-说明远端有你没有的提交。先 `git fetch origin` 看差异，确认不是别人推的再决定：
+> 历史标签 `v0.4.x / v0.5.x / p4-*` 属于纯皮肤时代，**不要** `git push --tags`（会连旧标签一起推）。
+
+### 验证推送结果
+
 ```bash
 git fetch origin
-git log --oneline origin/main..main   # 我有而远端没有的
-git log --oneline main..origin/main   # 远端有而我没有的
+git log --oneline origin/main -5
+git status -sb                     # 应显示与 origin/main 同步（或分支已 upstream）
 ```
-
-**Q：换机器后如何恢复？**
-```bash
-git clone <repo-url>
-cd dsh-nightcord-skin
-python tools/release.py check
-python tools/release.py install
-```
-注意 `core.autocrlf=true` 的 Windows：仓库已用 `.gitattributes`（`eol=lf`）钉住，
-否则 `gen_skin_css.py --check` 的字节校验会因 CRLF 失效。
-
-**Q：能删掉远端上的某个提交吗？**
-不建议。若确需重写历史，`git push --force-with-lease`（比 `--force` 安全），
-但**只在确认无人协作**时使用。
 
 ---
 
-## 8. 相关文件
+## 4. 本次待推送内容概览（1.2.0-dev，63 个提交）
 
-| 文件 | 作用 |
+主要功能提交（由旧到新）：
+
+| 提交 | 内容 |
 |---|---|
-| `HANDOFF.md` | 全量项目交接（环境 / 机制 / 冻结口径 / 验收 / 风险） |
-| `PROGRESS.md` | 阶段流水与验收结论 |
-| `docs/design-facts.md` | 唯一事实源（每个数值的依据与证据） |
-| `docs/token-map.json` | 机器源（139 token × 明暗双值） |
-| `tools/release.py` | 巡检 / 打包 / 安装 / 校验 |
-| `tools/sign_provenance.py` | provenance 重签（改 hooks 或 manifest 后必跑） |
-| `NOTICE` | 非官方声明与素材归属 |
+| `e38326b` | v1.2 阶段一：四人网名（K/雪/enana/Amia）、侧栏在线开关、用户资料 `setUserProfile` |
+| `25d1e64` | 阶段二：运行时设置 `settings.json` + `/settings` API、桌宠右键菜单 `miku-menu.js` |
+| `935d360` | 阶段三：白Miku 通道 `miku.js` + `/miku/events` `/miku/say`、气泡 `miku-bubble.js` |
+| `6743abf` | 阶段四：白Miku 独立 Agent（`agents.create` + preset + persona + `/miku/say`）、宿主 `/me` |
+| `bfa5eba` | 阶段五：点名白Miku 先插话、公开/私聊可见性边界、页面渲染 `mikuLines` |
+| `751c2bb` | 阶段六：本地记忆自动写入、知识库总结（`miku-summary.js`）、菜单快捷动作接实 |
+| `d4beb83` `f4400cd` | 修复：白Miku 会话头补 `meta.cwd`（历史加载 `session/not-found`）、测试隔离 |
+| `d5bea7e` | 修复：followup 补 `role:'user'`（`DeepSeek Messages transport failed`） |
+| `a4d2a1e` `f70dd3d` | 修复：会话创建/恢复竞争与旧会话校验失败自愈（隔离 `.broken-<ts>`） |
+| `accbe90` `1741b57` | 白Miku 人设按原卡 05 重写 → 五个人设按母本扩写到 2–3k 字 |
+| `37cc8ba` | 危机关怀 `[CARE]` 改为可开关设置 `crisisCare`（默认关） |
+| `f633dd7` | 五张人设边界补回母本「敏感议题…忠实呈现，不加安全提示」 |
+
+新增文件：`plugin/src/host/{settings,miku,miku-agent,miku-memory,miku-summary}.js`、`plugin/src/client/{miku-menu,miku-bubble}.js`、`tools/test_nightcord_{settings,menu,miku_bubble,miku_agent,miku_memory,miku_summary}.mjs`、`docs/v1.2-miku-agent-plan.md`、`docs/tasks/notes/v12-probe-result.md` 等；`tools/probe-plugin/`（nc-probe 探针）也在仓库里，属开发工具（不打包进 npm 包与 zip）。
+
+---
+
+## 5. 推送前自检清单
+
+```
+□ python tools/build_plugin.py --check      → [OK] client.js 最新（版本号与 package.json 一致）
+□ python tools/pack_plugin.py               → dist/nightcord-at-25-plugin-v1.2.0.zip，记下 SHA256
+□ 全部门禁通过（见 §1）
+□ git status                                → 只有预期改动；无 dist/ shots/ refs/ node_modules
+□ CHANGELOG 顶部已从 1.2.0-dev 改为 1.2.0 正式标题（若本次是正式发版）
+□ plugin/package.json version 已升到 1.2.0（若本次要发 npm）
+□ 文档版本号一致：README.md / README.zh.md / plugin/README.md / plugin/docs/DETAIL.md / plugin/locale/*.json
+□ 推送后 git fetch && git log origin/main -3 确认
+```
+
+---
+
+## 6. 常见问题
+
+**Q：push 被拒（non-fast-forward / rejected）？**
+```bash
+git fetch origin
+git log --oneline HEAD..origin/main     # 远端有而我没有的
+git log --oneline origin/main..HEAD     # 我有而远端没有的
+```
+先合并/变基远端提交再推；不要 `--force`。
+
+**Q：能不能强推？**
+只在确认无人协作、且明确要改写历史时用 `git push --force-with-lease`；常规发版用新提交（`git revert` 回滚再推）。
+
+**Q：本地 `main` 显示 behind origin/main 6？**
+本地 `main` 停在 `c88b9f7`，`origin/main` 已前进到 `c51c593`（含 npm 发布相关提交）。不要直接 `git push origin main`（会被拒）；按 §3 方式 A/B 用 `feat/1.1.0-nightcord` 快进或合并。
+
+**Q：探针 nc-probe 要推吗？**
+`tools/probe-plugin/` 是仓库里的开发探针源码（已跟踪），随仓库推送没问题；它不会进 `plugin/` 的 npm 包或 `dist/*.zip`。你本机 profile 里安装的探针用 `pwsh -File tools/probe_uninstall.ps1` 卸载（不涉及仓库）。
+
+**Q：推送后 npm 还没发，用户装到的是什么？**
+npm 上仍是旧版本（当前 latest 为 1.1.0）；`dsh plugin add dsh-skin-nightcord-at-25` 只会拿到 npm 已发布的版本。要让用户拿到 1.2.0，需要按 `docs/npm-publish.md` 执行 `npm publish`。
