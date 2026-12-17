@@ -20,7 +20,7 @@
 `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`，可在侧栏两步确认清空；模型调用不写入 DSH 会话日志（记录里保留 `usage` 与耗时）。
 
 关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，皮肤与 1.0.2 一致。
-除模型调用外不联网、无遥测；页面样式、4 张头像、频道图标与 4 个字体子集全部内联在 `client.js`（新增 216 KB，预算 300 KB）。
+除模型调用外不联网、无遥测；页面样式、4 张头像与频道图标全部内联在 `client.js`（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 角色台词由模型生成，不代表官方设定。
 
 ## 安装
@@ -50,8 +50,8 @@ npm install dsh-skin-nightcord-at-25
 - `:has()` 需要 Chromium 105+。
 - 夜聊室：模型调用绕开 DSH 会话日志（用量/审计/导出不可见）；串行延迟目标 10–30 s；`[CARE]` 为通用建议不含具体热线号码；
   `chat` 会话里侧栏可能显示「未开始/无标题」或空白会话被复用（宿主行为）。
-- 素材（R8）：1.1.0 仅本机自用，`src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪、`page.css` 内嵌其字体子集；
-  公开发布前必须替换为自绘/占位头像与系统字体栈（见 `src/client/assets/README.md`）。
+- 素材（R8）：1.1.0 仅本机自用，`src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已移除，改系统字体栈）；
+  公开发布前必须替换为自绘/占位头像（见 `src/client/assets/README.md`）。
 
 ## 许可
 

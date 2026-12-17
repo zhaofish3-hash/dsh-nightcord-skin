@@ -93,7 +93,7 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
 - **Records stay local**: `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json` (default `~/.dsh/nightcord-at-25/`), clearable from
   the sidebar with a two-step confirm. Calls bypass the DSH session log (usage/audit/export do not see them; each recorded line keeps `usage` and `ms`).
 - **No network beyond the model call**: no telemetry, no remote assets; page CSS, avatars and fonts are inlined into `client.js`
-  (216 KB added, 300 KB budget).
+  (123 KB added, 300 KB budget; no embedded fonts — system font stack).
 - **Crisis care**: if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
   help block (no specific hotline numbers).
 - **Turning it off**: add `config: { nightcordChat: false }` to the `nightcord-at-25` row in `cordis.patch.yml`; with the switch off no
@@ -102,8 +102,8 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
 - **Pet slot**: the page keeps a stable `#nc-pet-slot` mount point and a `petLines` record field (always empty in this release)
   for the upcoming Hatsune Miku pet project.
 - **Asset notice (R8)**: 1.1.0 is for local use only; the four avatars are cropped from official assets embedded in `discord-clone.html`
-  and `page.css` embeds its font subsets. Before any public release they must be replaced with self-drawn/placeholder avatars and a
-  system font stack (see `plugin/src/client/assets/README.md`).
+  (the embedded font subsets were removed in the page rework; a system font stack is used instead). Before any public release they
+  must be replaced with self-drawn/placeholder avatars (see `plugin/src/client/assets/README.md`).
 - **Character lines are model-generated** and do not represent official canon.
 
 ## Install (manual)
@@ -200,6 +200,12 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
   "a screen still lit in the room".
 - Content-layer colours of third-party plugins (file-type icons, avatar identity colours, mermaid, editor
   themes) are outside the skin's scope.
+- **Chat room (1.1.0)**: model calls bypass the DSH session log (usage/audit/export do not see them; records keep `usage` and `ms`);
+  8–12 serial calls per turn with a 10–30 s target latency; in a `chat` session the sidebar may show "not started / untitled" or a
+  reused blank session (host behaviour); the `[CARE]` block is generic advice without specific hotline numbers; `#nc-pet-slot` is empty
+  in this release.
+- **R8 assets**: the 1.1.0 plugin bundle contains cropped official assets (4 avatars) for local use only; the embedded font subsets were
+  removed in the page rework (system font stack). Replace the avatars with self-drawn/placeholder ones before any public release.
 
 ## Assets & credits
 

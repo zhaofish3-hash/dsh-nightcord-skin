@@ -10,6 +10,7 @@
 - **本轮开工**：只做**批次 1**（T01、T02、T07、T11，互不依赖）。T00 的源码核对由主代理完成并写入 `docs/tasks/notes/T00-spike.md`，**真机验证清单**交用户执行，回填后再放 T05 / T06 / T13。
 - **发布范围**：1.1.0 **仅本机自用**——T09 可沿用克隆稿的头像/字体，`assets/README.md` 登记来源与替换清单；T14 只出本地 zip 与本地提交，**不执行 npm publish、不推送公开仓库**；文档如实披露模型调用与本地存储。
 - **桌宠**：保持 D1——本期只留 `#nc-pet-slot` 稳定挂载点与 `petLines` 字段；白ミク桌宠后续将嵌入本插件，嵌入契约与前端渲染由后续单独会话定，本期不写契约、不做嵌入。
+  - 2026-12-17 进展：桌宠项目（`D:/wp2/white-miku-haruki`，独立插件 `@local/white-miku-pet`）M0–M4 已实机通过、M5 验收进行中（见 `D:/wp2/white-miku-haruki/report/白Miku桌宠项目交接文档.md`）；目前仍以独立 Portal 浮层挂载在 `document.body`，尚未接入 `#nc-pet-slot`，嵌入契约待后续会话。
 - **测试文件**：各实现任务把用例写进自己的 `tools/test_nightcord_<模块>.mjs`（见 §3.2），互不改同一文件；T12 再汇总为 `tools/test_nightcord_host.mjs` 与 `tools/test_nightcord_client.mjs` 并接入门禁命令。
 - **人格卡母本**：`C:/Users/Lenovo/WorkBuddy/2026-12-16-22-25-07/25ji_角色卡_01..05.md`（已确认在位；01–04 提炼，05 白ミク不进本插件）。
 - **T00 真机探针**：`tools/probe-plugin/`（包名 `nc-probe`，开发用、不进发布物）+ `tools/probe_install.ps1` / `tools/probe_uninstall.ps1`；用法见 `tools/probe-plugin/README.md` 与 `notes/T00-spike.md` §B。

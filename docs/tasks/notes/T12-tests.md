@@ -37,7 +37,7 @@
 ## 3. 回归命令（全绿）
 
 ```bash
-python tools/build_plugin.py --strict     # OK（216,186 B / 307,200 B）
+python tools/build_plugin.py --strict     # OK（123,383 B / 307,200 B；前端重做后体积）
 python tools/build_plugin.py --check      # [OK] client.js 最新
 python tools/check_skin.py --skin skin    # [PASS] 契约校验通过
 python tools/test_skin.py                 # 41 通过 / 0 失败

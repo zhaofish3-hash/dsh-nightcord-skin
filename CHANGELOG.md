@@ -19,7 +19,7 @@
 - 设置项 `nightcordChat`（**默认开**）：`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }` 即可关闭，
   关闭后不注册路由/面板、不发请求，皮肤行为与 1.0.2 一致。
 - 页面：侧栏 4 人 + 消息流 + 输入框（IME 安全、Shift+Enter 换行、两步确认清空）+ 正在输入 + 错误横幅 + 求助块 + `#nc-pet-slot` 空位；
-  内嵌 4 个头像、频道图标与 4 个 woff2 字体子集，新增体积 216,186 B（预算 300 KB）。
+  内嵌 4 个头像与频道图标（发送/停止按钮为纯 CSS 图标；不内嵌字体，统一系统字体栈），新增体积 123,383 B（预算 300 KB）。
 - 为白ミク桌宠项目预留稳定挂载点 `#nc-pet-slot`（`aria-hidden="true"`、`pointer-events:none`）与记录字段 `petLines`（本期恒为 `[]`）。
 
 ### 变更
@@ -37,8 +37,8 @@
 - **串行延迟**：一轮 8–12 次串行调用，实测目标区间 10–30 s（取决于模型与 reasoning 档位；调用时压到最低 reasoning 档、`maxTokens: 160`）。
 - **D3 侧栏瑕疵**：`chat` 会话进入夜聊页后侧栏可能显示「未开始/无标题」或空白会话被复用，属宿主行为，不在插件管辖范围。
 - `[CARE]` 求助文案为通用建议（找信任的人 / 当地心理援助热线或专业机构），不含具体电话号码，避免地区不符或编造。
-- **R8 素材**：1.1.0 仅本机自用，`plugin/src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪，`page.css` 内嵌其字体子集；
-  **公开发布（npm / 公开仓库）前必须替换为自绘/占位头像与系统字体栈**（逐文件登记见 `plugin/src/client/assets/README.md`）。
+- **R8 素材**：1.1.0 仅本机自用，`plugin/src/client/assets/` 的 4 张头像来自 `discord-clone.html` 的官方素材裁剪（原内嵌字体子集已在前端重做中移除，统一系统字体栈）；
+  **公开发布（npm / 公开仓库）前必须替换为自绘/占位头像**（逐文件登记见 `plugin/src/client/assets/README.md`）。
 
 ### 验证
 
