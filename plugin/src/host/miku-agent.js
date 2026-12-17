@@ -259,6 +259,8 @@ export function createMikuAgent(opts = {}) {
     ? Number(opts.serviceWaitMs)
     : SERVICE_WAIT_MS;
   const memoryPath = typeof opts.memoryPath === 'string' && opts.memoryPath ? opts.memoryPath : null;
+  // 会话工作目录（测试可注入临时目录；默认 <DSH_HOME>/nightcord-at-25/miku）
+  const workspaceDir = typeof opts.workspaceDir === 'string' && opts.workspaceDir ? opts.workspaceDir : null;
   const getSettings = typeof opts.getSettings === 'function' ? opts.getSettings : () => settings;
 
   let disposed = false;
@@ -550,14 +552,21 @@ export function createMikuAgent(opts = {}) {
     const route = resolveMikuRoute(ctx, settings, cordisConfig);
     currentModel = route || null;
     const agentOptions = agentOptionsOf(route);
-    cleanupLegacyNoCwdSession(sessionId);
+    if (!workspaceDir) cleanupLegacyNoCwdSession(sessionId);
+    let cwd;
+    if (workspaceDir) {
+      try { fs.mkdirSync(workspaceDir, { recursive: true }); } catch { /* ignore */ }
+      cwd = workspaceDir;
+    } else {
+      cwd = ensureMikuWorkspaceDir();
+    }
     const base = {
       ...(agentOptions ? { agentOptions } : {}),
       setup: setupAgent,
     };
     // meta 折叠进新会话 header：cwd 必填（历史加载要求），agentPreset 让会话记录并显示 preset
     const createMeta = {
-      cwd: ensureMikuWorkspaceDir(),
+      cwd,
       ...(presetId ? { agentPreset: presetId } : {}),
     };
 
