@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readSettings, patchSettings, effectiveConfig } from './settings.js';
 
 const ROUTE_PREFIX = '/nightcord-at-25';
 /** 桌宠模型资源路由（与 plugin/src/pet/PetView.js 的 ROUTE 对应） */
@@ -434,7 +435,17 @@ export function registerRoutes(ctx, deps) {
   const { orchestrator, config = {}, store, hub } = deps || {};
   const nightcordEnabled = config.enabled !== false;
   const petEnabled = config.petEnabled !== false;
-  const backupOnClear = config.backupOnClear !== false;
+  // 生效配置的底稿：优先用调用方传入的 cordis config；直接调用 registerRoutes 时退回 config 本身
+  const baseConfig = config.cordisConfig && typeof config.cordisConfig === 'object'
+    ? config.cordisConfig
+    : config;
+  const readCurrentSettings = () => {
+    try {
+      return readSettings();
+    } catch {
+      return {};
+    }
+  };
   const disposers = [];
 
   const reg = (route) => {
@@ -468,6 +479,36 @@ export function registerRoutes(ctx, deps) {
         return json(res, 405, errorBody('method_not_allowed', '仅支持 GET'));
       }
       json(res, 200, { enabled: nightcordEnabled, petEnabled });
+    }),
+  });
+
+  /* 1b. GET|POST /settings —— 运行时设置读写（与 /config 一样，只要 registerRoutes 被调用就注册） */
+  reg({
+    kind: 'exact',
+    path: `${ROUTE_PREFIX}/settings`,
+    handler: wrap(async (req, res) => {
+      const method = methodOf(req);
+      if (method === 'GET' || method === 'HEAD') {
+        const settings = readCurrentSettings();
+        return json(res, 200, { settings, effective: effectiveConfig(baseConfig, settings) });
+      }
+      if (method !== 'POST') {
+        return json(res, 405, errorBody('method_not_allowed', '仅支持 GET / POST'));
+      }
+      const body = await readJson(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json(res, 400, errorBody('bad_settings', '请求体必须是 JSON 对象'));
+      }
+      let settings;
+      try {
+        settings = patchSettings(body);
+      } catch (err) {
+        if (err && err.code === 'bad_settings') {
+          return json(res, 400, errorBody('bad_settings', err.message));
+        }
+        throw err;
+      }
+      return json(res, 200, { settings, effective: effectiveConfig(baseConfig, settings) });
     }),
   });
 
@@ -573,9 +614,11 @@ export function registerRoutes(ctx, deps) {
         if (orchestrator && typeof orchestrator.isRunning === 'function' && orchestrator.isRunning(sessionId)) {
           return json(res, 409, errorBody('busy', '该会话正在生成中'));
         }
-        // 清空默认自动备份（<sid>.<ts>.cleared.json）；config.backupOnClear === false 时直接删除
+        // 清空默认自动备份（<sid>.<ts>.cleared.json）；backupOnClear 以当前 settings.json 生效值为准
         if (typeof store.clearRecord === 'function') {
-          const result = store.clearRecord(sessionId, { backup: backupOnClear }) || {};
+          const liveSettings = readCurrentSettings();
+          const liveBackup = effectiveConfig(baseConfig, liveSettings).backupOnClear !== false;
+          const result = store.clearRecord(sessionId, { backup: liveBackup }) || {};
           return json(res, 200, { deleted: !!result.deleted, backup: result.backup || null });
         }
         const deleted = !!store.deleteRecord(sessionId);

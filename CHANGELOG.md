@@ -8,6 +8,11 @@
 
 > 规划与已确认口径见 `docs/v1.2-miku-agent-plan.md`。
 
+### 阶段二（已落地）
+
+- **运行时设置**：`~/.dsh/nightcord-at-25/settings.json` + `GET|POST /nightcord-at-25/settings`（白名单 7 键：`nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级 settings > cordis.patch.yml > 默认；非法值 400 `bad_settings`；`DELETE /record` 现读 `backupOnClear`）。
+- **桌宠右键菜单**（`plugin/src/client/miku-menu.js`，在桌宠命中区域右键弹出，透明处仍穿透）：插件开关（夜聊室/桌宠/清空自动备份/白Miku 自动记忆；前两项改动后自动刷新页面）、成员在线开关（与侧栏同步）、白Miku 快捷动作（清空会话/总结写入知识库/模型——占位，待 P4/P6 接入）、桌宠（重置位置/缩放 1·1.2·0.8/透明度 1·0.8·0.6/诊断面板）。
+
 ### 阶段一（已落地）
 
 - **四人网名显示**：消息头与「正在输入…」气泡改用设定里的网名 —— K（奏）/ 雪（真冬）/ enana（绘名）/ Amia（瑞希）；侧栏成员仍显示中文名。

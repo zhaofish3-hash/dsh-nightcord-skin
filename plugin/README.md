@@ -19,6 +19,7 @@
 压到最低 reasoning 档，`maxTokens: 320`，一轮 8–12 次串行调用，目标延迟 10–30 s，消耗模型额度）；记录只存本机
 `<DSH_HOME>/nightcord-at-25/sessions/<sessionId>.json`，可在侧栏两步确认清空；清空时默认先把旧记录备份为同目录的 `<sessionId>.<时间戳>.cleared.json` 再删除（设置项 `backupOnClear`，默认开；`cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 可关闭，关闭后清空即直接删除）；模型调用不写入 DSH 会话日志（记录里保留 `usage` 与耗时）。
 
+运行时设置：`~/.dsh/nightcord-at-25/settings.json`（`GET|POST /nightcord-at-25/settings`，白名单 `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级高于 cordis 配置）；在桌宠身上右键可打开菜单切换这些开关与桌宠缩放/透明度/重置位置/诊断。
 关闭方式：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，皮肤与 1.0.2 一致。
 除模型调用外不联网、无遥测；页面样式、4 张头像与频道图标全部内联在 `client.js`（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 角色台词由模型生成，不代表官方设定。

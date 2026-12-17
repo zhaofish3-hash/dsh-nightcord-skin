@@ -176,6 +176,14 @@ function mount(ctx, require) {
     console.warn(`[${PLUGIN_ID}] 桌宠未启用`, error);
   }
 
+  /* 白初音右键菜单与运行时设置（v1.2 P2）：挂载在桌宠/夜聊之后；失败只告警，不影响皮肤。 */
+  try {
+    const disposeMenu = typeof mountMikuMenu === 'function' ? mountMikuMenu(ctx, require) : null;
+    if (typeof disposeMenu === 'function') disposers.push(disposeMenu);
+  } catch (error) {
+    console.warn(`[${PLUGIN_ID}] 右键菜单未启用`, error);
+  }
+
   let disposed = false;
   return () => {
     if (disposed) return;

@@ -9,6 +9,7 @@
  *  - 卸载时注销路由、停止编排器、关闭全部 SSE 连接。
  */
 import * as store from './src/host/store.js';
+import { readSettings, effectiveConfig } from './src/host/settings.js';
 import { createOrchestrator } from './src/host/orchestrator.js';
 import { createHub, registerRoutes, createCallModel } from './src/host/routes.js';
 
@@ -49,8 +50,17 @@ export function apply(ctx, config = {}) {
 
   try {
     const cfg = config || {};
-    const nightcordEnabled = cfg.nightcordChat !== false;
-    const petEnabled = cfg.whiteMikuPet !== false;
+    let stored = {};
+    try {
+      stored = readSettings();
+    } catch (err) {
+      console.warn(`[${PLUGIN_ID}] 读取运行时设置失败（使用默认值）`, err);
+      stored = {};
+    }
+    const effective = effectiveConfig(cfg, stored);
+    const nightcordEnabled = effective.nightcordChat !== false;
+    const petEnabled = effective.whiteMikuPet !== false;
+    const backupOnClear = effective.backupOnClear !== false;
     if (!nightcordEnabled && !petEnabled) return;
 
     if (!ctx || !ctx.webServer || typeof ctx.webServer.register !== 'function') {
@@ -60,18 +70,24 @@ export function apply(ctx, config = {}) {
 
     hub = createHub();
     if (nightcordEnabled) {
-      const callModel = createCallModel(ctx, { config: cfg });
+      const callModel = createCallModel(ctx, { config: { ...cfg, ...effective } });
       orchestrator = createOrchestrator({
         store,
         callModel,
         emit: hub.emit,
         rng: Math.random,
-        config: cfg,
+        config: { ...cfg, ...effective },
       });
     }
     disposeRoutes = registerRoutes(ctx, {
       orchestrator,
-      config: { enabled: nightcordEnabled, petEnabled, backupOnClear: cfg.backupOnClear !== false },
+      config: {
+        enabled: nightcordEnabled,
+        petEnabled,
+        backupOnClear,
+        settings: effective,
+        cordisConfig: cfg,
+      },
       store,
       hub,
     });

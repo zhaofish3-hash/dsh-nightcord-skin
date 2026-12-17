@@ -98,6 +98,7 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
   (123 KB added, 300 KB budget; no embedded fonts — system font stack).
 - **Crisis care**: if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
   help block (no specific hotline numbers).
+- **Runtime settings & pet context menu (1.2.0-dev phase 2)**: `~/.dsh/nightcord-at-25/settings.json` (`GET|POST /nightcord-at-25/settings`) overrides `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity` (takes precedence over `cordis.patch.yml`); right-click the pet for a menu toggling those switches, member online state, pet scale/opacity/reset position/diagnostics (Miku quick actions are placeholders for now).
 - **Turning it off**: add `config: { nightcordChat: false }` to the `nightcord-at-25` row in `cordis.patch.yml`; with the switch off no
   route or panel is registered, no request is sent, and the skin behaves exactly like 1.0.2. The "back to conversation" button in
   the chat room returns to the native session page at any time; once there, chat-preset sessions show a floating "Enter chat room" button

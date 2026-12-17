@@ -81,6 +81,7 @@ npm install dsh-skin-nightcord-at-25
   `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { backupOnClear: false }` 关闭，关闭后清空即直接删除）；不写 DSH 会话日志（用量/审计/导出看不到这些调用，记录里保留 `usage` 与耗时）。
 - **除模型调用外不联网**：无遥测、无远程资源；页面样式与头像全部内联在 `client.js` 里（新增 123 KB，预算 300 KB；不内嵌字体，统一系统字体栈）。
 - **情绪危机保护**：用户流露出真实危机时角色会跳出扮演给出关心（`[CARE]`），页面追加固定的通用求助建议（不含具体电话号码）。
+- **运行时设置与右键菜单（1.2.0-dev 阶段二）**：`~/.dsh/nightcord-at-25/settings.json`（`GET|POST /nightcord-at-25/settings`）可覆盖 `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity`，优先级高于 `cordis.patch.yml`；在桌宠身上右键可弹出菜单切换这些开关、成员在线、桌宠缩放/透明度/重置位置/诊断（白Miku 快捷动作待后续接入）。
 - **关闭方式**：在 `cordis.patch.yml` 的 `nightcord-at-25` 行加 `config: { nightcordChat: false }`；关闭后不注册路由与面板、不发请求，
   皮肤行为与 1.0.2 一致。夜聊页的「返回普通对话」可随时回到原生会话页；回到原生页后，右上角会出现「进入夜聊室」悬浮按钮可再进入（空白会话也显示）。
 - **桌宠空位**：页面保留 `#nc-pet-slot` 稳定挂载点与记录字段 `petLines`（本期恒为空），供后续白ミク桌宠项目接入。

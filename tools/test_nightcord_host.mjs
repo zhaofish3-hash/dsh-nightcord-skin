@@ -9,3 +9,4 @@ import './test_nightcord_cards.mjs';
 import './test_nightcord_prompt.mjs';
 import './test_nightcord_orchestrator.mjs';
 import './test_nightcord_routes.mjs';
+import './test_nightcord_settings.mjs';

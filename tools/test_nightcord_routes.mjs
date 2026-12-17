@@ -18,8 +18,25 @@ const {
   createCallModel,
   mapFailure,
 } = await import('../plugin/src/host/routes.js');
+const store = await import('../plugin/src/host/store.js');
+
+const SETTINGS_FILE = path.join(TMP_HOME, 'nightcord-at-25', 'settings.json');
+
+function resetSettingsFile() {
+  try {
+    fs.rmSync(SETTINGS_FILE, { force: true });
+  } catch {
+    // ignore
+  }
+}
+
+function writeSettingsFile(obj) {
+  fs.mkdirSync(path.dirname(SETTINGS_FILE), { recursive: true });
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(obj), 'utf8');
+}
 
 test.after(() => {
+  resetSettingsFile();
   try {
     fs.rmSync(TMP_HOME, { recursive: true, force: true });
   } catch {
@@ -153,11 +170,11 @@ test('apply：两个开关都关时零注册零副作用', () => {
   assert.equal(registerCalls.length, 0);
 });
 
-test('apply：nightcordChat=false 只保留 /config（enabled:false）与桌宠资源路由', async () => {
+test('apply：nightcordChat=false 只保留 /config、/settings 与桌宠资源路由', async () => {
   const { ctx, registerCalls, routes } = makeCtx();
   apply(ctx, { nightcordChat: false });
-  assert.equal(registerCalls.length, 2);
-  assert.deepEqual([...routes.keys()].sort(), ['/nightcord-at-25/config', '/white-miku-pet']);
+  assert.equal(registerCalls.length, 3);
+  assert.deepEqual([...routes.keys()].sort(), ['/nightcord-at-25/config', '/nightcord-at-25/settings', '/white-miku-pet']);
   const res = await callHandler(routes.get('/nightcord-at-25/config'), makeReq({ method: 'GET' }));
   assert.deepEqual(res.json(), { enabled: false, petEnabled: true });
 });
@@ -165,20 +182,21 @@ test('apply：nightcordChat=false 只保留 /config（enabled:false）与桌宠�
 test('apply：whiteMikuPet=false 时不注册桌宠资源路由', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   apply(ctx, { whiteMikuPet: false });
-  assert.equal(registerCalls.length, 5);
+  assert.equal(registerCalls.length, 6);
   assert.equal(routes.has('/white-miku-pet'), false);
 });
 
-test('apply 注册 6 条路径（夜聊 5 路径 + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
+test('apply 注册 7 条路径（夜聊 5 路径 + config/settings + 桌宠资源），全部默认鉴权（无 anonymous）', () => {
   const { ctx, registerCalls, routes } = makeCtx();
   const dispose = apply(ctx, {});
-  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ 桌宠模型资源 /white-miku-pet → 共 6 条
-  assert.equal(registerCalls.length, 6);
+  // 夜聊 6 组 HTTP 契约（record 的 GET/DELETE 共用路径 → 5 条）+ config/settings 2 条 + 桌宠模型资源 /white-miku-pet → 共 8 条注册 / 7 个路径
+  assert.equal(registerCalls.length, 7);
   const paths = [...routes.keys()].sort();
   assert.deepEqual(paths, [
     '/nightcord-at-25/config',
     '/nightcord-at-25/events',
     '/nightcord-at-25/record',
+    '/nightcord-at-25/settings',
     '/nightcord-at-25/stop',
     '/nightcord-at-25/turn',
     '/white-miku-pet',
@@ -605,6 +623,173 @@ test('GET /record 在 turn 进行中保留 running（不误报 aborted/reload）
   }
   const after = await callHandler(recordRoute, makeReq({ method: 'GET', url: `/nightcord-at-25/record?sessionId=${sessionId}` }));
   assert.equal(after.json().record.turns.at(-1).status, 'done');
+});
+
+/* ---------------- 运行时设置路由（v1.2 P2） ---------------- */
+
+test('GET /settings：默认值（settings 为空对象，effective 为默认配置），非 GET/POST 405', async () => {
+  resetSettingsFile();
+  try {
+    const { ctx, routes } = makeCtx();
+    apply(ctx, {});
+    const route = routes.get('/nightcord-at-25/settings');
+    assert.ok(route);
+    assert.equal(route.kind, 'exact');
+    assert.notEqual(route.auth, 'anonymous');
+    const res = await callHandler(route, makeReq({ method: 'GET', url: '/nightcord-at-25/settings' }));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.json(), {
+      settings: {},
+      effective: {
+        nightcordChat: true,
+        whiteMikuPet: true,
+        backupOnClear: true,
+        mikuAutoMemory: true,
+        mikuModel: '',
+        petScale: 1,
+        petOpacity: 1,
+      },
+    });
+    const put = await callHandler(route, makeReq({ method: 'PUT' }));
+    assert.equal(put.statusCode, 405);
+  } finally {
+    resetSettingsFile();
+  }
+});
+
+test('POST /settings：合法部分更新 200 并落盘；非法键/类型/JSON 400 bad_settings', async () => {
+  resetSettingsFile();
+  try {
+    const { ctx, routes } = makeCtx();
+    apply(ctx, {});
+    const route = routes.get('/nightcord-at-25/settings');
+
+    const ok = await callHandler(
+      route,
+      makeReq({ method: 'POST', body: { petScale: 1.2, nightcordChat: false, mikuModel: 'm-1' } }),
+    );
+    assert.equal(ok.statusCode, 200);
+    const body = ok.json();
+    assert.deepEqual(body.settings, { petScale: 1.2, nightcordChat: false, mikuModel: 'm-1' });
+    assert.equal(body.effective.petScale, 1.2);
+    assert.equal(body.effective.nightcordChat, false);
+    assert.equal(body.effective.mikuModel, 'm-1');
+    assert.equal(body.effective.whiteMikuPet, true);
+    assert.deepEqual(JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')), body.settings);
+
+    // 部分更新保留已有值
+    const second = await callHandler(route, makeReq({ method: 'POST', body: { petOpacity: 0.6 } }));
+    assert.equal(second.statusCode, 200);
+    assert.deepEqual(second.json().settings, {
+      petScale: 1.2,
+      nightcordChat: false,
+      mikuModel: 'm-1',
+      petOpacity: 0.6,
+    });
+
+    // GET 反映最新设置
+    const got = await callHandler(route, makeReq({ method: 'GET' }));
+    assert.equal(got.statusCode, 200);
+    assert.deepEqual(got.json().settings, second.json().settings);
+    assert.equal(got.json().effective.petOpacity, 0.6);
+
+    // 非法：未知键 / 类型 / 范围 / 非法 JSON / 非对象
+    const cases = [
+      { method: 'POST', body: { bogus: true } },
+      { method: 'POST', body: { nightcordChat: 'yes' } },
+      { method: 'POST', body: { petScale: 9 } },
+      { method: 'POST', body: { mikuModel: 1 } },
+      { method: 'POST', rawBody: '{not json' },
+      { method: 'POST', body: [] },
+      { method: 'POST', rawBody: '"str"' },
+    ];
+    for (const req of cases) {
+      const bad = await callHandler(route, makeReq(req));
+      assert.equal(bad.statusCode, 400, JSON.stringify(req));
+      assert.equal(bad.json().error, 'bad_settings');
+      assert.ok(typeof bad.json().message === 'string' && bad.json().message.length > 0);
+    }
+    // 非法请求不得改动已保存设置
+    assert.deepEqual(JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')), second.json().settings);
+  } finally {
+    resetSettingsFile();
+  }
+});
+
+test('settings.json 里 nightcordChat=false 时下次启动仍注册 /config、/settings 与桌宠资源路由', async () => {
+  resetSettingsFile();
+  try {
+    writeSettingsFile({ nightcordChat: false });
+    const { ctx, routes, registerCalls } = makeCtx();
+    apply(ctx, {});
+    assert.deepEqual([...routes.keys()].sort(), [
+      '/nightcord-at-25/config',
+      '/nightcord-at-25/settings',
+      '/white-miku-pet',
+    ]);
+    assert.equal(registerCalls.length, 3);
+    const config = await callHandler(routes.get('/nightcord-at-25/config'), makeReq({ method: 'GET' }));
+    assert.deepEqual(config.json(), { enabled: false, petEnabled: true });
+    const got = await callHandler(routes.get('/nightcord-at-25/settings'), makeReq({ method: 'GET' }));
+    assert.equal(got.statusCode, 200);
+    assert.deepEqual(got.json().settings, { nightcordChat: false });
+    assert.equal(got.json().effective.nightcordChat, false);
+    assert.equal(got.json().effective.whiteMikuPet, true);
+    // 右键菜单可把它重新打开
+    const reopened = await callHandler(
+      routes.get('/nightcord-at-25/settings'),
+      makeReq({ method: 'POST', body: { nightcordChat: true } }),
+    );
+    assert.equal(reopened.statusCode, 200);
+    assert.equal(reopened.json().effective.nightcordChat, true);
+
+    // 两者都关（settings 覆盖 cordis）→ 仍保持零注册
+    writeSettingsFile({ nightcordChat: false, whiteMikuPet: false });
+    const { ctx: ctxOff, registerCalls: callsOff } = makeCtx();
+    apply(ctxOff, {});
+    assert.equal(callsOff.length, 0);
+  } finally {
+    resetSettingsFile();
+  }
+});
+
+test('POST /settings 运行时把 backupOnClear 改为 false 后 DELETE /record 不再产生 .cleared.json', async () => {
+  resetSettingsFile();
+  try {
+    const { ctx, routes } = makeCtx();
+    apply(ctx, {});
+    const settingsRoute = routes.get('/nightcord-at-25/settings');
+    const recordRoute = routes.get('/nightcord-at-25/record');
+    const dir = path.join(TMP_HOME, 'nightcord-at-25', 'sessions');
+
+    const off = await callHandler(settingsRoute, makeReq({ method: 'POST', body: { backupOnClear: false } }));
+    assert.equal(off.statusCode, 200);
+    assert.equal(off.json().effective.backupOnClear, false);
+
+    const sidA = `route-clear-rt-a-${Date.now()}`;
+    store.saveRecord(store.newRecord(sidA, null));
+    const delA = await callHandler(recordRoute, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sidA}` }));
+    assert.equal(delA.statusCode, 200);
+    assert.deepEqual(delA.json(), { deleted: true, backup: null });
+    assert.equal(fs.existsSync(path.join(dir, `${sidA}.json`)), false);
+    assert.equal(
+      fs.readdirSync(dir).some((n) => n.startsWith(`${sidA}.`) && n.endsWith('.cleared.json')),
+      false,
+    );
+
+    // 改回 true 立即生效
+    const on = await callHandler(settingsRoute, makeReq({ method: 'POST', body: { backupOnClear: true } }));
+    assert.equal(on.statusCode, 200);
+    const sidB = `route-clear-rt-b-${Date.now()}`;
+    store.saveRecord(store.newRecord(sidB, null));
+    const delB = await callHandler(recordRoute, makeReq({ method: 'DELETE', url: `/nightcord-at-25/record?sessionId=${sidB}` }));
+    assert.equal(delB.statusCode, 200);
+    const bodyB = delB.json();
+    assert.equal(bodyB.deleted, true);
+    assert.match(bodyB.backup, new RegExp(`^${sidB}\\.\\d+\\.cleared\\.json$`));
+  } finally {
+    resetSettingsFile();
+  }
 });
 
 /* ---------------- 桌宠模型资源路由 ---------------- */
