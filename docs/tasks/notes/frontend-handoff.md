@@ -19,7 +19,7 @@
 | `D:/remove/dsh-nightcord-skin/tools/test_nightcord_client.mjs` | T12 | import 汇总 trigger / page / store-client 三组用例 | `node --test` |
 | `D:/remove/dsh-nightcord-skin/plugin/client.js` | 构建产物 | 由构建脚本生成，勿手改 | `build_plugin.py --check` |
 
-构建（在 `D:/remove/dsh-nightcord-skin` 下执行）：`python tools/build_plugin.py` 把 `D:/remove/dsh-nightcord-skin/plugin/src/runtime.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/trigger.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/store-client.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/page.js` 按序拼进同一 IIFE，并把 `D:/remove/dsh-nightcord-skin/plugin/src/client/page.css` → `NIGHTCORD_CSS`、`D:/remove/dsh-nightcord-skin/plugin/src/client/assets/*` → `NIGHTCORD_ASSETS` 内联。前端会话改这些源文件后必须重跑构建（`--check` 会拦截手改 `D:/remove/dsh-nightcord-skin/plugin/client.js`）。
+构建（在 `D:/remove/dsh-nightcord-skin` 下执行）：`python D:/remove/dsh-nightcord-skin/tools/build_plugin.py` 把 `D:/remove/dsh-nightcord-skin/plugin/src/runtime.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/trigger.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/store-client.js`、`D:/remove/dsh-nightcord-skin/plugin/src/client/page.js` 按序拼进同一 IIFE，并把 `D:/remove/dsh-nightcord-skin/plugin/src/client/page.css` → `NIGHTCORD_CSS`、`D:/remove/dsh-nightcord-skin/plugin/src/client/assets/*` → `NIGHTCORD_ASSETS` 内联。前端会话改这些源文件后必须重跑构建（`--check` 会拦截手改 `D:/remove/dsh-nightcord-skin/plugin/client.js`）。
 
 ## 2. 可沿用的对接契约（可改，但改了要同步）
 
@@ -35,14 +35,14 @@
 
 1. 先读 `D:/remove/dsh-nightcord-skin/docs/nightcord-chat-feasibility.md` §4–§6、`D:/remove/dsh-nightcord-skin/docs/tasks/README.md` §3.4/§3.5/§3.7 与 `D:/remove/dsh-nightcord-skin/docs/tasks/T06-client-trigger.md`、`D:/remove/dsh-nightcord-skin/docs/tasks/T07-client-page.md`、`D:/remove/dsh-nightcord-skin/docs/tasks/T08-client-store-transport.md`、`D:/remove/dsh-nightcord-skin/docs/tasks/T09-page-style-assets.md`。
 2. 现状验证（在 `D:/remove/dsh-nightcord-skin` 下）：
-   - `node --test tools/test_nightcord_client.mjs`（43 项）
+   - `node --test D:/remove/dsh-nightcord-skin/tools/test_nightcord_client.mjs`（43 项）
    - 浏览器打开 `D:/remove/dsh-nightcord-skin/tools/preview_nightcord.html`
 3. 若重写：保留 `D:/remove/dsh-nightcord-skin/docs/tasks/README.md` §3.5 的 HTTP/SSE 契约与 §3.4 记录字段即可与宿主无痛对接；替换后同步更新 `D:/remove/dsh-nightcord-skin/docs/tasks/T06-client-trigger.md`、`D:/remove/dsh-nightcord-skin/docs/tasks/T07-client-page.md`、`D:/remove/dsh-nightcord-skin/docs/tasks/T08-client-store-transport.md`、`D:/remove/dsh-nightcord-skin/docs/tasks/T09-page-style-assets.md`、`D:/remove/dsh-nightcord-skin/tools/test_nightcord_trigger.mjs`、`D:/remove/dsh-nightcord-skin/tools/test_nightcord_page.mjs`、`D:/remove/dsh-nightcord-skin/tools/test_nightcord_store_client.mjs`，并重跑：
-   - `python tools/build_plugin.py --strict`
-   - `python tools/build_plugin.py --check`
-   - `node --test tools/test_plugin_runtime.mjs`
-   - `node --test tools/test_nightcord_client.mjs`
-   - `python tools/test_skin.py`
+   - `python D:/remove/dsh-nightcord-skin/tools/build_plugin.py --strict`
+   - `python D:/remove/dsh-nightcord-skin/tools/build_plugin.py --check`
+   - `node --test D:/remove/dsh-nightcord-skin/tools/test_plugin_runtime.mjs`
+   - `node --test D:/remove/dsh-nightcord-skin/tools/test_nightcord_client.mjs`
+   - `python D:/remove/dsh-nightcord-skin/tools/test_skin.py`
 4. 若沿用并微调：注意 `D:/remove/dsh-nightcord-skin/plugin/src/client/page.js` 的 `NC.STRINGS` 键名被 `D:/remove/dsh-nightcord-skin/tools/test_nightcord_page.mjs` 的 T10 文案测试扫描；`D:/remove/dsh-nightcord-skin/plugin/src/client/trigger.js` 源码禁止 `setInterval`/`setTimeout`；`page.js` 不直接 `fetch`，数据层只经 `NC.client`。
 
 ## 4. 已知待真机确认项（T00 §B / T13）
