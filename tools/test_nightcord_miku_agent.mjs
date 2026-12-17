@@ -394,6 +394,25 @@ test('会话竞争：create 报 already exists 但实时 agent 已出现 → 稍
   assert.equal(sections[0].name, 'deployment:persona-prefix');
 });
 
+test('crisisCare 设置：默认关闭 followup 不含关怀规则；开启后追加【补充规则】', async () => {
+  const off = makeHarness();
+  assert.equal(await waitFor(() => off.api.status().ready), true);
+  await off.api.sayAndWait({ sessionId: 's1', text: '在吗' });
+  const offText = off.calls.followups[0].content[0].text;
+  assert.equal(offText.includes('【补充规则】'), false);
+  assert.equal(offText.includes('[CARE]'), false);
+
+  const on = makeHarness({ getSettings: () => ({ crisisCare: true }) });
+  assert.equal(await waitFor(() => on.api.status().ready), true);
+  await on.api.sayAndWait({ sessionId: 's1', text: '在吗' });
+  const onText = on.calls.followups[0].content[0].text;
+  assert.ok(onText.includes('【补充规则】'));
+  assert.ok(onText.includes('情绪危机'));
+  assert.ok(onText.includes('专业帮助'));
+  // 人设正文不再硬编码危机关怀
+  assert.equal(MIKU_PERSONA.includes('立刻跳出扮演'), false);
+});
+
 test('旧会话 resume 校验失败 → 隔离为 .broken-<ts> 后重建（保留原数据不删除）', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-miku-agent-quarantine-'));
   const sessionsRoot = path.join(tmp, 'sessions');

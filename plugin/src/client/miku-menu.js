@@ -16,6 +16,7 @@ const NC_MENU_DEFAULTS = {
   whiteMikuPet: true,
   backupOnClear: true,
   mikuAutoMemory: true,
+  crisisCare: false,
   mikuModel: '',
   petScale: 1,
   petOpacity: 1,
@@ -121,6 +122,7 @@ function ncMenuSections(state) {
         { id: 'toggle:whiteMikuPet', label: '桌宠', checked: !!eff.whiteMikuPet },
         { id: 'toggle:backupOnClear', label: '清空时自动备份', checked: !!eff.backupOnClear },
         { id: 'toggle:mikuAutoMemory', label: '白Miku 自动记忆', checked: !!eff.mikuAutoMemory },
+        { id: 'toggle:crisisCare', label: '危机关怀（[CARE]）', checked: !!eff.crisisCare },
       ],
     },
     {

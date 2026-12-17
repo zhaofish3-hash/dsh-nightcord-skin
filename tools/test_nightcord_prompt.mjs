@@ -129,10 +129,23 @@ test('buildMessages: instruction 固定模板 + 角色显示名', () => {
   });
   const expected = [
     '这一轮你的说法方式：吐槽。',
-    '规则：用简体中文回复；只回 1–2 句、不超过约 40 字、口语；句子要完整收尾，不要以逗号收尾；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]；若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。',
+    '规则：用简体中文回复；只回 1–2 句、不超过约 40 字、口语；句子要完整收尾，不要以逗号收尾；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]。',
     '现在轮到东云绘名说，只输出台词本身。',
   ].join('\n');
   assert.equal(out.messages[2].content, expected);
+});
+
+test('crisisCare 开关：默认关闭不注入 [CARE]/第 5 条；crisisCare:true 才注入', () => {
+  const base = { characterId: 'ena', style: '吐槽', userText: '今天好累', round: 1 };
+  const off = buildMessages(base);
+  assert.equal(off.system.includes('[CARE]'), false);
+  assert.equal(off.system.includes('情绪危机'), false);
+  assert.equal(off.messages[2].content.includes('[CARE]'), false);
+  const on = buildMessages({ ...base, crisisCare: true });
+  assert.ok(on.system.includes('5. 用户若流露出真实的情绪危机'));
+  assert.ok(on.system.includes('[CARE]'));
+  assert.ok(on.messages[2].content.includes('若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。'));
+  assert.equal(off.system !== on.system, true);
 });
 
 test('buildMessages: round 不进入 prompt 文本', () => {

@@ -96,8 +96,8 @@ switches to the chat room, where four characters (Kanade, Mafuyu, Ena, Mizuki) r
   `cordis.patch.yml`). Calls bypass the DSH session log (usage/audit/export do not see them; each recorded line keeps `usage` and `ms`).
 - **No network beyond the model call**: no telemetry, no remote assets; page CSS, avatars and fonts are inlined into `client.js`
   (123 KB added, 300 KB budget; no embedded fonts — system font stack).
-- **Crisis care**: if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
-  help block (no specific hotline numbers).
+- **Crisis care (toggle, off by default)**: setting `crisisCare` (default `false`); when enabled, if the user expresses real distress a character steps out of role (`[CARE]`) and the page appends a fixed generic
+  help block (no specific hotline numbers); when off, room rules keep only the first 4 rules and no `[CARE]` flow is injected. Toggle it from the pet right-click menu or `settings.json` / `POST /nightcord-at-25/settings`.
 - **Runtime settings & pet context menu (1.2.0-dev phase 2)**: `~/.dsh/nightcord-at-25/settings.json` (`GET|POST /nightcord-at-25/settings`) overrides `nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / mikuModel / petScale / petOpacity` (takes precedence over `cordis.patch.yml`); right-click the pet for a menu toggling those switches, member online state, pet scale/opacity/reset position/diagnostics (Miku quick actions are placeholders for now).
 - **Turning it off**: add `config: { nightcordChat: false }` to the `nightcord-at-25` row in `cordis.patch.yml`; with the switch off no
   route or panel is registered, no request is sent, and the skin behaves exactly like 1.0.2. The "back to conversation" button in
@@ -229,7 +229,7 @@ requires WCAG body ≥4.5 / UI ≥3 plus screenshots and computed values.
   themes) are outside the skin's scope.
 - **Chat room (1.1.0)**: model calls bypass the DSH session log (usage/audit/export do not see them; records keep `usage` and `ms`);
   8–12 serial calls per turn with a 10–30 s target latency; in a `chat` session the sidebar may show "not started / untitled" or a
-  reused blank session (host behaviour); the `[CARE]` block is generic advice without specific hotline numbers; `#nc-pet-slot` is empty
+  reused blank session (host behaviour); the `[CARE]` block is generic advice without specific hotline numbers (only reachable when `crisisCare` is on); `#nc-pet-slot` is empty
   in this release.
 - **R8 assets**: the 1.1.0 plugin bundle contains cropped official assets (4 avatars) for local use only; the embedded font subsets were
   removed in the page rework (system font stack). Replace the avatars with self-drawn/placeholder ones before any public release.

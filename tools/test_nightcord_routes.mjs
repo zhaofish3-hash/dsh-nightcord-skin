@@ -660,6 +660,7 @@ test('GET /settings：默认值（settings 为空对象，effective 为默认配
         whiteMikuPet: true,
         backupOnClear: true,
         mikuAutoMemory: true,
+        crisisCare: false,
         mikuModel: '',
         mikuKnowledgeBase: 'Nightcord 夜聊总结',
         petScale: 1,

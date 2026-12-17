@@ -44,12 +44,12 @@ function normalizeLines(lines, limitTail) {
   return out;
 }
 
-export function buildMessages({ characterId, style, userText, historyLines, turnLines, round } = {}) {
+export function buildMessages({ characterId, style, userText, historyLines, turnLines, round, crisisCare } = {}) {
   if (!CHARACTER_IDS.has(characterId)) throw new Error('bad_character');
   if (!STYLE_SET.has(style)) throw new Error('bad_style');
   if (typeof userText !== 'string' || userText.trim() === '') throw new Error('bad_user_text');
 
-  const system = systemPrefix(characterId);
+  const system = systemPrefix(characterId, { crisisCare: crisisCare === true });
   const history = normalizeLines(historyLines, HISTORY_TAIL_LINES);
   const turns = normalizeLines(turnLines, 0);
 
@@ -62,9 +62,13 @@ export function buildMessages({ characterId, style, userText, historyLines, turn
     transcript += `\n${turns.join('\n')}`;
   }
 
+  let ruleLine = '规则：用简体中文回复；只回 1–2 句、不超过约 40 字、口语；句子要完整收尾，不要以逗号收尾；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]。';
+  if (crisisCare === true) {
+    ruleLine += '若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。';
+  }
   const instruction = [
     `这一轮你的说法方式：${style}。`,
-    '规则：用简体中文回复；只回 1–2 句、不超过约 40 字、口语；句子要完整收尾，不要以逗号收尾；不要写名字前缀；只回应话题，不复述别人；不想说或没新东西就只输出 [PASS]；若对方流露出真实的情绪危机，立刻跳出扮演真诚关心并以 [CARE] 开头，不受字数限制。',
+    ruleLine,
     `现在轮到${characterName(characterId)}说，只输出台词本身。`,
   ].join('\n');
 

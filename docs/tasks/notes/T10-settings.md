@@ -23,6 +23,12 @@
 
 关闭后：`/nightcord-at-25/*` 全部 404（宿主回退），客户端视为关闭 → 与 1.0.2 行为逐项一致（皮肤仍生效）。
 
+### 附：`crisisCare`（2026-12-18 新增，默认关）
+
+- 语义：是否启用「危机关怀」——房间规则第 5 条（`[CARE]` 跳出扮演 + 求助建议）、末尾指令里的 `[CARE]` 说明、白Miku followup 的【补充规则】；默认 `false`（关闭时只注入前 4 条房间规则，人设正文不硬编码危机流程）。
+- 实现：`settings.js` 白名单 `crisisCare`（boolean，默认 false）；`cards.js` 拆出 `ROOM_RULES_BASE` / `ROOM_RULES_CARE` / `roomRulesFor({crisisCare})`，`systemPrefix(id, {crisisCare})`；`prompt.js buildMessages({..., crisisCare})`；`orchestrator.js` 通过 `getSettings()` 每轮现读；`miku-agent.js buildUserText` 按 `getSettings().crisisCare` 追加【补充规则】；右键菜单「危机关怀（[CARE]）」开关。
+- 覆盖用例：`test_nightcord_cards.mjs`（默认无第 5 条/开启才有）、`test_nightcord_prompt.mjs`、`test_nightcord_orchestrator.mjs`、`test_nightcord_miku_agent.mjs`、`test_nightcord_routes.mjs`（settings 默认值）、`test_nightcord_menu.mjs`。
+
 ### 附：`backupOnClear`（2026-12-17 新增，默认开）
 
 - 语义：清空记录（`DELETE /nightcord-at-25/record`）时，先把旧记录归档为同目录 `<sessionId>.<时间戳>.cleared.json` 再删除；`backup:false`/`config: { backupOnClear: false }` 时直接删除（旧行为）。归档失败退回直接删除，保证清空本身成功。

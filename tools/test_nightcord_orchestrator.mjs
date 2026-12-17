@@ -86,6 +86,7 @@ function createHarness(opts = {}) {
     now: opts.now,
     config: opts.config || {},
     mikuAgent: opts.mikuAgent,
+    getSettings: opts.getSettings,
   });
 
   return {
@@ -667,6 +668,20 @@ test('online：三人在线且 Round 2 两人 PASS → 触发第 3 轮且候选�
   assert.ok(r3.order.every((id) => ['kanade', 'ena', 'mizuki'].includes(id)));
   assert.ok(turn.rounds.every((r) => r.order.every((id) => id !== 'mafuyu')));
   assert.equal(turn.rounds.some((r) => r.n === 4), false);
+});
+
+test('crisisCare 设置：默认关闭不注入 [CARE] 规则；开启后 system 与指令含危机关怀', async () => {
+  const off = createHarness({ rng: makeRng(5) });
+  off.orch.startTurn({ sessionId: 's-care-off', text: '你好' });
+  await waitDone(off.orch, 's-care-off');
+  assert.equal(off.calls[0].messages[0].content.includes('[CARE]'), false);
+  assert.equal(off.calls[0].messages[2].content.includes('[CARE]'), false);
+
+  const on = createHarness({ rng: makeRng(5), getSettings: () => ({ crisisCare: true }) });
+  on.orch.startTurn({ sessionId: 's-care-on', text: '你好' });
+  await waitDone(on.orch, 's-care-on');
+  assert.ok(on.calls[0].messages[0].content.includes('[CARE]'));
+  assert.ok(on.calls[0].messages[2].content.includes('以 [CARE] 开头'));
 });
 
 // stopTurn / dispose

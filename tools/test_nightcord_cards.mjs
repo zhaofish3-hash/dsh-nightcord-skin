@@ -6,6 +6,8 @@ import {
   CHARACTERS,
   CARDS,
   ROOM_RULES,
+  ROOM_RULES_BASE,
+  roomRulesFor,
   STYLE_POOL,
   MEMBER_HANDLES,
   MEMBER_HANDLES_HEADER,
@@ -100,18 +102,38 @@ test('人格卡台词示例：每张 5–8 句，逐字引用母本「八、台�
   }
 });
 
-test('systemPrefix：= 卡片正文 + 空行 + ROOM_RULES + 空行 + 成员网名，两次调用全等', () => {
+test('systemPrefix：= 卡片正文 + 空行 + 房间规则（默认前 4 条）+ 空行 + 成员网名，两次调用全等', () => {
   for (const id of IDS) {
     const a = systemPrefix(id);
     const b = systemPrefix(id);
     assert.equal(a, b);
     assert.equal(
       a,
-      CARDS[id].systemPrefix + '\n\n' + ROOM_RULES + '\n\n' + MEMBER_HANDLES_HEADER + '\n' + MEMBER_HANDLES,
+      CARDS[id].systemPrefix + '\n\n' + ROOM_RULES_BASE + '\n\n' + MEMBER_HANDLES_HEADER + '\n' + MEMBER_HANDLES,
     );
     assert.ok(a.startsWith(CARDS[id].systemPrefix));
     assert.ok(a.endsWith(MEMBER_HANDLES));
   }
+});
+
+test('crisisCare 开关：默认关闭时前缀不含第 5 条/[CARE]；crisisCare:true 才注入', () => {
+  for (const id of IDS) {
+    const off = systemPrefix(id);
+    assert.equal(off.includes('[CARE]'), false);
+    assert.equal(off.includes('5. 用户若流露出真实的情绪危机'), false);
+    const on = systemPrefix(id, { crisisCare: true });
+    assert.equal(
+      on,
+      CARDS[id].systemPrefix + '\n\n' + ROOM_RULES + '\n\n' + MEMBER_HANDLES_HEADER + '\n' + MEMBER_HANDLES,
+    );
+    assert.ok(on.includes('[CARE]'));
+    assert.ok(on.endsWith(MEMBER_HANDLES));
+    // 人设正文不再硬编码危机关怀（完全由房间规则开关控制）
+    assert.equal(CARDS[id].systemPrefix.includes('立刻跳出扮演'), false);
+  }
+  assert.equal(roomRulesFor({}), ROOM_RULES_BASE);
+  assert.equal(roomRulesFor({ crisisCare: false }), ROOM_RULES_BASE);
+  assert.equal(roomRulesFor({ crisisCare: true }), ROOM_RULES);
 });
 
 test('MEMBER_HANDLES：4 人网名对照（K / 雪 / enana / Amia），每个 systemPrefix 都带全', () => {

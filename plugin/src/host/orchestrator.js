@@ -157,6 +157,7 @@ export function createOrchestrator({
   now = () => new Date().toISOString(),
   config = {},
   mikuAgent = null,
+  getSettings = () => ({}),
 } = {}) {
   if (!store) throw new Error('store is required');
   if (typeof callModel !== 'function') throw new Error('callModel is required');
@@ -338,6 +339,13 @@ export function createOrchestrator({
     const { sessionId, record, turn, controller, finish, activeIds } = state;
     const turnId = turn.id;
     const historyLines = collectHistoryLines(record, turn);
+    let crisisCare = false;
+    try {
+      const live = typeof getSettings === 'function' ? getSettings() : null;
+      crisisCare = !!(live && live.crisisCare === true);
+    } catch {
+      crisisCare = false;
+    }
     const turnLines = [];
     const prevStyle = new Map();
     let consecutiveFails = 0;
@@ -382,6 +390,7 @@ export function createOrchestrator({
           historyLines,
           turnLines,
           round: n,
+          crisisCare,
         });
 
         const res = await callModelOnce({

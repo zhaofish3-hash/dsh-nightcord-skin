@@ -136,6 +136,7 @@ export function apply(ctx, config = {}) {
         rng: Math.random,
         config: { ...cfg, ...effective },
         mikuAgent,
+        getSettings: readLiveSettings,
       });
     }
     disposeRoutes = registerRoutes(ctx, {

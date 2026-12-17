@@ -61,6 +61,7 @@ test('NC.menu 导出挂载函数与纯逻辑函数', () => {
     whiteMikuPet: true,
     backupOnClear: true,
     mikuAutoMemory: true,
+    crisisCare: false,
     mikuModel: '',
     petScale: 1,
     petOpacity: 1,
@@ -110,6 +111,7 @@ test('菜单四组构建：插件开关 / 成员在线 / 白Miku 快捷动作 / 
       whiteMikuPet: true,
       backupOnClear: false,
       mikuAutoMemory: true,
+      crisisCare: true,
       mikuModel: '',
       petScale: 1.2,
       petOpacity: 0.8,
@@ -128,9 +130,10 @@ test('菜单四组构建：插件开关 / 成员在线 / 白Miku 快捷动作 / 
     'toggle:whiteMikuPet',
     'toggle:backupOnClear',
     'toggle:mikuAutoMemory',
+    'toggle:crisisCare',
   ]);
-  assert.deepEqual(plugin.map((i) => i.label), ['夜聊室', '桌宠', '清空时自动备份', '白Miku 自动记忆']);
-  assert.deepEqual(plugin.map((i) => i.checked), [false, true, false, true]);
+  assert.deepEqual(plugin.map((i) => i.label), ['夜聊室', '桌宠', '清空时自动备份', '白Miku 自动记忆', '危机关怀（[CARE]）']);
+  assert.deepEqual(plugin.map((i) => i.checked), [false, true, false, true, true]);
 
   const online = sections[1].items;
   assert.deepEqual(online.map((i) => i.id), ['online:kanade', 'online:mafuyu', 'online:ena', 'online:mizuki']);
