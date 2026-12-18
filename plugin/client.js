@@ -39790,7 +39790,10 @@ function ncStart(scope, require, isDisposed) {
         function pump() {
           return reader.read().then(function (chunk) {
             if (myGen !== generation || !attached) {
-              try { reader.cancel(); } catch (e) { /* ignore */ }
+              try {
+                var pendingCancel = reader.cancel();
+                if (pendingCancel && typeof pendingCancel.catch === 'function') pendingCancel.catch(function () {});
+              } catch (e) { /* ignore */ }
               return null;
             }
             if (chunk && chunk.done) return 'done';
@@ -42555,7 +42558,13 @@ function mountMikuBubble(ctx, opts) {
       const conn = st.sse;
       st.sse = null;
       try { if (conn.controller) conn.controller.abort(); } catch (e) { /* ignore */ }
-      try { if (conn.reader && typeof conn.reader.cancel === 'function') conn.reader.cancel(); } catch (e) { /* ignore */ }
+      try {
+        if (conn.reader && typeof conn.reader.cancel === 'function') {
+          // abort 后 cancel() 的 Promise 会以 AbortError 拒绝；只 try/catch 抓不到异步拒绝
+          const pendingCancel = conn.reader.cancel();
+          if (pendingCancel && typeof pendingCancel.catch === 'function') pendingCancel.catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
     }
     st.sseRetries = 0;
   }
@@ -42637,7 +42646,10 @@ function mountMikuBubble(ctx, opts) {
         function pump() {
           return reader.read().then(function (chunk) {
             if (st.disposed || gen !== st.sseGen || st.sseSid !== sid) {
-              try { reader.cancel(); } catch (e) { /* ignore */ }
+              try {
+                const pendingCancel = reader.cancel();
+                if (pendingCancel && typeof pendingCancel.catch === 'function') pendingCancel.catch(() => {});
+              } catch (e) { /* ignore */ }
               return null;
             }
             if (chunk && chunk.done) return 'done';

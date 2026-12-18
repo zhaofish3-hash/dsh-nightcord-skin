@@ -410,7 +410,10 @@
         function pump() {
           return reader.read().then(function (chunk) {
             if (myGen !== generation || !attached) {
-              try { reader.cancel(); } catch (e) { /* ignore */ }
+              try {
+                var pendingCancel = reader.cancel();
+                if (pendingCancel && typeof pendingCancel.catch === 'function') pendingCancel.catch(function () {});
+              } catch (e) { /* ignore */ }
               return null;
             }
             if (chunk && chunk.done) return 'done';

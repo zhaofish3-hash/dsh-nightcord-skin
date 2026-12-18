@@ -82,7 +82,7 @@ function makeTimers() {
   };
 }
 
-function makeSseStream() {
+function makeSseStream(cancelError) {
   const queue = [];
   let waiter = null;
   let closed = false;
@@ -118,6 +118,7 @@ function makeSseStream() {
           },
           cancel() {
             closed = true;
+            if (cancelError) return Promise.reject(cancelError);
             return Promise.resolve();
           },
         };
@@ -138,7 +139,7 @@ function sseFrame(event, data) {
   return `id: ${data.seq}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-function makeEnv({ baseURI = BASE, handler = null } = {}) {
+function makeEnv({ baseURI = BASE, handler = null, cancelError = null } = {}) {
   const timers = makeTimers();
   const pageCalls = [];
   const page = {
@@ -167,7 +168,7 @@ function makeEnv({ baseURI = BASE, handler = null } = {}) {
     requests.push(req);
 
     if (url.includes('/nightcord-at-25/events')) {
-      const stream = makeSseStream();
+      const stream = makeSseStream(cancelError);
       streams.push(stream);
       if (req.signal) {
         req.signal.addEventListener('abort', () => stream.close());
@@ -749,4 +750,23 @@ test('send 202 后 record 已是 failed（8ms 快速失败）→ 立即解除 bu
   assert.equal(env.client.state.busy, false);
   assert.ok(env.callsOf('setTurn').some((c) => c[1] === 'failed' && c[2] === 'error'));
   assert.ok(env.callsOf('setBanner').some((c) => String(c[1]).includes(STRINGS.quiet)));
+});
+
+test('detach：pump 在换代时调用 reader.cancel() 的 Promise 拒绝不产生 unhandledRejection', async () => {
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const env = makeEnv({ cancelError: new Error('BodyStreamBuffer was aborted') });
+    env.client.attach({ sessionId: 's1' });
+    await flushMicro();
+    assert.equal(env.streams.length, 1);
+    env.client.detach();
+    await flushMicro();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(unhandled, []);
+    assert.equal(env.timers.pendingCount(), 0);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
 });

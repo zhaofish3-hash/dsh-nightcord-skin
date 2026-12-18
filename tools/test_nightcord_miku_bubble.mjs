@@ -330,7 +330,7 @@ function makeEvent(overrides) {
 
 /* ---------------- 假 SSE 流 / fetch ---------------- */
 
-function makeSseStream() {
+function makeSseStream(cancelError) {
   const queue = [];
   let waiter = null;
   let closed = false;
@@ -366,6 +366,7 @@ function makeSseStream() {
           },
           cancel() {
             closed = true;
+            if (cancelError) return Promise.reject(cancelError);
             return Promise.resolve();
           },
         };
@@ -386,7 +387,7 @@ function sseFrame(event, data) {
   return `id: ${data && data.seq !== undefined ? data.seq : 0}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-function makeEnv({ handler = null, sessionId = 's1' } = {}) {
+function makeEnv({ handler = null, sessionId = 's1', cancelError = null } = {}) {
   const timers = makeTimers();
   const doc = makeDoc();
   const win = makeWin(doc);
@@ -412,7 +413,7 @@ function makeEnv({ handler = null, sessionId = 's1' } = {}) {
         const custom = hooks.handler(req, null);
         if (custom !== undefined) return Promise.resolve(custom);
       }
-      const stream = makeSseStream();
+      const stream = makeSseStream(cancelError);
       streams.push(stream);
       if (req.signal) {
         req.signal.addEventListener('abort', () => stream.close());
@@ -1107,4 +1108,23 @@ test('destroy() 与重复 mount 清理旧状态', async () => {
   await flushMicro();
   assert.equal(env.bubbleEl(), null, '重复 mount 应清理旧气泡');
   env.bubble.destroy();
+});
+
+test('F-03 离开夜聊室：stopSse 的 reader.cancel() Promise 拒绝不产生 unhandledRejection', async () => {
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const env = await mountEnv({ cancelError: new Error('BodyStreamBuffer was aborted') });
+    assert.equal(env.streams.length, 1);
+    env.setSessionId(null);
+    await env.timers.advance(250); // pollTick -> stopSse -> controller.abort() + reader.cancel() 拒绝
+    await flushMicro();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(unhandled, []);
+    assert.equal(env.bubbleEl(), null);
+    env.dispose();
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
 });
