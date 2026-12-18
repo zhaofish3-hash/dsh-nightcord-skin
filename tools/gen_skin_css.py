@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -86,7 +87,12 @@ DECL_RE = re.compile(r"(--dsw-[A-Za-z0-9_-]+)\s*:\s*([^;]+);")
 
 
 def find_token_file(arg: str | None) -> Path:
-    candidates = [Path(arg).expanduser()] if arg else []
+    candidates: list[Path] = []
+    if arg:
+        candidates.append(Path(arg).expanduser())
+    env = os.environ.get("DSH_OFFICIAL_TOKENS")
+    if env:
+        candidates.append(Path(env).expanduser())
     candidates += TOKEN_FILE_CANDIDATES
     for cand in candidates:
         try:
