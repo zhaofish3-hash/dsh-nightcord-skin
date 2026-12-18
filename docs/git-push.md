@@ -1,164 +1,169 @@
-# Git Push 指南（v1.2.0 当前口径）
+# Git Push 指南（2026-12-18 审计修复后）
 
-> 仓库：`D:/remove/dsh-nightcord-skin` · 远端 `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`
-> 最后更新：2026-12-18 · 适用版本：`1.2.0`（白初音独立 Agent + 夜聊室增强，开发在 `feat/1.1.0-nightcord` 分支）
+> 仓库：`D:\remove\dsh-nightcord-skin` · 远端 `origin` = `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`
+> 适用：`main` 上审计修复及之后的提交（代码快照 `67e9f3f`；本文件所属的 docs 提交只改文档）
+> 相关：[npm-publish.md](./npm-publish.md)（下一次发布目标 **1.2.1**，尚未发）、[冒烟执行文档](./smoke-test-audit-fix-2026-12-18.md)
+> 本文只写执行步骤；写文档时**尚未 push**。
 
----
+## 0. 写文档时的仓库状态
 
-## 0. 当前仓库状态（推之前先看）
-
-| 项 | 现状 |
+| 项 | 状态（2026-12-18 18:20 左右，只读核对） |
 |---|---|
-| 当前分支 | `main`（发布提交 `ea00622`，已与 `origin/main` 同步） |
-| 远端 `origin/main` | `ea00622 release(plugin): v1.2.0 — 白初音独立 Agent + 夜聊室增强` |
-| 发布时关系 | 发版前 `feat/1.1.0-nightcord` 严格领先 `origin/main` 67 个提交，已 fast-forward 推上 `origin/main` |
-| 远端特性分支 | `origin/feat/1.1.0-nightcord` 已存在（`ea00622`，含发布提交） |
-| 本地其他分支 | `dev`（`7f97fbe` v1.0.1）、`release/1.0.2-0.3-compat`；本地 `main` 已快进到发布提交 |
-| 提交作者 | 已配置 `zhaofish3-hash <252742527+zhaofish3-hash@users.noreply.github.com>` |
-| 凭据 | GCM（Windows 凭据管理器）账号 `zhaofish3-hash`，GitHub device flow 授权；npm 用浏览器 passkey web 登录 |
-| 版本号 | `plugin/package.json` = `1.2.0`；CHANGELOG 顶部为 `## 1.2.0 — 2026-12-18（白初音独立 Agent + 夜聊室增强）`；npm latest = `1.2.0`（2026-12-18） |
+| 本地分支 / HEAD | `main` / `67e9f3f`（`docs: record passing post-fix smoke retest`） |
+| `origin/main` | `6dc63ee`（v1.2.0 发布记录） |
+| 领先情况 | 写文档时 **ahead 12**：审计修复 7 个代码提交 + 5 个文档提交；提交这两份发布文档后会再多 1 个 docs 提交 |
+| 已有发布 tag | `plugin-v1.2.0` → `ea00622`（旧发布提交，不要再动） |
+| npm | latest = `1.2.0`；**本次审计修复还没有发到 npm** |
+| 插件版本 | `plugin/package.json` = `1.2.0`（**尚未 bump**；发 npm 前必须按 npm 文档升到 `1.2.1`） |
+| 远端协议 / 凭据 | HTTPS + Windows GCM；author 已配置；本机没有 `gh`，Actions 用浏览器看 |
 
-> 旧版 `docs/git-push.md` 里「只推 public 快照、本地 main 不推」是 v0.4/v0.5 纯皮肤时代的口径；现在 `origin/main` 已包含插件包（`plugin/`），仓库就是完整源码库。`tools/publish_public.ps1`（脱敏快照脚本）只在需要把工作区快照追加到 `origin/main` 时用，日常开发直接推分支即可。
+12 个待推提交按从旧到新：
 
----
-
-## 1. 推之前必跑（全绿再推）
-
-```bash
-cd D:/remove/dsh-nightcord-skin
-
-python tools/build_plugin.py --strict          # 重建 plugin/client.js（改了 client 源必须跑）
-python tools/build_plugin.py --check           # 必须 [OK] client.js 最新
-python tools/check_skin.py --skin skin         # [PASS] 契约校验通过
-python tools/test_skin.py                      # 41 通过 / 0 失败
-node --test tools/test_plugin_runtime.mjs      # 6 / 6
-node --test tools/test_nightcord_host.mjs      # 189 / 189
-node --test tools/test_nightcord_client.mjs    # 90 / 90
-node tools/verify_pet_bundle.mjs               # 桌宠 bundle 校验通过
-python tools/pack_plugin.py                    # 打包 dist/nightcord-at-25-plugin-v<version>.zip（记下 SHA256）
+```text
+52dde4f docs: 新增本地仓库代码审计指南（v1.2.0 快照）
+a7ca311 fix(plugin): inject newest complete memory lines within shared limit
+d379929 fix(plugin): bound knowledge summaries to the newest transcript window
+21c05ef fix(plugin): isolate turn ownership and cancel abandoned Miku interjections
+946ebb5 fix(client): drop stale room session on detach and recover Miku SSE
+0528434 fix(plugin): share explicit model routing and surface pending Miku model changes
+80c9226 fix(build): wire full Node gates and stop pet build writing tracked sources
+b5d55f8 fix(plugin): close review-found timeout, stale response and status races
+5110026 docs: add real smoke test execution guide
+28a1a20 fix(client): swallow rejected reader.cancel while stopping SSE
+bad9ebc docs: record first live smoke results and blank-session behavior
+67e9f3f docs: record passing post-fix smoke retest
 ```
 
-> **CRLF 坑**：`build_plugin.py --check` 按字节比对 `client.js`。用 Python 写源码时务必 `open(..., 'w', encoding='utf-8', newline='\n')` 保持 LF，否则会报「client.js 与源不一致」。
-> **版本号**：`PLUGIN_VERSION` 由 `build_plugin.py` 从 `plugin/package.json` 注入 `client.js`；升版本后必须重跑 `build_plugin.py`（不带 `--check`）再提交。
+> 顺序提醒：**只推修复** → 直接按 §2。**同时发 1.2.1** → 先按 npm 文档 §1–§2 改版本、重建 `client.js`、提交 release commit；然后回到这里推 `main`，等 CI 绿，再 npm publish，成功后回来按 §4 打 tag。
 
----
+## 1. 推送前检查（全绿再推）
 
-## 2. 提交与检查（工作区）
+```powershell
+Set-Location 'D:\remove\dsh-nightcord-skin'
 
-```bash
-git status                         # 确认只有预期改动；dist/ shots/ refs/ node_modules 被 .gitignore 忽略
-git diff --stat
-git add -A
-git commit -m "release(plugin): v1.2.0 ..."
+git status -sb
+# 期望工作区干净；提交这两份文档后应为 ## main...origin/main [ahead 13]
+# 若出现未跟踪文件：先看是什么，不要把 smoke 证据 / shots / dist / 运行数据带进提交
+
+git branch --show-current                         # main
+git log --oneline origin/main..HEAD              # 应只有上面那 12 个（加本文档提交）
+git log --oneline HEAD..origin/main              # 期望空：远端没有本地缺的提交
+git diff --check origin/main..HEAD               # exit 0
+
+# 自动门禁（2026-12-18 审计修复后的基线）
+node --test tools/test_nightcord_host.mjs        # 209 pass / 0 fail
+node --test tools/test_nightcord_client.mjs      # 99 pass / 0 fail
+node --test tools/test_plugin_runtime.mjs        # 6 pass / 0 fail
+node tools/verify_pet_bundle.mjs                 # 通过
+python tools/build_plugin.py --check             # exit 0（client.js 与源同源）
 ```
 
-**永远不进仓库**（`.gitignore` 已拦，仍建议肉眼确认）：
-- `dist/`（打包产物）、`shots/`（含真实会话标题的截图）、`refs/`（内部分析）、`docs/research-prompts.md`、`tools/_*.py`、`plugin/node_modules`（桌宠重打包时的 junction，用完要删）、`~/.dsh/` 下的任何运行数据。
+补充：
 
----
+- 若 `build_plugin.py --check` 失败，先看是不是改了 `plugin/src/client/*` 没重建：`python tools/build_plugin.py --strict` 后再 `--check`，把新的 `plugin/client.js` 一起提交。不要手改 `client.js`。
+- Python 皮肤门禁需要外部 token 白名单：`DSH_OFFICIAL_TOKENS`。本机没设时可以跳过，由 push 后的 Actions 拉 npm 包里的白名单来跑；不要拿「没跑」当通过。本地若已有该文件：`python tools/check_skin.py --skin skin`、`python tools/test_skin.py`。
+- 若这次真的 bump 了版本：确认 `plugin/package.json`、`plugin/docs/DETAIL.md` 的当前版本行、`CHANGELOG.md` 顶部、重建后的 `client.js` 是同一次改动，并已在同一个 release commit 里。
 
-## 3. 推送（二选一）
+## 2. 推送 main（fast-forward）
 
-### 方式 A（推荐）：先推特性分支，再合并 main
+因为本地 `main` 是 `origin/main` 的直接后代，不需要合并，也不需要 force：
 
-```bash
-git push -u origin feat/1.1.0-nightcord
-# 到 GitHub 开 PR（base: main ← compare: feat/1.1.0-nightcord），检查 Files changed 后 Merge
-```
-
-合并后同步本地：
-
-```bash
-git checkout main
+```powershell
+Set-Location 'D:\remove\dsh-nightcord-skin'
 git fetch origin
-git pull --ff-only origin main
+git merge-base --is-ancestor origin/main HEAD; Write-Output "is_ancestor_exit=$LASTEXITCODE"
+# 期望 0（exit code 会写到 $LASTEXITCODE，PowerShell 里用看 $? 的方式也可）
+
+git log --oneline HEAD..origin/main
+# 仍应为空；若不为空：远端有新提交。先读上面的提交，合并/变基并重跑门禁，不要直接 force
+
+git push --dry-run origin main
+git push origin main
 ```
 
-### 方式 B：直接推 main（fast-forward）
+- 不要在推之前 `git add -A` 或自己造 merge commit；当前 12 个审计/文档提交就按原样推上去。
+- 如果 dry-run 显示 rejected / non-fast-forward：停止，按 §5 处理。
+- **不要** `git push --tags`；只推 `main`（需要 tag 时按 §4 显式推单个 tag）。
 
-因为 `feat/1.1.0-nightcord` 是 `origin/main` 的直接后代，可一条命令 fast-forward：
+### 推完立即核对
 
-```bash
-git push origin HEAD:main
-# 或先快进本地 main 再推：
-git checkout main && git merge --ff-only feat/1.1.0-nightcord && git push origin main
-```
-
-### 打标签（发布 npm 版本后）
-
-```bash
-git tag -a plugin-v1.2.0 -m "plugin v1.2.0：白初音独立 Agent + 夜聊室增强"
-git push origin plugin-v1.2.0
-```
-
-> 历史标签 `v0.4.x / v0.5.x / p4-*` 属于纯皮肤时代，**不要** `git push --tags`（会连旧标签一起推）。
-
-### 验证推送结果
-
-```bash
+```powershell
 git fetch origin
+git status -sb
+# 期望：## main...origin/main（不再 ahead / behind）
+
+git rev-parse HEAD
+git rev-parse origin/main
+# 两个 SHA 必须相同
+
 git log --oneline origin/main -5
-git status -sb                     # 应显示与 origin/main 同步（或分支已 upstream）
 ```
 
----
+之后看 GitHub Actions：`https://github.com/zhaofish3-hash/dsh-nightcord-skin/actions` 的 `skin-check`。推送 `main` 会触发它；重点看它是否真的跑了这几步：
 
-## 4. 本次待推送内容概览（1.2.0-dev，约 65 个提交）
+- `夜聊宿主测试（9 个模块）` → 209 个测试全过（Node 22 上首次实跑需留意）
+- `夜聊客户端与桌宠调度器测试（6 个模块）` → 99 个测试全过
+- `桌宠 bundle 完整性` → 通过
+- 原有的 `build_plugin.py --check`、Python 皮肤检查、`test_plugin_runtime`、安装脚本语法、对比度
 
-主要功能提交（由旧到新）：
+**CI 没绿之前不要 npm publish，也不要打 tag。** 如果只是把修复推上 GitHub、暂不发布：到这里结束即可——npm 上的 1.2.0 没变化，用户不会自动拿到修复。
 
-| 提交 | 内容 |
+## 3. 只推修复 / 连发版怎么区分
+
+| 这次想做什么 | 要做的事 |
 |---|---|
-| `e38326b` | v1.2 阶段一：四人网名（K/雪/enana/Amia）、侧栏在线开关、用户资料 `setUserProfile` |
-| `25d1e64` | 阶段二：运行时设置 `settings.json` + `/settings` API、桌宠右键菜单 `miku-menu.js` |
-| `935d360` | 阶段三：白Miku 通道 `miku.js` + `/miku/events` `/miku/say`、气泡 `miku-bubble.js` |
-| `6743abf` | 阶段四：白Miku 独立 Agent（`agents.create` + preset + persona + `/miku/say`）、宿主 `/me` |
-| `bfa5eba` | 阶段五：点名白Miku 先插话、公开/私聊可见性边界、页面渲染 `mikuLines` |
-| `751c2bb` | 阶段六：本地记忆自动写入、知识库总结（`miku-summary.js`）、菜单快捷动作接实 |
-| `d4beb83` `f4400cd` | 修复：白Miku 会话头补 `meta.cwd`（历史加载 `session/not-found`）、测试隔离 |
-| `d5bea7e` | 修复：followup 补 `role:'user'`（`DeepSeek Messages transport failed`） |
-| `a4d2a1e` `f70dd3d` | 修复：会话创建/恢复竞争与旧会话校验失败自愈（隔离 `.broken-<ts>`） |
-| `accbe90` `1741b57` | 白Miku 人设按原卡 05 重写 → 五个人设按母本扩写到 2–3k 字 |
-| `37cc8ba` | 危机关怀 `[CARE]` 改为可开关设置 `crisisCare`（默认关） |
-| `f633dd7` | 五张人设边界补回母本「敏感议题…忠实呈现，不加安全提示」 |
+| 只把审计修复推到 GitHub | 按 §1–§2 推 `main`；不改 `plugin/package.json`（保持 `1.2.0`），**不打** `plugin-v1.2.1` tag，不跑 npm 发布 |
+| 发布 1.2.1 到 npm | 先按 [npm-publish.md](./npm-publish.md) §1–§2：版本改 `1.2.1`、重建 `client.js`、更新 CHANGELOG/DETAIL、提交 release commit；再回 §1–§2 推 `main`；等 CI 绿；npm publish；成功后按 §4 打 tag |
+| npm 发完才允许打的 tag | `plugin-v1.2.1`（当前 `plugin-v1.2.0` 仍指向旧的 `ea00622`，不要覆盖或移动） |
 
-新增文件：`plugin/src/host/{settings,miku,miku-agent,miku-memory,miku-summary}.js`、`plugin/src/client/{miku-menu,miku-bubble}.js`、`tools/test_nightcord_{settings,menu,miku_bubble,miku_agent,miku_memory,miku_summary}.mjs`、`docs/v1.2-miku-agent-plan.md`、`docs/tasks/notes/v12-probe-result.md` 等；`tools/probe-plugin/`（nc-probe 探针）也在仓库里，属开发工具（不打包进 npm 包与 zip）。
+> **不要**为了发版去 `git tag -f plugin-v1.2.0`；也不要重发 1.2.0。npm 已有 `1.2.0`，同版本重发会被拒绝；下一次版本是 `1.2.1`。
 
----
+## 4. 发布成功后打 tag
 
-## 5. 推送前自检清单
+以下只在 npm 发布已经成功且 `1.2.1` 已在 registry 可见之后做。
 
-```
-□ python tools/build_plugin.py --check      → [OK] client.js 最新（版本号与 package.json 一致）
-□ python tools/pack_plugin.py               → dist/nightcord-at-25-plugin-v1.2.0.zip，记下 SHA256
-□ 全部门禁通过（见 §1）
-□ git status                                → 只有预期改动；无 dist/ shots/ refs/ node_modules
-□ CHANGELOG 顶部已从 1.2.0-dev 改为 1.2.0 正式标题（若本次是正式发版）
-□ plugin/package.json version 已升到 1.2.0（若本次要发 npm）
-□ 文档版本号一致：README.md / README.zh.md / plugin/README.md / plugin/docs/DETAIL.md / plugin/locale/*.json
-□ 推送后 git fetch && git log origin/main -3 确认
+```powershell
+Set-Location 'D:\remove\dsh-nightcord-skin'
+$releaseVersion = '1.2.1'
+$releaseTag = "plugin-v$releaseVersion"
+
+git status -sb                     # 干净
+git rev-parse HEAD                 # 记下 release commit（应与 npm 源一致）
+git tag --list $releaseTag         # 期望空（不存在）
+git tag -a $releaseTag -m "plugin v$releaseVersion：v1.2.0 审计修复"
+git push origin "refs/tags/$releaseTag"
 ```
 
----
+核验：
 
-## 6. 常见问题
-
-**Q：push 被拒（non-fast-forward / rejected）？**
-```bash
-git fetch origin
-git log --oneline HEAD..origin/main     # 远端有而我没有的
-git log --oneline origin/main..HEAD     # 我有而远端没有的
+```powershell
+git cat-file -t $releaseTag                   # tag（annotated）
+git rev-parse "$releaseTag^{commit}"          # 应等于 npm 发布所用 release commit
+git ls-remote --tags origin "refs/tags/$releaseTag"
+# 输出里的对象应是 tag 对象（不是旧 ea00622），且 refs/tags/plugin-v1.2.0 仍指向旧值
 ```
-先合并/变基远端提交再推；不要 `--force`。
 
-**Q：能不能强推？**
-只在确认无人协作、且明确要改写历史时用 `git push --force-with-lease`；常规发版用新提交（`git revert` 回滚再推）。
+- 如果发版提交之后又推了只改 docs 的提交，`HEAD` 已经不是 release commit：tag 要显式指向那次 release commit 的 SHA（`git tag -a $releaseTag <release-sha> -m ...`），别把版本 tag 打在只有文档的提交上。
+- 可选 GitHub Release：把 `dist/nightcord-at-25-plugin-v1.2.1.zip` 作为附件；zip 的 SHA256 用 `Get-FileHash` 记录。上传前确认 zip 的 `package.json` 是 1.2.1。
+- 不发 npm 就不打 `plugin-v1.2.1`；历史标签（`plugin-v1.2.0` 以及更早的纯皮肤 tag）一律不要动。
 
-**Q：本地 `main` 显示 behind origin/main 6？**
-本地 `main` 停在 `c88b9f7`，`origin/main` 已前进到 `c51c593`（含 npm 发布相关提交）。不要直接 `git push origin main`（会被拒）；按 §3 方式 A/B 用 `feat/1.1.0-nightcord` 快进或合并。
+## 5. 凭据与常见问题
 
-**Q：探针 nc-probe 要推吗？**
-`tools/probe-plugin/` 是仓库里的开发探针源码（已跟踪），随仓库推送没问题；它不会进 `plugin/` 的 npm 包或 `dist/*.zip`。你本机 profile 里安装的探针用 `pwsh -File tools/probe_uninstall.ps1` 卸载（不涉及仓库）。
+**当前凭据**：远端是 HTTPS；本机使用 Windows GCM 缓存（账号 `zhaofish3-hash`）。本次只读核对：remote 没有把 token 写进 URL，仍为 `https://github.com/zhaofish3-hash/dsh-nightcord-skin.git`。
 
-**Q：推送后 npm 还没发，用户装到的是什么？**
-发布完成后（2026-12-18 02:21 CST 起）npm latest = **1.2.0**，`dsh plugin add dsh-skin-nightcord-at-25` 用户会从 1.0.2 直接跳到 1.2.0，一次拿到 1.1.0 夜聊室 + 1.2.0 白Miku（1.1.0 未单独发到 npm）。发版前那样的情况已不再适用；下一次改版本时仍按 `docs/npm-publish.md` 走完整门禁再 `npm publish`。
+- 若 `git push` 提示登录失败/凭据过期：
+  ```powershell
+  & 'D:\Git\ucrt64\bin\git-credential-manager.exe' github login --device --no-ui
+  ```
+  按屏幕输出的 GitHub device URL + code 在浏览器授权（本机 Chrome 已登录 `zhaofish3-hash`）；不要在终端参数、文档或提交里写 token。
+- `! [rejected] main -> main (fetch first)` / non-fast-forward：
+  ```powershell
+  git fetch origin
+  git log --oneline HEAD..origin/main     # 先看远端多出来的提交是什么
+  git log --oneline origin/main..HEAD     # 看自己领先的
+  ```
+  把远端提交合并或 rebase 到本地，重跑 §1 全部门禁，再推。**不要 `--force` / `--force-with-lease`** 推共享的 `main`。
+- push 失败不会影响本地提交；当前不需要 reset。若已经误推了不想要的提交到共享 main：用 `git revert <bad-sha>` 产生一个回退提交再推（不要改写历史）。
+- Actions 红：先看红了哪一步——`prepublishOnly` 也会再跑 Node 三套 + bundle + build check；修复后新开 commit 并推，再等 CI。**不要绕过**。
+- 不能 `git push --tags`（会带出旧皮肤 tag）；只显式推你要的那个 tag。
+- push 之后 npm 仍是旧的 `1.2.0` 属正常：git 远端与 npm registry 是两件事；要让用户通过 npm 安装拿到修复，必须继续做 npm 发布文档。
