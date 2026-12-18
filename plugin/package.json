@@ -1,6 +1,6 @@
 {
   "name": "dsh-skin-nightcord-at-25",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "license": "BSD-3-Clause",
   "description": "Nightcord at 25:00 color skin for the DSH Web UI (dual light/dark, one-click scheme toggle) plus the Nightcord chat room (1.1.0) and the independent White Miku agent (1.2.0): pet speech/input bubbles, mention-to-interject, local memory, knowledge-base summaries, right-click menu, runtime settings (nightcordChat / whiteMikuPet / backupOnClear / mikuAutoMemory / crisisCare off by default / mikuModel / mikuKnowledgeBase / petScale / petOpacity), member online toggles and handles. Four characters reply turn-by-turn via the model configured in DSH, records stay local.",

@@ -3,7 +3,7 @@
  *     plugin/src/runtime.js、plugin/src/client/{trigger,store-client,page,miku-menu,miku-bubble}.js、
  *     plugin/src/client/page.css、plugin/src/client/assets/*、
  *     plugin/src/pet/pet-bundle.js（vendored，含 Cubism Core，必须在主 IIFE 之外）
- * dsh-skin-nightcord-at-25@1.2.0
+ * dsh-skin-nightcord-at-25@1.2.1
  */
 
 /* ---- 桌宠 bundle（vendored：Live2D Cubism Core 原样内联 + PixiJS/live2d + 桌宠代码） ---- */
@@ -37859,7 +37859,7 @@ void main(void)\r
 
 (function () {
   'use strict';
-  const PLUGIN_VERSION = "1.2.0";
+  const PLUGIN_VERSION = "1.2.1";
   const TOKENS = {
   "--dsw-alias-bg-base": {
     "light": "#F5F5F9",
