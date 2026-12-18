@@ -21,7 +21,9 @@
 
 **时间**：必做 S0–S4 约 20–40 分钟（模型等待占大半）；可选 S5–S7 再加约 15–25 分钟。S1/S3/S4 会真实调用模型并消耗额度。
 
-**首轮实机结果（2026-12-18，`b5d55f8`）**：S0、S1、S2、S3（行为）、S4 均为 PASS；**Console 清洁条件 FAIL**——离开夜聊室时 `stopSse` 的 `reader.cancel()` Promise 拒绝未被捕获。已在 `28a1a20` 修（`miku-bubble` 的 stop/pump 与 `store-client` 的 pump 三处都挂号 `.catch`），回归在 `tools/test_nightcord_client.mjs`（99/99）。**仍需复测**：重启 DSH 加载 `28a1a20` 后，重复 S3-B 的 `#nc-back`，Console 不得再出现 AbortError。S5–S7 首轮未做。
+**首轮实机结果（2026-12-18，`b5d55f8`）**：S0、S1、S2、S3（行为）、S4 均为 PASS；**Console 清洁条件 FAIL**——离开夜聊室时 `stopSse` 的 `reader.cancel()` Promise 拒绝未被捕获。已在 `28a1a20` 修（`miku-bubble` 的 stop/pump 与 `store-client` 的 pump 三处都挂号 `.catch`），回归在 `tools/test_nightcord_client.mjs`（99/99）。
+
+**复测已完成（2026-12-18 18:17，重启后 `28a1a20`）**：在 `work` 复用会话 T 并重选聊天模式回夜聊页；先用 fetch 探针确认 `GET /miku/events?sessionId=<smokeSid>` 拿到 200，再点 `#nc-back`。窗口级 `unhandledrejection` 捕获数组为空；清空 Console 后再复跑一次，也无 `AbortError`（`panel:false`，`entry:true`）。**S3-B 的 Console 清洁复测 PASS**；证据 `D:\dsh-smoke\2026-12-18\evidence\smoke-retest-after-fix.md`。S5–S7 仍未做。
 
 ---
 
@@ -234,7 +236,7 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
 9. Network 应重新出现 `GET /nightcord-at-25/record?sessionId=<smokeSid>` 200 与 `GET /nightcord-at-25/miku/events?sessionId=<smokeSid>` 200/EventStream（同一个 id；记录还在，所以先前的夜聊记录应恢复）。
 10. 打开气泡：等 `hello` 后提示应清空（不再挂着先进入夜聊室的提示），且「…」不会残留。若 Console 可访问 `NC`，`NC.client.state.sessionId === smokeSid`。
 
-> 实机记录（2026-12-18）：点击 `#nc-back` 曾触发 `Uncaught (in promise) AbortError: BodyStreamBuffer was aborted at stopSse`；这是 `b5d55f8` 的缺陷，已由 `28a1a20` 修。修后必须重跑本步骤，确认 Console 干净。
+> 实机记录（2026-12-18）：点击 `#nc-back` 曾触发 `Uncaught (in promise) AbortError: BodyStreamBuffer was aborted at stopSse`；这是 `b5d55f8` 的缺陷，已由 `28a1a20` 修。修后复测已通过：先确认 SSE 200 再点 `#nc-back`，连续两次 Console 均无 AbortError（`smoke-retest-after-fix.md`）。
 
 **PASS**：B 中的所有「不应有请求」都成立；回到 T 后 SSE 重新连上、提示清空；夜聊记录没被切到别的会话。
 **FAIL**：离开后仍发 `miku/say` 或 `miku/summarize`；切到 B 后旧 SSE 仍连/重试；B 中总结仍成功。
