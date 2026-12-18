@@ -6,7 +6,7 @@
 
 ## 1.2.1 — 2026-12-18（v1.2.0 审计修复）
 
-> 本次发布 1.2.1：收录 v1.2.0 发布后的审计修复、独立评审补修与真机冒烟修复；发布事实待 npm 成功后回填。
+> 发布事实：已发 npm `dsh-skin-nightcord-at-25@1.2.1`（2026-12-18 18:51:23 CST；registry `time.modified` = `2026-12-18T10:51:23.854Z`），发布提交 `d1f8a6a`，annotated tag `plugin-v1.2.1` → `d1f8a6a`。npm tarball 66 文件 / 4,875,094 B，shasum（SHA1）`c12ea589f175cb9c8b49dd8df9e7d9888be92e58`，SHA256 `778cdd2e96e0a16b40460a05ce4a9e73614ec939f57b5d88c0eb8e71d13605ae`；安装 zip `dist/nightcord-at-25-plugin-v1.2.1.zip` 4,842,363 B，SHA256 `3f10280b450a9deb63c8855af488ea1de2ee12dadc69867f2cb159ca15fd5e92`。
 
 - **记忆注入取反修正**：`readMikuMemory` 不再取最旧的前 4000 字；注入与存储共用 8000 字上限，超限时取文件末尾最新的完整行（不切半行）。旧测试写死错误方向，已改成带编号的多行样本断言。
 - **知识库总结有界**：只取最新一段 transcript（上限 12000 字）并提示省略较早内容；模型结果与本地模板兜底都夹到落库正文上限 16000 字，截断附说明；结果增加 `omittedEntries` / `truncated`。
