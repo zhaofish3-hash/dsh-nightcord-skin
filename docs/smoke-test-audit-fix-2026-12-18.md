@@ -1,9 +1,9 @@
 # 审计修复真实冒烟执行文档（v1.2.0 · DSH 0.3.0-rc.2 桌面端）
 
-> 代码快照：`main` @ `b5d55f8`（*本文件自身的 docs 提交不算代码变更*）  
-> 适用：Windows / DSH Desktop `0.3.0-rc.2` / 插件 `dsh-skin-nightcord-at-25@1.2.0`  
-> 关联修复：`CHANGELOG.md` 的「未发布 — 2026-12-18（v1.2.0 审计修复）」  
-> 性质：**只写步骤与判据，本文档没有声称已执行真机冒烟**。自动门禁已跑过；这里补的是「真实 DSH + 真实模型 + 真实 UI」。
+> 代码快照：`main` @ `28a1a20`（在 `b5d55f8` 的审计修复上，补了真机冒烟发现的 `stopSse` 未捕获 Promise 拒绝；文档提交不算代码变更）
+> 适用：Windows / DSH Desktop `0.3.0-rc.2` / 插件 `dsh-skin-nightcord-at-25@1.2.0`
+> 关联修复：`CHANGELOG.md` 的「未发布 — 2026-12-18（v1.2.0 审计修复）」
+> 性质：步骤与判据 + 2026-12-18 首轮实机结果摘要（证据在 `D:\dsh-smoke\2026-12-18\evidence\smoke-report.md`，不入库）。
 
 ## 0. 范围与边界
 
@@ -21,6 +21,8 @@
 
 **时间**：必做 S0–S4 约 20–40 分钟（模型等待占大半）；可选 S5–S7 再加约 15–25 分钟。S1/S3/S4 会真实调用模型并消耗额度。
 
+**首轮实机结果（2026-12-18，`b5d55f8`）**：S0、S1、S2、S3（行为）、S4 均为 PASS；**Console 清洁条件 FAIL**——离开夜聊室时 `stopSse` 的 `reader.cancel()` Promise 拒绝未被捕获。已在 `28a1a20` 修（`miku-bubble` 的 stop/pump 与 `store-client` 的 pump 三处都挂号 `.catch`），回归在 `tools/test_nightcord_client.mjs`（99/99）。**仍需复测**：重启 DSH 加载 `28a1a20` 后，重复 S3-B 的 `#nc-back`，Console 不得再出现 AbortError。S5–S7 首轮未做。
+
 ---
 
 ## 1. 开始前检查（PowerShell，只读）
@@ -29,15 +31,14 @@
 Set-Location 'D:\remove\dsh-nightcord-skin'
 
 git status -sb
-# 期望工作区干净（本文件提交后应为 ## main...origin/main [ahead 9]）
+# 期望工作区干净
 
-git log --oneline -2
-# 期望：顶端是「docs: add real smoke test execution guide」的文档提交，
-# 其下（代码快照）是 b5d55f8 fix(plugin): close review-found timeout, stale response and status races
+git log --oneline -3
+# 期望头部包含：28a1a20 fix(client): swallow rejected reader.cancel while stopping SSE
 
-git merge-base --is-ancestor b5d55f8 HEAD; $LASTEXITCODE   # 0（b5d55f8 是 HEAD 的祖先）
-git diff --name-only b5d55f8..HEAD -- plugin tools .github
-# 期望无输出；若列出代码文件，说明 b5d55f8 之后又改过代码：重新跑门禁并把这之后的 commit 写进报告
+git merge-base --is-ancestor 28a1a20 HEAD; $LASTEXITCODE   # 0（28a1a20 是 HEAD 的祖先）
+git diff --name-only 28a1a20..HEAD -- plugin tools .github
+# 期望无输出（之后只允许 docs 变更）；若列出代码文件，说明又有代码改动：重新跑门禁并把这之后的 commit 写进报告
 (Get-Content plugin\package.json -Raw | ConvertFrom-Json).version   # 1.2.0
 
 $smokeCli = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd'
@@ -63,7 +64,7 @@ Get-Item (Join-Path $profileDir 'node_modules\dsh-skin-nightcord-at-25') -Force 
 
 ```powershell
 node --test tools/test_nightcord_host.mjs       # 209 pass / 0 fail
-node --test tools/test_nightcord_client.mjs     # 97 pass / 0 fail
+node --test tools/test_nightcord_client.mjs     # 99 pass / 0 fail
 node --test tools/test_plugin_runtime.mjs       # 6 pass / 0 fail
 node tools/verify_pet_bundle.mjs                # 校验通过
 python tools/build_plugin.py --check            # exit 0
@@ -128,7 +129,7 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
 1. 上面的 §2.3 全过。
 2. 看 Console 是否有 `[dsh-skin-nightcord-at-25]` 开头的 warn/error；看页面夜聊室样式是否正常（紫调、消息区、输入框）。
 
-**PASS**：`/config`=enabled、panel 存在、pet canvas 存在、status 有新字段、无本插件未捕获错误。  
+**PASS**：`/config`=enabled、panel 存在、pet canvas 存在、status 有新字段、无本插件未捕获错误。
 **证据**：`status` 的字段名 + `model`、`/config` 的 JSON；Console 无错误截图。
 
 ---
@@ -159,7 +160,7 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
 - 回复结束后最终无 `…` 残留；
 - `memory` 返回的新增行含「冒烟-01」。
 
-**FAIL 判别**：202 后马上出现「…」但无后续 `miku-state` 兼容（说明客户端旧代码或回退）；回复不到、`busy` 永真、memory 没增行。  
+**FAIL 判别**：202 后马上出现「…」但无后续 `miku-state` 兼容（说明客户端旧代码或回退）；回复不到、`busy` 永真、memory 没增行。
 **证据**：Network 的 `/miku/say` 状态码 + 202 响应体；Console 的两个对象；截图 `S1-reply.png`（脱敏）。
 
 ---
@@ -179,8 +180,8 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
    document.querySelector('[data-nc-miku-bubble]')                             // 期望 null
    ```
 
-**PASS**：系统失败提示出现并消失；**消失后没有 `…` 思考态残留**，也没有新的 `POST /miku/say` 被自动重发。  
-**FAIL**：系统气泡消失后 `…` 常驻（M1 回归）。  
+**PASS**：系统失败提示出现并消失；**消失后没有 `…` 思考态残留**，也没有新的 `POST /miku/say` 被自动重发。
+**FAIL**：系统气泡消失后 `…` 常驻（M1 回归）。
 **证据**：`[data-nc-miku-bubble]` 的 `textContent`/className 截图；`/miku/say` 202 的响应体。
 
 **收尾**：按 Esc 关闭输入气泡（下一项从夜聊页的输入框发公开消息）。
@@ -225,14 +226,18 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
    - 气泡发送被拒、无 `/miku/say`、草稿还在；
    - Network 里**不出现** `miku/events?sessionId=<smokeSid>` 的旧会话新连接或重试。
 
-**操作 D：回到会话 T，重新进入夜聊室**
+**操作 D：回到会话 T，重新进入夜聊室（按 2026-12-18 实机行为修订）**
 
-8. 切回会话 T。若停在原生页，点「进入夜聊室」（`button[data-nightcord-entry]`）→ 看到 `[data-nc-panel="nightcord"]`。
-9. Network 应重新出现 `GET /nightcord-at-25/miku/events?sessionId=<smokeSid>`（200/EventStream）。打开气泡：等 `hello` 后提示应清空（不再挂着先进入夜聊室的提示）。
-10. 若 Console 可访问 `NC`，`NC.client.state.sessionId === smokeSid`。
+8. 切到 B 后再看侧栏：T 这种「只有插件记录、没有 DSH user message」的 blank 会话不会列出。回到 `work` 工作区，点「在“work”中新建会话」——DSH 会复用同一个 blank 会话（`localStorage['dsh.sessions.current']` 回到 `smokeSid`），但**会把预设重置为 standard**；在 hero 里把「标准模式」重新选成「聊天模式」。
+   - 若你的环境里侧栏能直接点回 T：照常点回，并在停在原生页时点「进入夜聊室」（`button[data-nightcord-entry]`）。
+   - 两种路径最终都应看到 `[data-nc-panel="nightcord"]`。
+9. Network 应重新出现 `GET /nightcord-at-25/record?sessionId=<smokeSid>` 200 与 `GET /nightcord-at-25/miku/events?sessionId=<smokeSid>` 200/EventStream（同一个 id；记录还在，所以先前的夜聊记录应恢复）。
+10. 打开气泡：等 `hello` 后提示应清空（不再挂着先进入夜聊室的提示），且「…」不会残留。若 Console 可访问 `NC`，`NC.client.state.sessionId === smokeSid`。
 
-**PASS**：B 中的所有「不应有请求」都成立；回到 T 后 SSE 重新连上、提示清空；夜聊记录没被切到别的会话。  
-**FAIL**：离开后仍发 `miku/say` 或 `miku/summarize`；切到 B 后旧 SSE 仍连/重试；B 中总结仍成功。  
+> 实机记录（2026-12-18）：点击 `#nc-back` 曾触发 `Uncaught (in promise) AbortError: BodyStreamBuffer was aborted at stopSse`；这是 `b5d55f8` 的缺陷，已由 `28a1a20` 修。修后必须重跑本步骤，确认 Console 干净。
+
+**PASS**：B 中的所有「不应有请求」都成立；回到 T 后 SSE 重新连上、提示清空；夜聊记录没被切到别的会话。
+**FAIL**：离开后仍发 `miku/say` 或 `miku/summarize`；切到 B 后旧 SSE 仍连/重试；B 中总结仍成功。
 **证据**：Network 过滤 `miku` 的请求列表（标注离开前/后/切 B/回 T 的时间线）；菜单状态行文本；`smokeSid`、`smokeRecord.turns[-1].status`；Console 可访问时的 `NC.client.state`。
 
 ---
@@ -252,9 +257,9 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
    - 之后可再发一句短私聊并收到回复（确认重置后会话能重建）。
 4. 顺手核对记忆没被清掉（可选）：`GET /miku/memory` 仍含 `冒烟-01`。
 
-**PASS**：进行中 reset 是 409 + `busy` 提示，原回合正常完成；空闲 reset 是 200，之后私聊可用。  
-**FAIL**：进行中 reset 200 / 把原回合打断 / 原回复丢失 / 空闲 reset 失败。  
-**若没有抓到进行中的窗口**：只能记 `BLOCKED：未命中时序`，不能写 PASS；可换更长一点的提示重试一次。  
+**PASS**：进行中 reset 是 409 + `busy` 提示，原回合正常完成；空闲 reset 是 200，之后私聊可用。
+**FAIL**：进行中 reset 200 / 把原回合打断 / 原回复丢失 / 空闲 reset 失败。
+**若没有抓到进行中的窗口**：只能记 `BLOCKED：未命中时序`，不能写 PASS；可换更长一点的提示重试一次。
 **证据**：两次 `/miku/reset` 的请求/响应（状态码+body）；回复气泡截图；`/miku/status` 的 `busy`。
 
 ---
@@ -280,7 +285,7 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
 4. 空闲时右键 → 清空白Miku 会话（200）→ 再开菜单：模型项应是 `模型：<新>`（不再有「待重置」）；`/miku/status` 的 `model` 已是新路由，`modelPending:false`。
 5. 若改了模型：测试后把原值改回（原为空串就输入空串），再做一次空闲清空让设置生效；在回填写「已还原 / 原值」。
 
-**PASS**：菜单/status 的「当前 → 待重置 → 清空后生效」一致；没有在保存瞬间清掉会话或热切模型。  
+**PASS**：菜单/status 的「当前 → 待重置 → 清空后生效」一致；没有在保存瞬间清掉会话或热切模型。
 **证据**：保存前后菜单文本三张（或 Console 的 status 对象）；reset 的 200。
 
 ---
@@ -304,9 +309,9 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
 6. 移除阻止规则（取消勾选或删除 pattern），不要刷新页面。等下一次自动重试（最长约 30s 一次）：应看到新的 `miku/events` 200 + EventStream；Open 气泡提示变空（hello 清提示）。
 7. 重连后发一条短私聊（如 `冒烟-04：收到请回「好」。`）→ 应收到回复，不再卡「…」。
 
-**PASS**：阻止期间有持续退避重试；未连接时拒绝发送；取消阻止后自动恢复，提示清除，能再次收到真实回复。  
-**FAIL**：第 2 次后不再请求；重连后仍卡「…」；必须刷新页面才能恢复。  
-**BLOCKED**：DevTools 阻止不了既有 SSE / 切换会话无法触发新连接时，记录并停止该项，别算 PASS。  
+**PASS**：阻止期间有持续退避重试；未连接时拒绝发送；取消阻止后自动恢复，提示清除，能再次收到真实回复。
+**FAIL**：第 2 次后不再请求；重连后仍卡「…」；必须刷新页面才能恢复。
+**BLOCKED**：DevTools 阻止不了既有 SSE / 切换会话无法触发新连接时，记录并停止该项，别算 PASS。
 **证据**：Network 的 `/miku/events` 列表时间线、Console resource 条目、提示文本。
 
 ### S6b 断线/切换时思考态清掉（短）
@@ -320,7 +325,7 @@ document.querySelector('[data-nc-panel="nightcord"]') !== null   // true
    切回 T 后不应残留「…」。旧实现会卡住。
 4. 若 Console 能访问 `NC`：离开时 `NC.client.state.sessionId === null`。
 
-**PASS**：切走后 `…` 消失；回到 T 重新进入夜聊室后可正常发。  
+**PASS**：切走后 `…` 消失；回到 T 重新进入夜聊室后可正常发。
 **证据**：切走前后 `[data-nc-miku-bubble]` 的状态。
 
 ### S7 点名插话期间 stop（F-05，可选）
@@ -412,4 +417,4 @@ git -C D:\remove\dsh-nightcord-skin status -sb
 
 ---
 
-*文档快照：`plugin/client.js` 字符数 2,077,701、文件字节数 2,134,796、sha256 `df311263df6c52cb29b8638c08584cd11c2f53d5f5e59a756336a4b6bfad4f94`（写入本文件时的 `b5d55f8` 构建）。若 `python tools/build_plugin.py --check` 报 `client.js 未更新`，说明快照已变，以当次 `--check` 输出为准。*
+*文档快照：`plugin/client.js` 字符数 2,078,271、文件字节数 2,135,396、sha256 `26eeb71b948ec8ce73a0abccf28481ec7696db7c555e858ae6cb930aeaebb14d`（`28a1a20` 构建）。若 `python tools/build_plugin.py --check` 报 `client.js 未更新`，说明快照已变，以当次 `--check` 输出为准。*
